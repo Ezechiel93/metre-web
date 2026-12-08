@@ -1,0 +1,1977 @@
+const MetreCore = (() => {
+  const uid = () =>
+    globalThis.crypto?.randomUUID?.() ||
+    'm' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const zone = (support = 'BA13', finish = 'Peinture mate', treat = true, height = null) => ({
+    id: uid(),
+    support,
+    finish,
+    treat,
+    height,
+  });
+  function room(name = 'Nouvelle pièce') {
+    return {
+      id: uid(),
+      name,
+      type: 'Salon / séjour',
+      shape: 'rect',
+      l: 0,
+      w: 0,
+      h: 0,
+      cx: 0,
+      cy: 0,
+      deduct: true,
+      openings: [],
+      surfaces: { floor: { zones: [zone('Chape ciment', 'Lino')] }, ceiling: { zones: [zone()] } },
+    };
+  }
+  // Bâtiment et étage sans nom par défaut : AvG les précise s'il le veut (pas de préremplissage).
+  function floor(name = '') {
+    return { id: uid(), name, rooms: [room('Pièce 1')] };
+  }
+  function building(name = '') {
+    return { id: uid(), name, floors: [floor()] };
+  }
+  function project(name = 'Mon relevé') {
+    return {
+      schema: 2,
+      id: uid(),
+      name,
+      buildings: [building()],
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  const wallKey = (i) => 'wall' + String.fromCharCode(65 + i);
+  function lWallValues(r) {
+    if (Array.isArray(r.lWalls)) return r.lWalls;
+    return [r.l, Math.max(0, r.w - r.cy), r.cx, r.cy, Math.max(0, r.l - r.cx), r.w];
+  }
+  function quadMode(r) {
+    return ['rect', 'square'].includes(r.shape) && r.quadByWalls === true;
+  }
+  function measureSignature(r) {
+    return JSON.stringify(
+      r.shape === 'free'
+        ? [r.free, r.h]
+        : quadMode(r)
+          ? [r.shape, r.quadWalls, r.h]
+          : [r.lWalls, r.h],
+    );
+  }
+  function lGeometry(r) {
+    const lengths = lWallValues(r),
+      [a, b, c, d, e, f] = lengths,
+      h = r.h;
+    if (lengths.length !== 6 || !lengths.every((v) => Number.isFinite(v) && v > 0 && v <= 100000))
+      return { error: 'Renseignez les six longueurs des murs A à F.' };
+    const errors = [],
+      format = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 4 });
+    if (Math.abs(a - c - e) > 1e-8)
+      errors.push(
+        'Le mur A (' + format(a) + ' m) doit être égal à C + E (' + format(c + e) + ' m).',
+      );
+    if (Math.abs(f - b - d) > 1e-8)
+      errors.push(
+        'Le mur F (' + format(f) + ' m) doit être égal à B + D (' + format(b + d) + ' m).',
+      );
+
+    if (!Number.isFinite(h) || h <= 0) return { error: 'Dimensions positives requises.' };
+    const estimated = errors.length > 0 && r.measureConfirmation === measureSignature(r);
+    const orientation = r.lOrientation || 0;
+    const points = [
+      [0, 0],
+      [a, 0],
+      [a, b],
+      [e, b],
+      [e, f],
+      [0, f],
+    ].map(([x, y]) => [orientation & 1 ? a - x : x, orientation & 2 ? f - y : y]);
+    return {
+      l: a,
+      w: f,
+      h,
+      points,
+      lengths: [...lengths],
+      area: errors.length && !estimated ? null : e * f + c * b,
+      estimated,
+      warning: errors.length
+        ? 'Écart de fermeture : ' +
+          errors.join(' ') +
+          (estimated
+            ? ' Mesures validées ; sol et plafond estimés.'
+            : ' Sol et plafond à confirmer.')
+        : '',
+      perimeter: lengths.reduce((sum, v) => sum + v, 0),
+    };
+  }
+  function quadGeometry(r) {
+    const lengths = r.quadWalls;
+    if (
+      !Array.isArray(lengths) ||
+      lengths.length !== 4 ||
+      !lengths.every((v) => Number.isFinite(v) && v > 0 && v <= 100000)
+    )
+      return { error: 'Renseignez les quatre longueurs des murs A à D.' };
+    const [a, b, c, d] = lengths,
+      h = r.h;
+    if (!Number.isFinite(h) || h <= 0 || h > 100000)
+      return { error: 'Dimensions positives requises.' };
+    const mismatch = Math.abs(a - c) > 1e-8 || Math.abs(b - d) > 1e-8;
+    const estimated = mismatch && r.measureConfirmation === measureSignature(r);
+    return {
+      l: (a + c) / 2,
+      w: (b + d) / 2,
+      h,
+      points: [
+        [0, 0],
+        [a, 0],
+        [a, b],
+        [a - c, b],
+      ],
+      lengths: [...lengths],
+      area: mismatch && !estimated ? null : (((a + c) / 2) * (b + d)) / 2,
+      estimated,
+      warning: mismatch
+        ? 'Écart entre les murs opposés A / C ou B / D.' +
+          (estimated
+            ? ' Mesures validées ; sol et plafond estimés.'
+            : ' Sol et plafond à confirmer.')
+        : '',
+      perimeter: a + b + c + d,
+    };
+  }
+  const freeCross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const freeArea = (p) =>
+    Math.abs(
+      p.reduce((sum, a, i) => {
+        const b = p[(i + 1) % p.length];
+        return sum + a[0] * b[1] - b[0] * a[1];
+      }, 0),
+    ) / 2;
+  const freeDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const freePair = (a, b) => [Math.min(a, b), Math.max(a, b)].join('-');
+  function freeSimple(p) {
+    const n = p.length;
+    if (n < 3 || freeArea(p) < 1e-8) return false;
+    const on = (a, b, c) =>
+      Math.abs(freeCross(a, b, c)) < 1e-8 &&
+      c[0] >= Math.min(a[0], b[0]) - 1e-8 &&
+      c[0] <= Math.max(a[0], b[0]) + 1e-8 &&
+      c[1] >= Math.min(a[1], b[1]) - 1e-8 &&
+      c[1] <= Math.max(a[1], b[1]) + 1e-8;
+    for (let i = 0; i < n; i++) {
+      if (freeDistance(p[i], p[(i + 1) % n]) < 1e-7) return false;
+      for (let j = i + 1; j < n; j++) {
+        if (j === (i + 1) % n || i === (j + 1) % n) continue;
+        const a = p[i],
+          b = p[(i + 1) % n],
+          c = p[j],
+          d = p[(j + 1) % n];
+        if (
+          (freeCross(a, b, c) * freeCross(a, b, d) < 0 &&
+            freeCross(c, d, a) * freeCross(c, d, b) < 0) ||
+          on(a, b, c) ||
+          on(a, b, d) ||
+          on(c, d, a) ||
+          on(c, d, b)
+        )
+          return false;
+      }
+    }
+    return true;
+  }
+  // Croquis à main levée → contour propre : simplification du tracé, murs presque droits
+  // redressés à l'horizontale/verticale (ou à 45°), contour fermé, calé sur la grille du
+  // canevas. Renvoie null si le tracé ne donne pas un contour simple de 3 à 16 angles.
+  function sketchPolygon(raw, box = { w: 600, h: 360, grid: 20 }) {
+    const pts = (raw || []).filter((p) => Array.isArray(p) && p.every(Number.isFinite));
+    if (pts.length < 6) return null;
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1]);
+    const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    if (diag < 40) return null;
+    const segDist = (p, a, b) => {
+      const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+      if (!l2) return freeDistance(p, a);
+      const t = Math.max(
+        0,
+        Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l2),
+      );
+      return freeDistance(p, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+    };
+    const rdp = (list, eps) => {
+      if (list.length < 3) return list;
+      let best = 0,
+        index = 0;
+      for (let i = 1; i < list.length - 1; i++) {
+        const d = segDist(list[i], list[0], list.at(-1));
+        if (d > best) [best, index] = [d, i];
+      }
+      if (best <= eps) return [list[0], list.at(-1)];
+      return [...rdp(list.slice(0, index + 1), eps).slice(0, -1), ...rdp(list.slice(index), eps)];
+    };
+    // Le point le plus éloigné du départ sert de second point d'ancrage : un tracé fermé
+    // est découpé en deux moitiés simplifiées séparément.
+    let far = 0;
+    pts.forEach((p, i) => {
+      if (freeDistance(p, pts[0]) > freeDistance(pts[far], pts[0])) far = i;
+    });
+    const eps = Math.max(6, diag * 0.045);
+    let poly = [
+      ...rdp(pts.slice(0, far + 1), eps).slice(0, -1),
+      ...rdp([...pts.slice(far), pts[0]], eps).slice(0, -1),
+    ];
+    const minEdge = diag * 0.07;
+    const angleAt = (list, i) => {
+      const a = list[(i - 1 + list.length) % list.length],
+        b = list[i],
+        c = list[(i + 1) % list.length];
+      const u = Math.atan2(b[1] - a[1], b[0] - a[0]),
+        v = Math.atan2(c[1] - b[1], c[0] - b[0]);
+      let d = Math.abs(v - u) % (2 * Math.PI);
+      return d > Math.PI ? 2 * Math.PI - d : d;
+    };
+    // Retire les angles quasi plats et les murs trop courts (tremblements, fermeture du tracé).
+    for (let changed = true; changed && poly.length > 3;) {
+      changed = false;
+      for (let i = 0; i < poly.length && poly.length > 3; i++) {
+        const next = poly[(i + 1) % poly.length];
+        if (angleAt(poly, i) < (20 * Math.PI) / 180 || freeDistance(poly[i], next) < minEdge) {
+          if (
+            freeDistance(poly[i], next) < minEdge &&
+            angleAt(poly, i) > angleAt(poly, (i + 1) % poly.length)
+          )
+            poly.splice((i + 1) % poly.length, 1);
+          else poly.splice(i, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    // Coin arrondi ou coupé par un tracé rapide : un petit pan entre deux murs presque
+    // perpendiculaires est remplacé par l'angle droit qu'ils forment.
+    const lineCut = (a, b, c, d) => {
+      const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+      if (Math.abs(den) < 1e-9) return null;
+      const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+      return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+    };
+    for (let changed = true; changed && poly.length > 3;) {
+      changed = false;
+      const n = poly.length;
+      for (let i = 0; i < n; i++) {
+        const p0 = poly[(i - 1 + n) % n],
+          p1 = poly[i],
+          p2 = poly[(i + 1) % n],
+          p3 = poly[(i + 2) % n];
+        const cut = freeDistance(p1, p2);
+        if (cut > 0.18 * diag || cut > 0.5 * Math.min(freeDistance(p0, p1), freeDistance(p2, p3)))
+          continue;
+        const u = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]),
+          v = Math.atan2(p3[1] - p2[1], p3[0] - p2[0]);
+        let turn = Math.abs(v - u) % (2 * Math.PI);
+        if (turn > Math.PI) turn = 2 * Math.PI - turn;
+        if (Math.abs(turn - Math.PI / 2) > (25 * Math.PI) / 180) continue;
+        const corner = lineCut(p0, p1, p2, p3);
+        if (!corner || freeDistance(corner, p1) > 2 * cut + eps) continue;
+        poly.splice(i, 1, corner);
+        poly.splice((i + 1) % poly.length, 1);
+        changed = true;
+        break;
+      }
+    }
+    if (poly.length < 3) return null;
+    // Redressement : chaque mur devient une droite d'angle arrondi au quart de tour (±14°)
+    // ou au huitième (±8°) ; les angles sont recalculés à l'intersection des murs voisins.
+    const snapAngle = (t) => {
+      const q = Math.round(t / (Math.PI / 2)) * (Math.PI / 2);
+      if (Math.abs(t - q) <= (14 * Math.PI) / 180) return q;
+      const e = Math.round(t / (Math.PI / 4)) * (Math.PI / 4);
+      return Math.abs(t - e) <= (8 * Math.PI) / 180 ? e : t;
+    };
+    for (let pass = 0; pass < 20; pass++) {
+      const n = poly.length;
+      const lines = poly.map((a, i) => {
+        const b = poly[(i + 1) % n];
+        const t = snapAngle(Math.atan2(b[1] - a[1], b[0] - a[0]));
+        return { d: [Math.cos(t), Math.sin(t)], m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+      });
+      // Deux murs consécutifs devenus parallèles : on les fusionne.
+      const parallel = lines.findIndex((l, i) => {
+        const k = lines[(i + 1) % n];
+        return Math.abs(l.d[0] * k.d[1] - l.d[1] * k.d[0]) < 1e-6;
+      });
+      if (parallel >= 0 && n > 3) {
+        poly.splice((parallel + 1) % n, 1);
+        continue;
+      }
+      if (parallel >= 0) return null;
+      poly = lines.map((_, i) => {
+        const a = lines[(i - 1 + n) % n],
+          b = lines[i];
+        const den = a.d[0] * b.d[1] - a.d[1] * b.d[0];
+        const t = ((b.m[0] - a.m[0]) * b.d[1] - (b.m[1] - a.m[1]) * b.d[0]) / den;
+        return [a.m[0] + t * a.d[0], a.m[1] + t * a.d[1]];
+      });
+      break;
+    }
+    if (poly.length > 16 || !poly.every((p) => p.every(Number.isFinite))) return null;
+    // Mise à l'échelle dans le canevas puis calage sur la grille.
+    const g = box.grid,
+      px = poly.map((p) => p[0]),
+      py = poly.map((p) => p[1]);
+    const minX = Math.min(...px),
+      minY = Math.min(...py),
+      spanX = Math.max(...px) - minX || 1,
+      spanY = Math.max(...py) - minY || 1;
+    const k = Math.min((box.w - 4 * g) / spanX, (box.h - 4 * g) / spanY);
+    const ox = (box.w - spanX * k) / 2,
+      oy = (box.h - spanY * k) / 2;
+    let out = poly.map((p) => [
+      Math.round((ox + (p[0] - minX) * k) / g) * g,
+      Math.round((oy + (p[1] - minY) * k) / g) * g,
+    ]);
+    out = out.filter((p, i) => {
+      const b = out[(i + 1) % out.length];
+      return p[0] !== b[0] || p[1] !== b[1];
+    });
+    out = out.filter(
+      (p, i) =>
+        Math.abs(freeCross(out[(i - 1 + out.length) % out.length], p, out[(i + 1) % out.length])) >
+        1e-6,
+    );
+    if (out.length < 3 || out.length > 16 || !freeSimple(out)) return null;
+    // Sens horaire à l'écran et premier angle en haut à gauche : murs A, B, C… dans l'ordre de lecture.
+    const signed = out.reduce((s, a, i) => {
+      const b = out[(i + 1) % out.length];
+      return s + a[0] * b[1] - b[0] * a[1];
+    }, 0);
+    if (signed < 0) out.reverse();
+    let start = 0;
+    out.forEach((p, i) => {
+      if (p[1] + p[0] * 0.01 < out[start][1] + out[start][0] * 0.01) start = i;
+    });
+    return [...out.slice(start), ...out.slice(0, start)];
+  }
+  function freeTriangles(points) {
+    if (!freeSimple(points)) return [];
+    const signed = points.reduce((s, a, i) => {
+        const b = points[(i + 1) % points.length];
+        return s + a[0] * b[1] - b[0] * a[1];
+      }, 0),
+      sign = Math.sign(signed);
+    const remaining = points.map((_, i) => i),
+      triangles = [];
+    while (remaining.length > 3) {
+      let found = false;
+      for (let k = 0; k < remaining.length; k++) {
+        const a = remaining[(k + remaining.length - 1) % remaining.length],
+          b = remaining[k],
+          c = remaining[(k + 1) % remaining.length];
+        if (sign * freeCross(points[a], points[b], points[c]) < 1e-8) continue;
+        if (
+          remaining.some(
+            (i) =>
+              i !== a &&
+              i !== b &&
+              i !== c &&
+              sign * freeCross(points[a], points[b], points[i]) >= -1e-8 &&
+              sign * freeCross(points[b], points[c], points[i]) >= -1e-8 &&
+              sign * freeCross(points[c], points[a], points[i]) >= -1e-8,
+          )
+        )
+          continue;
+        triangles.push([a, b, c]);
+        remaining.splice(k, 1);
+        found = true;
+        break;
+      }
+      if (!found) return [];
+    }
+    triangles.push(remaining);
+    return triangles;
+  }
+  function freeLayout(r) {
+    const points = (r.free?.points || []).map((p) => [p.x, p.y]),
+      triangles = freeTriangles(points),
+      n = points.length;
+    const edges = new Set(points.map((_, i) => freePair(i, (i + 1) % n))),
+      diagonals = new Set();
+    triangles.forEach((t) =>
+      t.forEach((a, i) => {
+        const key = freePair(a, t[(i + 1) % 3]);
+        if (!edges.has(key)) diagonals.add(key);
+      }),
+    );
+    return { points, triangles, diagonals: [...diagonals] };
+  }
+  function freeGeometry(r) {
+    const data = r.free,
+      n = data?.points?.length || 0;
+    if (!data?.closed || n < 3)
+      return { error: 'Placez au moins trois angles puis fermez le contour.' };
+    const layout = freeLayout(r);
+    if (layout.triangles.length !== n - 2)
+      return {
+        error: 'Le contour se croise ou comporte des angles confondus. Déplacez les points.',
+      };
+    const lengths = data.points.map((p) => p.length);
+    if (
+      !lengths.every((v) => Number.isFinite(v) && v > 0 && v <= 100000) ||
+      !Number.isFinite(r.h) ||
+      r.h <= 0 ||
+      r.h > 100000
+    )
+      return { error: 'Renseignez la longueur de chaque mur et la hauteur.' };
+    const distances = new Map(lengths.map((v, i) => [freePair(i, (i + 1) % n), v]));
+    for (const key of layout.diagonals) {
+      const v = data.diagonals?.[key];
+      if (Number.isFinite(v) && v > 0) distances.set(key, v);
+    }
+    let points = null,
+      area = null,
+      estimated = false,
+      warning = '';
+    let complete = layout.diagonals.every((key) => distances.has(key));
+    // Croquis à angles droits (murs horizontaux/verticaux, cas du tracé à main levée redressé) :
+    // les longueurs suffisent, sans diagonales, si le contour se referme à 2 cm près.
+    const sketch = layout.points;
+    const ortho =
+      !complete &&
+      sketch.every((a, i) => {
+        const b = sketch[(i + 1) % n];
+        return Math.abs(a[0] - b[0]) < 1e-9 || Math.abs(a[1] - b[1]) < 1e-9;
+      });
+    if (ortho) {
+      const walk = [[0, 0]];
+      for (let i = 0; i < n - 1; i++) {
+        const a = sketch[i],
+          b = sketch[i + 1],
+          d = freeDistance(a, b);
+        const last = walk.at(-1);
+        walk.push([
+          last[0] + ((b[0] - a[0]) / d) * lengths[i],
+          last[1] + ((b[1] - a[1]) / d) * lengths[i],
+        ]);
+      }
+      const a = sketch[n - 1],
+        d = freeDistance(a, sketch[0]),
+        end = walk.at(-1),
+        gap = Math.hypot(
+          end[0] + ((sketch[0][0] - a[0]) / d) * lengths[n - 1],
+          end[1] + ((sketch[0][1] - a[1]) / d) * lengths[n - 1],
+        );
+      if (gap <= 0.02 && freeSimple(walk)) {
+        points = walk;
+        area = freeArea(walk);
+        complete = true;
+        if (gap > 0.005)
+          warning =
+            'Contour refermé à ' + Math.round(gap * 100) + ' cm près : vérifiez les longueurs.';
+      } else
+        warning =
+          'Les longueurs ne referment pas le contour (écart de ' +
+          (Math.round(gap * 100) / 100).toLocaleString('fr-FR') +
+          ' m). Vérifiez les murs opposés.';
+    }
+    if (points) {
+      // Angles droits : déjà résolu.
+    } else if (complete) {
+      const placed = new Map(),
+        pending = layout.triangles.map((t) => [...t]);
+      let invalid = false;
+      while (pending.length && !invalid) {
+        const index = pending.findIndex(
+          (t) => placed.size === 0 || t.filter((i) => placed.has(i)).length >= 2,
+        );
+        if (index < 0) {
+          invalid = true;
+          break;
+        }
+        const t = pending.splice(index, 1)[0],
+          shared = t.filter((i) => placed.has(i));
+        const a = shared[0] ?? t[0],
+          b = shared[1] ?? t[1],
+          c = t.find((i) => i !== a && i !== b);
+        const ab = distances.get(freePair(a, b)),
+          ac = distances.get(freePair(a, c)),
+          bc = distances.get(freePair(b, c));
+        if (
+          ![ab, ac, bc].every((v) => v > 0) ||
+          ab + ac <= bc + 1e-8 ||
+          ab + bc <= ac + 1e-8 ||
+          ac + bc <= ab + 1e-8
+        ) {
+          invalid = true;
+          break;
+        }
+        if (!placed.size) {
+          placed.set(a, [0, 0]);
+          placed.set(b, [ab, 0]);
+        }
+        const pa = placed.get(a),
+          pb = placed.get(b),
+          dx = (pb[0] - pa[0]) / ab,
+          dy = (pb[1] - pa[1]) / ab;
+        const x = (ac * ac + ab * ab - bc * bc) / (2 * ab),
+          y =
+            Math.sqrt(Math.max(0, ac * ac - x * x)) *
+            Math.sign(freeCross(layout.points[a], layout.points[b], layout.points[c]));
+        placed.set(c, [pa[0] + dx * x - dy * y, pa[1] + dy * x + dx * y]);
+      }
+      if (!invalid) {
+        const result = layout.points.map((_, i) => placed.get(i));
+        if (result.every(Boolean) && freeSimple(result)) {
+          points = result;
+          area = freeArea(result);
+        }
+      }
+      if (!points)
+        warning = 'Diagonales et murs incompatibles avec le contour dessiné. Vérifiez les mesures.';
+    } else if (!ortho)
+      warning =
+        'Diagonales manquantes : la surface exacte ne peut pas être déterminée avec les seules longueurs des murs.';
+    if (!points) {
+      // Fit measured distances, starting from the sketch. Unmeasured angles remain uncertain.
+      const source = layout.points,
+        perimeter = lengths.reduce((a, b) => a + b, 0),
+        sketchPerimeter = source.reduce((s, p, i) => s + freeDistance(p, source[(i + 1) % n]), 0);
+      const fit = source.map((p) => p.map((v) => (v * perimeter) / sketchPerimeter));
+      for (let iteration = 0; iteration < 700; iteration++)
+        for (const [key, target] of distances) {
+          const [a, b] = key.split('-').map(Number),
+            dx = fit[b][0] - fit[a][0],
+            dy = fit[b][1] - fit[a][1],
+            d = Math.hypot(dx, dy);
+          if (d < 1e-10) continue;
+          const change = ((d - target) / d) * 0.5;
+          fit[a][0] += dx * change;
+          fit[a][1] += dy * change;
+          fit[b][0] -= dx * change;
+          fit[b][1] -= dy * change;
+        }
+      const residual = Math.max(
+        ...[...distances].map(([key, v]) => {
+          const [a, b] = key.split('-').map(Number);
+          return Math.abs(freeDistance(fit[a], fit[b]) - v);
+        }),
+      );
+      if (freeSimple(fit) && residual < Math.max(1e-6, perimeter * 1e-7)) {
+        points = fit;
+        if (!complete && r.measureConfirmation === measureSignature(r)) {
+          area = freeArea(fit);
+          estimated = true;
+          warning +=
+            ' Estimation validée : angles guidés par le croquis, longueurs ajustées aux mesures.';
+        }
+      } else warning += ' Aucun contour compatible trouvé ; les murs restent calculés séparément.';
+    }
+    const resultPoints = points || layout.points,
+      minX = Math.min(...resultPoints.map((p) => p[0])),
+      minY = Math.min(...resultPoints.map((p) => p[1]));
+    const normalized = resultPoints.map((p) => [p[0] - minX, p[1] - minY]);
+    return {
+      l: Math.max(...normalized.map((p) => p[0])),
+      w: Math.max(...normalized.map((p) => p[1])),
+      h: r.h,
+      points: normalized,
+      lengths,
+      area,
+      estimated,
+      warning,
+      freeExact: complete && area !== null && !estimated,
+      freeFit: !!points,
+      triangles: freeTriangles(normalized),
+      perimeter: lengths.reduce((a, b) => a + b, 0),
+    };
+  }
+
+  function geometry(r) {
+    if (r.shape === 'free') return freeGeometry(r);
+    if (r.shape === 'facade') {
+      if (![r.l, r.h].every((v) => Number.isFinite(v) && v > 0 && v <= 100000))
+        return { error: 'Longueur et hauteur positives requises pour la façade.' };
+      return { l: r.l, w: 0, h: r.h, points: [], lengths: [r.l], area: 0, perimeter: r.l };
+    }
+    if (quadMode(r)) return quadGeometry(r);
+    if (r.shape === 'l' && Array.isArray(r.lWalls)) return lGeometry(r);
+    const l = r.l,
+      w = ['square', 'circle'].includes(r.shape) ? l : r.w,
+      h = r.h;
+    if (![l, w, h].every((x) => Number.isFinite(x) && x > 0))
+      return { error: 'Dimensions positives requises.' };
+    if (!['rect', 'square', 'circle', 'l'].includes(r.shape))
+      return { error: 'Le dessin libre reste à concevoir.' };
+    if (
+      r.shape === 'l' &&
+      (![r.cx, r.cy].every((x) => Number.isFinite(x) && x > 0) || r.cx >= l || r.cy >= w)
+    )
+      return { error: 'Le retrait doit être inférieur aux dimensions extérieures.' };
+    const points =
+      r.shape === 'circle'
+        ? []
+        : r.shape === 'l'
+          ? [
+              [0, 0],
+              [l, 0],
+              [l, w - r.cy],
+              [l - r.cx, w - r.cy],
+              [l - r.cx, w],
+              [0, w],
+            ]
+          : [
+              [0, 0],
+              [l, 0],
+              [l, w],
+              [0, w],
+            ];
+    const lengths =
+      r.shape === 'circle'
+        ? [Math.PI * l]
+        : points.map((p, i) =>
+            Math.hypot(
+              p[0] - points[(i + 1) % points.length][0],
+              p[1] - points[(i + 1) % points.length][1],
+            ),
+          );
+    const area =
+      r.shape === 'circle' ? (Math.PI * l * l) / 4 : l * w - (r.shape === 'l' ? r.cx * r.cy : 0);
+    return { l, w, h, points, lengths, area, perimeter: lengths.reduce((s, v) => s + v, 0) };
+  }
+  function ceilingPanels(r) {
+    return r.shape !== 'facade' && r.ceiling?.enabled ? r.ceiling.panels : [];
+  }
+  function panelArea(p) {
+    return [p.length, p.width].every((v) => Number.isFinite(v) && v > 0 && v <= 100000)
+      ? p.length * p.width
+      : null;
+  }
+  function ceilingKeys(r) {
+    return r.ceiling?.enabled ? ceilingPanels(r).map((p) => p.key) : ['ceiling'];
+  }
+  function ceilingIssues(r) {
+    if (r.shape === 'facade' || !r.ceiling?.enabled) return [];
+    if (!r.ceiling.panels.length)
+      return [
+        {
+          step: 'geometry',
+          field: '#mw-ceiling-add',
+          message: 'Ajoutez au moins un pan de plafond.',
+        },
+      ];
+    return r.ceiling.panels.flatMap((p) =>
+      panelArea(p) === null
+        ? [
+            {
+              step: 'geometry',
+              field: '#mw-pan-length-' + p.key,
+              panel: p.key,
+              message: p.name + ' : renseignez la longueur et la largeur réelle du pan.',
+            },
+          ]
+        : [],
+    );
+  }
+  function ensureSurfaces(r) {
+    const g = geometry(r);
+    if (g.error) return;
+    [
+      ...(r.shape === 'facade' ? [] : ['floor', ...ceilingKeys(r)]),
+      ...g.lengths.map((_, i) => wallKey(i)),
+    ].forEach((k) => {
+      if (!r.surfaces[k]) r.surfaces[k] = { zones: [zone()] };
+    });
+  }
+  function wallProfile(r, key) {
+    const heights = r.shape === 'circle' ? [r.h, r.h] : r.wallHeights?.[key] || [r.h, r.h];
+    return {
+      start: heights[0],
+      end: heights[1],
+      max: Math.max(...heights),
+      sloped: Math.abs(heights[0] - heights[1]) > 1e-8,
+    };
+  }
+  function wallBandArea(length, profile, bottom, top) {
+    const low = Math.min(profile.start, profile.end),
+      high = profile.max;
+    const below = (y) => {
+      y = Math.max(0, y);
+      if (y >= high) return (length * (low + high)) / 2;
+      if (y <= low) return length * y;
+      return length * (y - (y - low) ** 2 / (2 * (high - low)));
+    };
+    return below(top) - below(bottom);
+  }
+  function openingFits(r, o, length) {
+    const p = wallProfile(r, o.wall);
+    if (!length || o.width > length || o.bottom < 0) return false;
+    if (!p.sloped) return o.bottom + o.height <= p.max + 1e-8;
+    const x = o.offset;
+    if (!Number.isFinite(x) || x < 0 || x + o.width > length + 1e-8) return false;
+    return (
+      o.bottom + o.height <=
+      Math.min(
+        p.start + ((p.end - p.start) * x) / length,
+        p.start + ((p.end - p.start) * (x + o.width)) / length,
+      ) +
+        1e-8
+    );
+  }
+  const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+  // Saisie en centimètres par réflexe (« 60 » pour 60 cm) : si l'ouverture ne tient pas telle
+  // quelle mais tient une fois les valeurs ≥ 10 divisées par 100, renvoie la version en mètres.
+  function openingInCm(r, o, length) {
+    if (openingFits(r, o, length)) return null;
+    const keys = ['width', 'height', 'bottom', 'offset'].filter((k) => o[k] >= 10);
+    if (!keys.length) return null;
+    const fixed = { ...o };
+    for (const k of keys) fixed[k] = Math.round(o[k]) / 100;
+    return openingFits(r, fixed, length) ? { opening: fixed, keys } : null;
+  }
+  // Raison précise quand une ouverture ne tient pas dans son mur (null si elle tient).
+  function openingFitIssue(r, o, length) {
+    if (openingFits(r, o, length)) return null;
+    const f = (v) => (Math.round(v * 100) / 100).toLocaleString('fr-FR') + ' m',
+      wall = 'mur ' + o.wall.slice(4),
+      p = wallProfile(r, o.wall);
+    if (!length) return 'Le ' + wall + ' n’a pas encore de longueur.';
+    if (o.width > length)
+      return 'Largeur ' + f(o.width) + ' plus grande que le ' + wall + ' (' + f(length) + ').';
+    if (o.bottom < 0) return 'La hauteur depuis le sol ne peut pas être négative.';
+    if (p.sloped && !(Number.isFinite(o.offset) && o.offset >= 0))
+      return 'Renseignez la distance depuis le début du ' + wall + ' (mur en pente).';
+    if (p.sloped && o.offset + o.width > length + 1e-8)
+      return (
+        'L’ouverture sort du ' +
+        wall +
+        ' : ' +
+        f(o.offset) +
+        ' + ' +
+        f(o.width) +
+        ' = ' +
+        f(o.offset + o.width) +
+        ' pour un mur de ' +
+        f(length) +
+        '.'
+      );
+    return (
+      'Le haut de l’ouverture est à ' +
+      f(o.bottom + o.height) +
+      ' (' +
+      f(o.bottom) +
+      ' depuis le sol + ' +
+      f(o.height) +
+      ' de haut) : plus haut que le ' +
+      wall +
+      ' (' +
+      f(p.sloped ? Math.min(p.start, p.end) : p.max) +
+      (p.sloped ? ' au point le plus bas' : '') +
+      ').'
+    );
+  }
+  function profileIssues(r) {
+    const g = geometry(r);
+    if (g.error) return [];
+    return g.lengths.flatMap((_, i) => {
+      const key = wallKey(i),
+        p = wallProfile(r, key);
+      return [p.start, p.end].every((h) => Number.isFinite(h) && h > 0 && h <= 100000)
+        ? []
+        : [
+            {
+              step: 'geometry',
+              field: '#mw-wall-height-start',
+              message: 'Mur ' + key.slice(4) + ' : renseignez les deux hauteurs positives.',
+              wall: key,
+            },
+          ];
+    });
+  }
+  function openingArea(o) {
+    return o.width * o.height * o.qty;
+  }
+  function measure(r) {
+    const g = geometry(r);
+    if (g.error) return { error: g.error, rows: [] };
+    const heightIssues = profileIssues(r);
+    if (heightIssues.length) return { error: heightIssues[0].message, rows: [] };
+    ensureSurfaces(r);
+    const issues = ceilingIssues(r).map((i) => i.message);
+    const panels = ceilingPanels(r);
+    const ceilingArea =
+      r.shape !== 'facade' && r.ceiling?.enabled
+        ? panels.length
+          ? sumKnown(panels.map(panelArea))
+          : null
+        : r.shape !== 'facade' &&
+            g.lengths.some((_, i) => {
+              const p = wallProfile(r, wallKey(i));
+              return p.sloped || Math.abs(p.start - r.h) > 1e-8;
+            })
+          ? null
+          : g.area;
+    const keys = [
+      ...(r.shape === 'facade' ? [] : ['floor', ...ceilingKeys(r)]),
+      ...g.lengths.map((_, i) => wallKey(i)),
+    ];
+    const known = new Set(keys);
+    for (const o of r.openings) {
+      if (!known.has(o.wall)) issues.push('Ouverture sur un mur absent du plan.');
+      const i = o.wall.charCodeAt(4) - 65;
+      if (known.has(o.wall) && !openingFits(r, o, g.lengths[i]))
+        issues.push(
+          (o.type || 'Ouverture') +
+            ' sur le mur ' +
+            o.wall.slice(4) +
+            ' : ' +
+            lowerFirst(openingFitIssue(r, o, g.lengths[i])),
+        );
+    }
+    const rows = keys.map((k) => {
+      const wall = k.startsWith('wall'),
+        i = wall ? k.charCodeAt(4) - 65 : -1;
+      const panel = panels.find((p) => p.key === k);
+      const surface = r.surfaces[k],
+        length = wall ? g.lengths[i] : null;
+      const profile = wall ? wallProfile(r, k) : null,
+        horizontalArea = panel ? panelArea(panel) : k === 'ceiling' ? ceilingArea : g.area;
+      const total = wall ? (length * (profile.start + profile.end)) / 2 : horizontalArea;
+      let bottom = 0;
+      const zones = surface.zones.map((z, zi) => {
+        const height = wall
+          ? zi === surface.zones.length - 1
+            ? profile.max - bottom
+            : z.height
+          : null;
+        const gross = wall
+          ? wallBandArea(length, profile, bottom, bottom + height)
+          : horizontalArea;
+        let deduction = 0;
+        if (wall && r.deduct) {
+          deduction = r.openings
+            .filter((o) => o.wall === k)
+            .reduce(
+              (sum, o) =>
+                sum +
+                Math.max(
+                  0,
+                  Math.min(bottom + height, o.bottom + o.height) - Math.max(bottom, o.bottom),
+                ) *
+                  o.width *
+                  o.qty,
+              0,
+            );
+        }
+        const pending = !wall && horizontalArea === null;
+        const net = pending ? null : gross - deduction;
+        const valid =
+          pending || ((!wall || (Number.isFinite(height) && height > 0)) && net >= -1e-8);
+        const result = {
+          ...z,
+          height,
+          bottom,
+          gross,
+          deduction,
+          net: pending ? null : Math.abs(net) < 1e-8 ? 0 : net,
+          valid,
+        };
+        if (wall) bottom += height;
+        return result;
+      });
+      if (zones.some((z) => !z.valid))
+        issues.push(
+          'Répartition ou déduction incompatible sur ' + (wall ? 'le mur ' + k.slice(4) : k) + '.',
+        );
+      return {
+        key: k,
+        label: panel
+          ? (panel.kind === 'sloped' ? 'Rampant · ' : 'Plafond horizontal · ') + panel.name
+          : k === 'floor'
+            ? g.estimated
+              ? 'Sol (estimé)'
+              : 'Sol'
+            : k === 'ceiling'
+              ? g.estimated
+                ? 'Plafond (estimé)'
+                : 'Plafond'
+              : r.shape === 'circle'
+                ? 'Paroi courbe A'
+                : 'Mur ' + k.slice(4),
+        wall,
+        length,
+        profile,
+        panel,
+        gross: total,
+        deduction: zones.reduce((s, z) => s + z.deduction, 0),
+        net: sumKnown(zones.map((z) => z.net)),
+        treated: sumKnown(zones.map((z) => (z.treat ? z.net : 0))),
+        zones,
+      };
+    });
+    const valid = issues.length === 0;
+    return {
+      ...g,
+      ceilingArea,
+      ceilingEstimated: !!g.estimated && !r.ceiling?.enabled,
+      rows,
+      issues: [...new Set(issues)],
+      valid,
+      wallGross: rows.filter((s) => s.wall).reduce((s, x) => s + x.gross, 0),
+      wallNet: rows.filter((s) => s.wall).reduce((s, x) => s + x.net, 0),
+      treated: sumKnown(rows.map((x) => x.treated)),
+    };
+  }
+  function roomsIn(item) {
+    if (item.buildings) return item.buildings.flatMap(roomsIn);
+    if (item.floors) return item.floors.flatMap(roomsIn);
+    if (item.rooms) return item.rooms;
+    return [item];
+  }
+  function sumKnown(values) {
+    return values.some((v) => v === null) ? null : values.reduce((s, v) => s + (v || 0), 0);
+  }
+  function totals(item) {
+    const all = roomsIn(item).map(measure);
+    const valid = all.every((m) => !m.error && m.valid);
+    return {
+      valid,
+      estimated: all.some((m) => m.estimated),
+      ceilingEstimated: all.some((m) => m.ceilingEstimated),
+      count: all.length,
+      sol: sumKnown(all.map((m) => m.area)),
+      plafond: sumKnown(all.map((m) => m.ceilingArea)),
+      murs: all.reduce((s, m) => s + (m.wallNet || 0), 0),
+      traite: sumKnown(all.map((m) => m.treated)),
+    };
+  }
+  function duplicate(item) {
+    const c = copy(item);
+    function renew(x) {
+      if (x && typeof x === 'object') {
+        if (x.id) x.id = uid();
+        Object.values(x).forEach(renew);
+      }
+    }
+    renew(c);
+    if (c.name) c.name += ' · copie';
+    return c;
+  }
+  function addBand(r, key) {
+    if (!key.startsWith('wall')) throw Error('La répartition en hauteur concerne les murs.');
+    ensureSurfaces(r);
+    const surf = r.surfaces[key];
+    if (surf.zones.length >= 30) throw Error('Ce mur contient déjà 30 zones.');
+    const used = surf.zones.slice(0, -1).reduce((s, z) => s + z.height, 0);
+    const remaining = wallProfile(r, key).max - used;
+    if (remaining <= 0.02) throw Error('Hauteur restante insuffisante.');
+    const last = surf.zones.at(-1);
+    last.height = 0;
+    surf.zones.push(zone(last.support, last.finish, last.treat));
+  }
+  function removeBand(r, key, index) {
+    const zones = r.surfaces[key].zones;
+    if (zones.length < 2) return;
+    zones.splice(index, 1);
+    zones.at(-1).height = null;
+  }
+  function exportRows(p) {
+    const result = [];
+    for (const b of p.buildings)
+      for (const f of b.floors)
+        for (const r of f.rooms) {
+          const m = measure(r);
+          if (m.error || !m.valid)
+            throw Error(
+              'Corriger les dimensions, ouvertures ou zones de « ' + r.name + ' » avant l’export.',
+            );
+          for (const s of m.rows)
+            for (let i = 0; i < s.zones.length; i++) {
+              const z = s.zones[i];
+              result.push({
+                releve: p.name,
+                batiment: b.name,
+                etage: f.name,
+                piece: r.name,
+                type: r.type,
+                surface: s.label,
+                zone: s.wall ? (s.zones.length === 1 ? 'Entier' : 'Zone ' + (i + 1)) : 'Entier',
+                support: z.support,
+                revetement: z.finish,
+                longueur: s.panel ? s.panel.length : s.length,
+                largeurPan: s.panel?.width ?? null,
+                hauteurDebut: s.profile?.start ?? null,
+                hauteurFin: s.profile?.end ?? null,
+                bas: s.wall ? z.bottom : null,
+                hauteur: z.height,
+                brut: z.gross === null ? 'À confirmer' : z.gross,
+                ouvertures: z.deduction,
+                net: z.net === null ? 'À confirmer' : z.net,
+                traiter: z.treat ? 'Oui' : 'Non',
+                chantier: z.treat ? (z.net === null ? 'À confirmer' : z.net) : 0,
+              });
+            }
+        }
+    return result;
+  }
+  function csv(p) {
+    const columns = [
+      ['releve', 'Relevé'],
+      ['batiment', 'Bâtiment'],
+      ['etage', 'Étage'],
+      ['piece', 'Pièce'],
+      ['type', 'Type de pièce'],
+      ['surface', 'Surface'],
+      ['zone', 'Zone'],
+      ['support', 'Support'],
+      ['revetement', 'Revêtement'],
+      ['longueur', 'Longueur mur ou pan (m)'],
+      ['largeurPan', 'Largeur réelle du pan (m)'],
+      ['hauteurDebut', 'Hauteur début du mur (m)'],
+      ['hauteurFin', 'Hauteur fin du mur (m)'],
+      ['bas', 'Bas de zone (m)'],
+      ['hauteur', 'Hauteur zone (m)'],
+      ['brut', 'Brut (m²)'],
+      ['ouvertures', 'Ouvertures déduites (m²)'],
+      ['net', 'Net (m²)'],
+      ['traiter', 'À traiter'],
+      ['chantier', 'À traiter (m²)'],
+      ...MISSION_COLUMNS,
+    ];
+    const cell = (v) => {
+      let s = typeof v === 'number' ? v.toFixed(4).replace('.', ',') : String(v ?? '');
+      if (typeof v === 'string' && /^[\s]*[=+@-]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    return (
+      '\uFEFF' +
+      [
+        columns.map((x) => cell(x[1])).join(';'),
+        ...exportRows(p).map((row) => {
+          const full = { ...row, ...missionCells(p) };
+          return columns.map(([k]) => cell(full[k])).join(';');
+        }),
+      ].join('\r\n')
+    );
+  }
+  function parseImport(input) {
+    const x = typeof input === 'string' ? JSON.parse(input) : input;
+    if (x.schema !== 2 || !Array.isArray(x.buildings) || x.buildings.length > 100)
+      throw Error('Format de relevé incompatible.');
+    const text = (v) => {
+      if (typeof v !== 'string' || v.length > 200) throw Error('Libellé invalide.');
+      return v;
+    };
+    const num = (v) => {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100000)
+        throw Error('Dimension invalide.');
+      return v;
+    };
+    let count = 0;
+    const p = {
+      schema: 2,
+      id: uid(),
+      name: text(x.name),
+      ...(x.mission !== undefined ? { mission: parseMission(x.mission) } : {}),
+      ...(x.appel !== undefined ? { appel: parseAppel(x.appel) } : {}),
+      updatedAt: new Date().toISOString(),
+      buildings: x.buildings.map((b) => {
+        if (!Array.isArray(b.floors) || b.floors.length > 100) throw Error('Étages invalides.');
+        return {
+          id: uid(),
+          name: text(b.name),
+          floors: b.floors.map((f) => {
+            if (!Array.isArray(f.rooms) || f.rooms.length > 200) throw Error('Pièces invalides.');
+            return {
+              id: uid(),
+              name: text(f.name),
+              rooms: f.rooms.map((v) => {
+                if (++count > 1000) throw Error('Relevé trop volumineux.');
+                const r = {
+                  id: uid(),
+                  name: text(v.name),
+                  type: text(v.type),
+                  shape: v.shape,
+                  l: num(v.l),
+                  w: num(v.w),
+                  h: num(v.h),
+                  cx: num(v.cx),
+                  cy: num(v.cy),
+                  deduct: v.deduct !== false,
+                  openings: [],
+                  surfaces: {},
+                };
+                if (v.ceiling !== undefined) {
+                  if (
+                    !v.ceiling ||
+                    typeof v.ceiling.enabled !== 'boolean' ||
+                    !Array.isArray(v.ceiling.panels) ||
+                    v.ceiling.panels.length > 16
+                  )
+                    throw Error('Pans de plafond invalides.');
+                  const used = new Set();
+                  r.ceiling = {
+                    enabled: v.ceiling.enabled,
+                    panels: v.ceiling.panels.map((p) => {
+                      if (
+                        !/^ceiling([1-9]|1[0-6])$/.test(p.key) ||
+                        used.has(p.key) ||
+                        !['horizontal', 'sloped'].includes(p.kind)
+                      )
+                        throw Error('Pan de plafond invalide.');
+                      used.add(p.key);
+                      return {
+                        key: p.key,
+                        name: text(p.name),
+                        kind: p.kind,
+                        length: num(p.length),
+                        width: num(p.width),
+                      };
+                    }),
+                  };
+                }
+                if (v.wallHeights !== undefined) {
+                  if (
+                    !v.wallHeights ||
+                    typeof v.wallHeights !== 'object' ||
+                    Array.isArray(v.wallHeights)
+                  )
+                    throw Error('Hauteurs invalides.');
+                  r.wallHeights = {};
+                  for (const [key, h] of Object.entries(v.wallHeights)) {
+                    if (!/^wall[A-P]$/.test(key) || !Array.isArray(h) || h.length !== 2)
+                      throw Error('Hauteurs du mur invalides.');
+                    r.wallHeights[key] = h.map(num);
+                  }
+                }
+                if (v.quadByWalls !== undefined) {
+                  if (typeof v.quadByWalls !== 'boolean') throw Error('Mode de saisie invalide.');
+                  r.quadByWalls = v.quadByWalls;
+                }
+                if (v.quadWalls !== undefined) {
+                  if (!Array.isArray(v.quadWalls) || v.quadWalls.length !== 4)
+                    throw Error('Quatre murs requis.');
+                  r.quadWalls = v.quadWalls.map(num);
+                }
+                if (r.quadByWalls && !r.quadWalls) r.quadWalls = [0, 0, 0, 0];
+                if (v.measureConfirmation !== undefined) {
+                  if (
+                    typeof v.measureConfirmation !== 'string' ||
+                    v.measureConfirmation.length > 20000
+                  )
+                    throw Error('Confirmation invalide.');
+                  r.measureConfirmation = v.measureConfirmation;
+                }
+                if (v.lWalls !== undefined) {
+                  if (!Array.isArray(v.lWalls) || v.lWalls.length !== 6)
+                    throw Error('Six murs requis pour le L.');
+                  r.lWalls = v.lWalls.map(num);
+                }
+                if (v.lOrientation !== undefined) {
+                  if (!Number.isInteger(v.lOrientation) || v.lOrientation < 0 || v.lOrientation > 3)
+                    throw Error('Orientation du L invalide.');
+                  r.lOrientation = v.lOrientation;
+                }
+                if (v.free !== undefined) {
+                  if (
+                    !v.free ||
+                    !Array.isArray(v.free.points) ||
+                    v.free.points.length > 16 ||
+                    typeof v.free.closed !== 'boolean'
+                  )
+                    throw Error('Contour libre invalide.');
+                  r.free = {
+                    closed: v.free.closed,
+                    points: v.free.points.map((p) => ({
+                      x: num(p.x),
+                      y: num(p.y),
+                      length: num(p.length),
+                    })),
+                    diagonals: {},
+                  };
+                  for (const [key, value] of Object.entries(v.free.diagonals || {})) {
+                    if (!/^\d{1,2}-\d{1,2}$/.test(key)) throw Error('Diagonale invalide.');
+                    const [a, b] = key.split('-').map(Number);
+                    if (a >= b || b >= r.free.points.length) throw Error('Diagonale invalide.');
+                    r.free.diagonals[key] = num(value);
+                  }
+                }
+                if (!['rect', 'square', 'circle', 'l', 'free', 'facade'].includes(r.shape))
+                  throw Error('Forme inconnue.');
+                if (!Array.isArray(v.openings) || v.openings.length > 200)
+                  throw Error('Ouvertures invalides.');
+                r.openings = v.openings.map((o) => {
+                  if (!/^wall[A-Z]$/.test(o.wall)) throw Error('Mur invalide.');
+                  const out = {
+                    id: uid(),
+                    wall: o.wall,
+                    type: text(o.type),
+                    width: num(o.width),
+                    height: num(o.height),
+                    bottom: num(o.bottom),
+                    qty: num(o.qty),
+                  };
+                  if (o.offset !== undefined) out.offset = num(o.offset);
+                  if (!(
+                    out.width > 0 &&
+                    out.height > 0 &&
+                    Number.isInteger(out.qty) &&
+                    out.qty > 0
+                  ))
+                    throw Error('Ouverture invalide.');
+                  return out;
+                });
+                for (const [key, s] of Object.entries(v.surfaces || {})) {
+                  if (!/^(floor|ceiling(?:[1-9]|1[0-6])?|wall[A-Z])$/.test(key)) continue;
+                  if (
+                    !Array.isArray(s.zones) ||
+                    !s.zones.length ||
+                    s.zones.length > 30 ||
+                    (!key.startsWith('wall') && s.zones.length !== 1)
+                  )
+                    throw Error('Zones invalides.');
+                  r.surfaces[key] = {
+                    zones: s.zones.map((z, i) => ({
+                      id: uid(),
+                      support: text(z.support),
+                      finish: text(z.finish),
+                      treat: z.treat !== false,
+                      height: i === s.zones.length - 1 ? null : num(z.height),
+                      ...(SURFACE_ACTIONS.includes(z.action) ? { action: z.action } : {}),
+                    })),
+                    ...(s.parts !== undefined ? { parts: parseParts(s.parts) } : {}),
+                  };
+                }
+                if (v.notes !== undefined) r.notes = noteText(v.notes);
+                if (v.items !== undefined) r.items = parseItems(v.items);
+                if (v.elements !== undefined)
+                  r.elements = parseItems(v.elements, ['action', ['', ...ELEMENT_ACTIONS], '']);
+                if (v.meubles !== undefined)
+                  r.meubles = parseItems(v.meubles, ['kind', MEUBLE_KINDS, 'Libre']);
+                if (v.photos !== undefined) r.photos = parsePhotos(v.photos);
+                if (v.enfumage !== undefined && v.enfumage !== null) {
+                  if (!Number.isInteger(v.enfumage) || v.enfumage < 0 || v.enfumage > 4)
+                    throw Error('Enfumage invalide.');
+                  r.enfumage = v.enfumage;
+                }
+                ensureSurfaces(r);
+                return r;
+              }),
+            };
+          }),
+        };
+      }),
+    };
+    return p;
+  }
+  // Carnet de chantier : notes libres et quantités saisies à la main, par pièce.
+  const UNITS = ['m²', 'ml', 'u', 'm³'];
+  const MAX_NOTE = 4000;
+  const MAX_ITEMS = 100;
+  function noteText(v) {
+    if (typeof v !== 'string' || v.length > MAX_NOTE) throw Error('Note invalide.');
+    return v;
+  }
+  function item(label = '', unit = 'm²') {
+    return { id: uid(), label, qty: null, unit, note: '' };
+  }
+  // Visite (0.6.0) : niveau d'enfumage, éléments (menuiseries, plinthes…) et meubles par pièce.
+  const ENFUMAGE = ['Aucun', 'Léger', 'Moyen', 'Fort', 'Très fort'];
+  const ELEMENT_ACTIONS = ['Nettoyer', 'Décaper', 'Encapsuler', 'Déposer'];
+  const MEUBLE_KINDS = ['Rattaché', 'Libre'];
+  // Action par surface traitée : nettoyer (défaut), déposer, ou les deux (portions à déposer,
+  // le reste à nettoyer). Une portion = L × H, ou une surface en m² saisie directement.
+  const SURFACE_ACTIONS = ['deposer', 'mixte'];
+  const MAX_PARTS = 20;
+  function parseParts(list) {
+    if (!Array.isArray(list) || list.length > MAX_PARTS) throw Error('Portions invalides.');
+    const n = (v) => {
+      if (v === null || v === undefined) return null;
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > MAX_MEASURE)
+        throw Error('Portion invalide.');
+      return v;
+    };
+    return list.map((x) => {
+      if (!x || typeof x !== 'object') throw Error('Portion invalide.');
+      return { id: uid(), l: n(x.l), h: n(x.h) };
+    });
+  }
+  // Surface d'une portion : L × H, ou L seul = m² saisis directement. null si vide.
+  function partArea(x) {
+    if (!(x?.l > 0)) return null;
+    return Math.round((x.h > 0 ? x.l * x.h : x.l) * 100) / 100;
+  }
+  function partsArea(parts) {
+    return Math.round((parts || []).reduce((a, x) => a + (partArea(x) || 0), 0) * 100) / 100;
+  }
+  function partText(x) {
+    const f = (v) => String(v).replace('.', ',');
+    return x?.l > 0 ? (x.h > 0 ? f(x.l) + ' × ' + f(x.h) : f(x.l) + ' m²') : '';
+  }
+  // Plinthes : périmètre mesuré moins la largeur des portes. null si la pièce n'est pas mesurée.
+  function plinthes(r) {
+    if (r.shape === 'facade') return null;
+    const m = measure(r);
+    if (m.error || !Number.isFinite(m.perimeter)) return null;
+    const doors = (r.openings || [])
+      .filter((o) => /porte/i.test(o.type))
+      .reduce((a, o) => a + o.width * (o.qty || 1), 0);
+    return Math.max(0, Math.round((m.perimeter - doors) * 100) / 100);
+  }
+  // Photos (0.12.0) : la pièce ne garde que des références ; les images sont des fichiers
+  // gérés par la plateforme (jamais dans la sauvegarde JSON).
+  const PHOTO_FILE = /^ph-[a-z0-9-]{6,60}\.jpg$/,
+    PHOTO_TAG = /^(|general|meuble|floor|ceiling(?:[1-9]|1[0-6])?|wall[A-Z])$/,
+    MAX_PHOTOS = 400;
+  function parsePhotos(list) {
+    if (!Array.isArray(list) || list.length > MAX_PHOTOS) throw Error('Photos invalides.');
+    return list.map((x) => {
+      if (!x || typeof x !== 'object' || typeof x.file !== 'string' || !PHOTO_FILE.test(x.file))
+        throw Error('Photo invalide.');
+      const tag = typeof x.tag === 'string' && PHOTO_TAG.test(x.tag) ? x.tag : '';
+      return {
+        id: uid(),
+        file: x.file,
+        tag,
+        note: noteText(x.note ?? ''),
+        at: typeof x.at === 'string' && x.at.length < 40 ? x.at : '',
+      };
+    });
+  }
+  function parseItems(list, extra) {
+    if (!Array.isArray(list) || list.length > MAX_ITEMS) throw Error('Quantités invalides.');
+    return list.map((x) => {
+      if (!x || typeof x !== 'object') throw Error('Quantité invalide.');
+      if (typeof x.label !== 'string' || x.label.length > 200) throw Error('Libellé invalide.');
+      if (!UNITS.includes(x.unit)) throw Error('Unité inconnue.');
+      if (
+        x.qty !== null &&
+        (typeof x.qty !== 'number' || !Number.isFinite(x.qty) || x.qty < 0 || x.qty > 100000)
+      )
+        throw Error('Quantité invalide.');
+      const out = {
+        id: uid(),
+        label: x.label,
+        qty: x.qty,
+        unit: x.unit,
+        note: noteText(x.note ?? ''),
+      };
+      if (extra) {
+        const [key, allowed, fallback] = extra;
+        const v = x[key] ?? fallback;
+        if (!allowed.includes(v)) throw Error('Valeur invalide.');
+        out[key] = v;
+      }
+      return out;
+    });
+  }
+  // Volume intérieur : sol × hauteur, seulement quand le plafond est horizontal et uniforme.
+  // Sinon null (à confirmer) : jamais de volume inventé.
+  function volume(r) {
+    if (r.shape === 'facade' || r.ceiling?.enabled) return null;
+    const m = measure(r);
+    if (m.error || m.area === null || !Number.isFinite(m.area) || m.estimated) return null;
+    const g = geometry(r);
+    const uniform = g.lengths.every((_, i) => {
+      const p = wallProfile(r, wallKey(i));
+      return !p.sloped && Math.abs(p.start - r.h) < 1e-8;
+    });
+    return uniform ? m.area * r.h : null;
+  }
+  // Export structuré : une ligne par quantité (mesures calculées, quantités saisies, notes).
+  // Parcours mission : réception de la mission puis appel client, avant la visite.
+  const ORIGINES = [
+    'Responsable',
+    'Repartim',
+    'IMH',
+    'Sinapps',
+    'Expert',
+    'Expert d’assuré',
+    'Bailleur',
+    'Autre',
+  ];
+  const SINISTRES = ['Suies / incendie', 'Dégât des eaux', 'Plomb', 'Amiante'];
+  const OCCUPANTS = ['Propriétaire', 'Locataire'];
+  const OUI_NON = ['Oui', 'Non', 'À vérifier'];
+  const MISSION_TEXT = ['ref', 'origine', 'bpu', 'client', 'telephone', 'adresse', 'recueLe'];
+  const APPEL_TEXT = ['occupant', 'embellissements', 'degats', 'rdv'];
+  function shortText(v, max = 200) {
+    if (v === undefined || v === null) return '';
+    if (typeof v !== 'string' || v.length > max) throw Error('Champ de mission invalide.');
+    return v;
+  }
+  function missionOf(p) {
+    const v = p?.mission && typeof p.mission === 'object' ? p.mission : {};
+    const r = {};
+    for (const k of MISSION_TEXT) r[k] = typeof v[k] === 'string' ? v[k] : '';
+    r.sinistres = Array.isArray(v.sinistres)
+      ? v.sinistres.filter((x) => SINISTRES.includes(x))
+      : [];
+    return r;
+  }
+  function appelOf(p) {
+    const v = p?.appel && typeof p.appel === 'object' ? p.appel : {};
+    const r = {};
+    for (const k of APPEL_TEXT) r[k] = typeof v[k] === 'string' ? v[k] : '';
+    r.notes = typeof v.notes === 'string' ? v.notes : '';
+    return r;
+  }
+  function parseMission(v) {
+    if (v === undefined) return undefined;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Mission invalide.');
+    const r = {};
+    for (const k of MISSION_TEXT) r[k] = shortText(v[k]);
+    if (v.sinistres !== undefined && !Array.isArray(v.sinistres)) throw Error('Sinistre invalide.');
+    r.sinistres = [...new Set((v.sinistres || []).filter((x) => SINISTRES.includes(x)))];
+    return r;
+  }
+  function parseAppel(v) {
+    if (v === undefined) return undefined;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Appel client invalide.');
+    const r = {};
+    for (const k of APPEL_TEXT) r[k] = shortText(v[k]);
+    r.notes = noteText(v.notes ?? '');
+    return r;
+  }
+  // Colonnes ajoutées en fin de tableau : les colonnes existantes ne bougent pas.
+  const MISSION_COLUMNS = [
+    ['dossier', 'N° de mission'],
+    ['origine', 'Origine'],
+    ['bpu', 'BPU'],
+    ['sinistre', 'Sinistre'],
+    ['client', 'Client'],
+    ['adresseChantier', 'Adresse du sinistre'],
+    ['occupant', 'Occupant'],
+  ];
+  function missionCells(p) {
+    const m = missionOf(p),
+      a = appelOf(p);
+    return {
+      dossier: m.ref,
+      origine: m.origine,
+      bpu: m.bpu,
+      sinistre: m.sinistres.join(', '),
+      client: m.client,
+      adresseChantier: m.adresse,
+      occupant: a.occupant,
+    };
+  }
+  // Colonnes stables, pensées pour un tableur aujourd'hui et un import Odoo plus tard.
+  const LINE_COLUMNS = [
+    ['releve', 'Relevé'],
+    ['batiment', 'Bâtiment'],
+    ['etage', 'Étage'],
+    ['piece', 'Pièce'],
+    ['typePiece', 'Type de pièce'],
+    ['categorie', 'Catégorie'],
+    ['libelle', 'Libellé'],
+    ['quantite', 'Quantité'],
+    ['unite', 'Unité'],
+    ['note', 'Note'],
+    ...MISSION_COLUMNS,
+  ];
+  function exportLines(p) {
+    const lines = [];
+    for (const b of p.buildings)
+      for (const f of b.floors)
+        for (const r of f.rooms) {
+          const base = {
+            releve: p.name,
+            batiment: b.name,
+            etage: f.name,
+            piece: r.name,
+            typePiece: r.type,
+          };
+          // `cible` (hors colonnes CSV) dit à l'écran où aller compléter la ligne.
+          const add = (categorie, libelle, quantite, unite, note = '', cible) =>
+            lines.push({ ...base, categorie, libelle, quantite, unite, note, cible });
+          const m = measure(r);
+          const unknown = m.error ? 'À confirmer : ' + m.error : 'À confirmer';
+          const known = (v) => (m.error || v === null || v === undefined ? null : v);
+          if (r.shape !== 'facade') {
+            add('Mesure', 'Sol', known(m.area), 'm²', known(m.area) === null ? unknown : '');
+            add(
+              'Mesure',
+              'Plafond',
+              known(m.ceilingArea),
+              'm²',
+              known(m.ceilingArea) === null ? unknown : '',
+            );
+          }
+          add('Mesure', 'Murs nets', m.error ? null : m.wallNet, 'm²', m.error ? unknown : '');
+          if (r.shape !== 'facade') {
+            const v = volume(r);
+            add('Mesure', 'Volume', v, 'm³', v === null ? 'À confirmer' : '');
+          }
+          if (Number.isInteger(r.enfumage))
+            add('Constat', 'Niveau d’enfumage', null, '', ENFUMAGE[r.enfumage]);
+          const blank = (v) => !String(v || '').trim(),
+            manque = (zs) =>
+              zs.some((z) => blank(z.finish))
+                ? 'revetement'
+                : zs.some((z) => blank(z.support))
+                  ? 'support'
+                  : undefined;
+          if (!m.error)
+            for (const srow of m.rows) {
+              const treated = srow.zones.filter((z) => z.treat);
+              if (treated.length && treated.every((z) => z.action === 'mixte')) {
+                const support = [
+                  ...new Set(
+                    treated.map((z) =>
+                      [z.support, z.finish].filter((v) => v && v.trim()).join(' · '),
+                    ),
+                  ),
+                ]
+                  .filter(Boolean)
+                  .join(' / ');
+                const parts = r.surfaces[srow.key]?.parts || [];
+                const dep = partsArea(parts);
+                const ok = treated.every((z) => z.valid) && dep <= srow.treated + 0.005;
+                const detail = parts.map(partText).filter(Boolean).join(' + ');
+                add(
+                  'À déposer',
+                  srow.label,
+                  ok ? dep : null,
+                  'm²',
+                  ok
+                    ? [support, detail && 'portions ' + detail].filter(Boolean).join(' · ')
+                    : 'Portions plus grandes que la surface',
+                  {
+                    surface: srow.key,
+                    index: srow.zones.indexOf(treated[0]),
+                    manque: manque(treated),
+                  },
+                );
+                add(
+                  'À nettoyer',
+                  srow.label,
+                  ok ? Math.round((srow.treated - dep) * 100) / 100 : null,
+                  'm²',
+                  ok ? [support, 'reste'].filter(Boolean).join(' · ') : 'À confirmer',
+                  {
+                    surface: srow.key,
+                    index: srow.zones.indexOf(treated[0]),
+                    manque: manque(treated),
+                  },
+                );
+                continue;
+              }
+              srow.zones.forEach((z, i) => {
+                if (!z.treat) return;
+                const label = srow.label + (srow.zones.length > 1 ? ' · zone ' + (i + 1) : '');
+                add(
+                  z.action === 'deposer' ? 'À déposer' : 'À nettoyer',
+                  label,
+                  z.valid ? z.net : null,
+                  'm²',
+                  [z.support, z.finish].filter((v) => v && v.trim()).join(' · '),
+                  { surface: srow.key, index: i, manque: manque([z]) },
+                );
+              });
+            }
+          for (const x of r.elements || [])
+            add(
+              'Élément',
+              x.label + (x.action ? ' — ' + x.action : ''),
+              x.qty,
+              x.unit,
+              x.qty === null ? 'À compléter' : x.note,
+              { list: 'elements', id: x.id },
+            );
+          for (const x of r.meubles || [])
+            add(
+              x.kind === 'Rattaché' ? 'Meuble rattaché' : 'Meuble libre',
+              x.label,
+              x.qty,
+              x.unit,
+              x.qty === null ? 'À compléter' : x.note,
+              { list: 'meubles', id: x.id },
+            );
+          for (const x of r.items || [])
+            add('Quantité', x.label, x.qty, x.unit, x.qty === null ? 'À compléter' : x.note, {
+              list: 'items',
+              id: x.id,
+            });
+          if (r.notes && r.notes.trim()) add('Note', 'Note de la pièce', null, '', r.notes.trim());
+        }
+    return lines;
+  }
+  // Lignes « devis » (0.10.1, demande AvG) : dans une pièce, une ligne par surface (sol, murs,
+  // plafond), par action et par support ; jamais d'addition entre pièces ni entre sol, murs et
+  // plafond. Les murs d'un même support sont regroupés (« Murs A, B, C »). Le reste du carnet
+  // (constat, éléments, mobilier, quantités, notes) est repris tel quel.
+  const DEVIS_FORMAT = 'metre-devis-1';
+  function devisFamily(libelle) {
+    if (/^Sol/.test(libelle)) return 'sol';
+    if (/^(Plafond|Rampant)/.test(libelle)) return 'plafond';
+    if (/^Mur /.test(libelle)) return 'murs';
+    return 'autre';
+  }
+  const DEVIS_FAMILY_ORDER = { sol: 0, murs: 1, plafond: 2, autre: 3 },
+    DEVIS_FAMILY_LABEL = { sol: 'Sol', murs: 'Murs', plafond: 'Plafond', autre: 'Autre surface' };
+  // Lignes devis d'UNE pièce (servent aussi à l'écran Bureau).
+  function devisRoomLines(p, b, f, r) {
+    const lines = exportLines({ ...p, buildings: [{ ...b, floors: [{ ...f, rooms: [r] }] }] }),
+      base = {
+        releve: p.name,
+        batiment: b.name,
+        etage: f.name,
+        piece: r.name,
+        typePiece: r.type,
+      },
+      groups = new Map();
+    for (const l of lines) {
+      if (l.categorie !== 'À nettoyer' && l.categorie !== 'À déposer') continue;
+      const family = devisFamily(l.libelle),
+        parts = (l.note || '').split(' · '),
+        support = parts.filter((x) => x && x !== 'reste' && !/^portions /.test(x)).join(' · '),
+        k = [family, l.categorie, support].join('\u0000');
+      if (!groups.has(k))
+        groups.set(k, {
+          base: l,
+          family,
+          categorie: l.categorie,
+          support,
+          quantite: 0,
+          names: [],
+          keys: [],
+        });
+      const g = groups.get(k);
+      g.quantite = g.quantite === null || l.quantite === null ? null : g.quantite + l.quantite;
+      g.names.push(family === 'murs' ? l.libelle.replace(/^Mur /, '') : l.libelle);
+      if (l.cible?.surface && !g.keys.includes(l.cible.surface)) g.keys.push(l.cible.surface);
+    }
+    const surfaceLines = [...groups.values()]
+      .sort(
+        (a, c) =>
+          DEVIS_FAMILY_ORDER[a.family] - DEVIS_FAMILY_ORDER[c.family] ||
+          (a.categorie === c.categorie ? 0 : a.categorie === 'À nettoyer' ? -1 : 1),
+      )
+      .map((g) => ({
+        ...g.base,
+        categorie: g.categorie,
+        libelle:
+          g.family === 'murs'
+            ? (g.names.length > 1 ? 'Murs ' : 'Mur ') + g.names.join(', ')
+            : g.family === 'autre' || g.names.length > 1
+              ? g.names.join(' + ')
+              : DEVIS_FAMILY_LABEL[g.family],
+        quantite: g.quantite === null ? null : Math.round(g.quantite * 100) / 100,
+        unite: 'm²',
+        note: g.quantite === null ? 'À confirmer' : g.support,
+        surfaces: g.keys,
+      }));
+    const keep = (test) => lines.filter((l) => test(l.categorie)),
+      pl = plinthes(r),
+      menuiseries = new Map();
+    for (const o of r.openings || []) {
+      const t = (o.type || 'Ouverture').trim();
+      menuiseries.set(t, (menuiseries.get(t) || 0) + (o.qty > 0 ? o.qty : 1));
+    }
+    return [
+      ...keep((c) => c === 'Mesure'),
+      ...(pl === null
+        ? []
+        : [
+            {
+              ...base,
+              categorie: 'Mesure',
+              libelle: 'Plinthes',
+              quantite: pl,
+              unite: 'ml',
+              note: '',
+            },
+          ]),
+      ...keep((c) => c === 'Constat'),
+      ...surfaceLines,
+      ...[...menuiseries].map(([t, n]) => ({
+        ...base,
+        categorie: 'Menuiserie',
+        libelle: t,
+        quantite: n,
+        unite: 'u',
+        note: '',
+      })),
+      ...keep((c) => c === 'Élément'),
+      ...keep((c) => c === 'Meuble rattaché' || c === 'Meuble libre'),
+      ...keep((c) => c === 'Quantité' || c === 'Note'),
+    ];
+  }
+  function devisLines(p) {
+    const out = [];
+    for (const b of p.buildings)
+      for (const f of b.floors) for (const r of f.rooms) out.push(...devisRoomLines(p, b, f, r));
+    return out;
+  }
+  const DEVIS_COLUMNS = [...LINE_COLUMNS, ['format', 'Format']];
+  function csvDevis(p) {
+    return (
+      '\ufeff' +
+      [
+        DEVIS_COLUMNS.map((x) => csvCell(x[1])).join(';'),
+        ...devisLines(p).map((row) => {
+          const full = { ...row, ...missionCells(p), format: DEVIS_FORMAT };
+          return DEVIS_COLUMNS.map(([k]) => csvCell(full[k])).join(';');
+        }),
+      ].join('\r\n')
+    );
+  }
+  function csvCell(v) {
+    let s = typeof v === 'number' ? v.toFixed(2).replace('.', ',') : String(v ?? '');
+    if (typeof v === 'string' && /^[\s]*[=+@-]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function csvLines(p) {
+    return (
+      '﻿' +
+      [
+        LINE_COLUMNS.map((x) => csvCell(x[1])).join(';'),
+        ...exportLines(p).map((row) => {
+          const full = { ...row, ...missionCells(p) };
+          return LINE_COLUMNS.map(([k]) => csvCell(full[k])).join(';');
+        }),
+      ].join('\r\n')
+    );
+  }
+  const MAX_MEASURE = 100000;
+  function draftNumber(value) {
+    const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_MEASURE ? n : 0;
+  }
+  function parseDraft(input) {
+    const raw = typeof input === 'string' ? JSON.parse(input) : copy(input);
+    let repaired = 0;
+    const fix = (obj, key) => {
+      if (!obj || typeof obj !== 'object') return;
+      const value = obj[key];
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        value < 0 ||
+        value > MAX_MEASURE
+      ) {
+        obj[key] = 0;
+        repaired++;
+      }
+    };
+    if (raw && Array.isArray(raw.buildings)) {
+      for (const b of raw.buildings) {
+        if (!Array.isArray(b?.floors)) continue;
+        for (const f of b.floors) {
+          if (!Array.isArray(f?.rooms)) continue;
+          for (const r of f.rooms) {
+            for (const k of ['l', 'w', 'h', 'cx', 'cy']) fix(r, k);
+            for (const list of [r.items, r.elements, r.meubles])
+              if (Array.isArray(list))
+                list.forEach((x) => {
+                  if (x && x.qty !== null && x.qty !== undefined) {
+                    const before = x.qty;
+                    fix(x, 'qty');
+                    if (x.qty === 0 && before !== 0) x.qty = null;
+                  } else if (x) x.qty = null;
+                });
+            for (const surf of Object.values(r.surfaces || {}))
+              if (Array.isArray(surf?.parts))
+                surf.parts.forEach((x) => {
+                  for (const k of ['l', 'h'])
+                    if (x && x[k] !== null && x[k] !== undefined) fix(x, k);
+                });
+            if (Array.isArray(r.ceiling?.panels))
+              r.ceiling.panels.forEach((p) => {
+                fix(p, 'length');
+                fix(p, 'width');
+              });
+            if (r.wallHeights && typeof r.wallHeights === 'object')
+              Object.values(r.wallHeights).forEach((h) => {
+                if (Array.isArray(h)) h.forEach((_, i) => fix(h, i));
+              });
+            if (Array.isArray(r.lWalls)) r.lWalls.forEach((_, i) => fix(r.lWalls, i));
+            if (Array.isArray(r.quadWalls)) r.quadWalls.forEach((_, i) => fix(r.quadWalls, i));
+            if (Array.isArray(r.free?.points)) r.free.points.forEach((p) => fix(p, 'length'));
+            if (r.free?.diagonals)
+              Object.keys(r.free.diagonals).forEach((k) => fix(r.free.diagonals, k));
+            if (r?.surfaces && typeof r.surfaces === 'object')
+              for (const surface of Object.values(r.surfaces)) {
+                if (!Array.isArray(surface?.zones)) continue;
+                surface.zones.slice(0, -1).forEach((z) => fix(z, 'height'));
+              }
+          }
+        }
+      }
+    }
+    return { project: parseImport(raw), repaired };
+  }
+
+  function stepIssues(r, step) {
+    const issues = step === 'geometry' ? [...profileIssues(r), ...ceilingIssues(r)] : [];
+    const add = (message, field, extra = {}) => issues.push({ step, message, field, ...extra });
+    if (step === 'geometry' && r.shape === 'free') {
+      const g = geometry(r);
+      if (g.error) add(g.error, '#mw-free-canvas');
+      return issues;
+    }
+    if (step === 'geometry' && quadMode(r)) {
+      for (let i = 0; i < 4; i++) {
+        const v = r.quadWalls?.[i];
+        if (!Number.isFinite(v) || v <= 0 || v > MAX_MEASURE)
+          add(
+            'Mur ' + String.fromCharCode(65 + i) + ' : renseignez une longueur positive.',
+            '#mw-quad-' + i,
+          );
+      }
+      if (!Number.isFinite(r.h) || r.h <= 0 || r.h > MAX_MEASURE)
+        add('Hauteur des murs : renseignez une mesure positive.', '#mw-h');
+      return issues;
+    }
+    if (step === 'geometry' && r.shape === 'l' && Array.isArray(r.lWalls)) {
+      r.lWalls.forEach((v, i) => {
+        if (!Number.isFinite(v) || v <= 0 || v > MAX_MEASURE)
+          add(
+            'Mur ' + String.fromCharCode(65 + i) + ' : renseignez une longueur positive.',
+            '#mw-wall-' + i,
+          );
+      });
+      if (!Number.isFinite(r.h) || r.h <= 0 || r.h > MAX_MEASURE)
+        add('Hauteur des murs : renseignez une mesure positive.', '#mw-h');
+      if (!issues.length && geometry(r).error) add(geometry(r).error, '#mw-wall-0');
+      return issues;
+    }
+    if (step === 'geometry') {
+      const fields = [
+        ['l', r.shape === 'circle' ? 'Diamètre' : r.shape === 'square' ? 'Côté' : 'Longueur'],
+        ['h', 'Hauteur des murs'],
+      ];
+      if (!['circle', 'square', 'facade'].includes(r.shape)) fields.splice(1, 0, ['w', 'Largeur']);
+      if (r.shape === 'l')
+        fields.push(['cx', 'Largeur du retrait'], ['cy', 'Profondeur du retrait']);
+      for (const [key, label] of fields) {
+        if (!Number.isFinite(r[key]) || r[key] <= 0 || r[key] > MAX_MEASURE)
+          add(label + ' : renseignez une mesure positive (maximum 100 000 m).', '#mw-' + key);
+      }
+      if (!issues.length && geometry(r).error)
+        add(geometry(r).error, r.shape === 'l' ? '#mw-cx' : '#mw-l');
+    }
+    if (step === 'openings') {
+      const g = geometry(r);
+      if (g.error) return issues;
+      for (const o of r.openings) {
+        const length = g.lengths[o.wall.charCodeAt(4) - 65];
+        if (
+          !length ||
+          ![o.width, o.height, o.bottom, o.qty].every(Number.isFinite) ||
+          o.width <= 0 ||
+          o.height <= 0 ||
+          o.bottom < 0 ||
+          !Number.isInteger(o.qty) ||
+          o.qty <= 0 ||
+          !openingFits(r, o, length)
+        )
+          add(
+            o.type +
+              ' sur le mur ' +
+              o.wall.slice(4) +
+              ' : ' +
+              (lowerFirst(openingFitIssue(r, o, length)) ||
+                'vérifiez les dimensions, la quantité et la hauteur depuis le sol.'),
+            null,
+          );
+      }
+    }
+    if (step === 'surfaces') {
+      const m = measure(r);
+      if (m.error) {
+        add(m.error, null);
+        return issues;
+      }
+      for (const s of m.rows)
+        for (const [index, z] of s.zones.entries()) {
+          const label = s.label + (s.zones.length > 1 ? ' · zone ' + (index + 1) : '');
+          if (!z.valid)
+            add(label + ' : vérifiez les hauteurs des zones et les ouvertures.', null, {
+              surface: s.key,
+              index,
+              zoneField: 'height',
+            });
+          // Règle AvG (0.10.3) : le revêtement compte pour le devis, le support est secondaire
+          // (utile surtout sur les murs, ex. BA13) et ne bloque jamais.
+          if (z.treat && !String(z.finish || '').trim())
+            add(label + ' : renseignez le revêtement (ou choisissez « Non identifié »).', null, {
+              surface: s.key,
+              index,
+              zoneField: 'finish',
+            });
+        }
+      if (!issues.length && !m.valid) add(m.issues.join(' '), null);
+    }
+    return issues;
+  }
+
+  return {
+    ceilingPanels,
+    panelArea,
+    ceilingKeys,
+    ceilingIssues,
+    wallProfile,
+    wallBandArea,
+    openingFits,
+    openingFitIssue,
+    openingInCm,
+    devisLines,
+    devisRoomLines,
+    parsePhotos,
+    PHOTO_FILE,
+    csvDevis,
+    DEVIS_FORMAT,
+    profileIssues,
+    freeLayout,
+    freeSimple,
+    freeArea,
+    quadMode,
+    measureSignature,
+    lWallValues,
+    stepIssues,
+    draftNumber,
+    parseDraft,
+    uid,
+    copy,
+    zone,
+    room,
+    floor,
+    building,
+    project,
+    wallKey,
+    geometry,
+    ensureSurfaces,
+    measure,
+    totals,
+    duplicate,
+    roomsIn,
+    addBand,
+    removeBand,
+    exportRows,
+    csv,
+    parseImport,
+    openingArea,
+    UNITS,
+    ENFUMAGE,
+    ELEMENT_ACTIONS,
+    MEUBLE_KINDS,
+    plinthes,
+    partArea,
+    sketchPolygon,
+    partsArea,
+    partText,
+    MAX_PARTS,
+    ORIGINES,
+    SINISTRES,
+    OCCUPANTS,
+    OUI_NON,
+    missionOf,
+    appelOf,
+    item,
+    volume,
+    exportLines,
+    csvLines,
+  };
+})();

@@ -1,0 +1,1805 @@
+html {
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: system-ui, sans-serif;
+  background: light-dark(#f5f7f6, #121916);
+}
+#metre-workbench {
+  --paper: light-dark(#f7f9f8, #151b19);
+  --panel: light-dark(#ffffff, #202925);
+  --ink: light-dark(#20362e, #e7eee9);
+  --sub: light-dark(#687a71, #a7b8ae);
+  --line: light-dark(#e0e7e2, #3b4941);
+  --brand: light-dark(#25785c, #91d6b4);
+  --soft: light-dark(#ebf5ef, #2c4437);
+  --danger: light-dark(#ab3527, #ffbaa8);
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+#metre-workbench * {
+  box-sizing: border-box;
+}
+#metre-workbench button,
+#metre-workbench input,
+#metre-workbench select {
+  font: inherit;
+  color: inherit;
+}
+#metre-workbench button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+}
+#metre-workbench button:hover:not(:disabled) {
+  background: var(--soft);
+}
+#metre-workbench button:focus-visible,
+#metre-workbench summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+#metre-workbench button:disabled {
+  opacity: 0.45;
+}
+#metre-workbench .primary {
+  background: var(--brand);
+  color: var(--panel);
+  border-color: var(--brand);
+  font-weight: 600;
+}
+#metre-workbench button.primary:hover:not(:disabled) {
+  background: var(--brand);
+  filter: brightness(0.96);
+}
+#metre-workbench .quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 5px 7px;
+  min-height: 32px;
+}
+#metre-workbench .wide-button {
+  width: 100%;
+}
+#metre-workbench .top {
+  padding: 17px 23px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .brandgroup,
+#metre-workbench .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#metre-workbench .brand {
+  font-weight: 650;
+  font-size: 21px;
+  letter-spacing: -0.7px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#metre-workbench .logo {
+  font-size: 17px;
+  letter-spacing: -1px;
+  color: var(--panel);
+  background: var(--brand);
+  border-radius: 9px;
+  padding: 5px 9px;
+}
+#metre-workbench .project-choice {
+  width: 180px !important;
+  margin: 0 !important;
+  border-color: transparent !important;
+  background: var(--paper) !important;
+  font-size: 12px !important;
+  padding: 8px !important;
+}
+#metre-workbench .file-menu {
+  position: relative;
+}
+#metre-workbench .file-menu > summary {
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+#metre-workbench summary::-webkit-details-marker {
+  display: none;
+}
+#metre-workbench .file-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 260px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px light-dark(#1a302015, #0005);
+  z-index: 15;
+}
+#metre-workbench .file-dropdown button {
+  border: 0;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  font-size: 12px;
+}
+#metre-workbench .save-state {
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .shell {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+}
+#metre-workbench aside {
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  padding: 22px 15px;
+  min-width: 0;
+}
+#metre-workbench #mw-side-panel > summary {
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+  color: var(--sub);
+  margin-bottom: 19px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#metre-workbench .side-location {
+  margin: 0 0 17px;
+}
+#metre-workbench label {
+  font-size: 12px;
+  color: var(--sub);
+  display: block;
+  margin-top: 12px;
+}
+#metre-workbench input,
+#metre-workbench select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 10px 12px;
+  outline-offset: 2px;
+}
+#metre-workbench input:focus,
+#metre-workbench select:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+#metre-workbench input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  accent-color: var(--brand);
+  margin: 0;
+  flex: none;
+}
+#metre-workbench .side-location label {
+  font-size: 11px;
+  margin: 11px 0 0;
+}
+#metre-workbench .side-location select {
+  font-size: 12px;
+  padding: 9px;
+}
+#metre-workbench .room-link {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 13px;
+  margin: 3px 0;
+  padding: 10px 11px;
+}
+#metre-workbench .room-link.active {
+  background: var(--soft);
+  border-color: var(--soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+#metre-workbench .room-link .room-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#metre-workbench .room-link small {
+  font-size: 11px;
+  color: var(--sub);
+  white-space: nowrap;
+  font-weight: 400;
+}
+#metre-workbench .add-room {
+  margin: 13px 0 8px;
+  font-size: 12px;
+  background: transparent;
+  border-style: dashed;
+}
+#metre-workbench .organize {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+#metre-workbench .organize > summary {
+  color: var(--sub);
+  font-size: 11px;
+  list-style: none;
+}
+#metre-workbench .organize > summary:after {
+  content: ' ＋';
+  float: right;
+}
+#metre-workbench .organize[open] > summary:after {
+  content: ' −';
+}
+#metre-workbench .organize .actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  margin-top: 12px;
+}
+#metre-workbench .organize button {
+  font-size: 11px;
+  text-align: left;
+  justify-content: start;
+  padding: 6px 8px;
+}
+#metre-workbench .organize input {
+  font-size: 12px;
+  padding: 8px;
+}
+#metre-workbench .side-total {
+  margin-top: 24px;
+  color: var(--sub);
+  font-size: 11px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+#metre-workbench .side-total strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 3px 0;
+}
+#metre-workbench main {
+  padding: 25px 28px 20px;
+  min-width: 0;
+  background: var(--panel);
+}
+#metre-workbench .muted {
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench .breadcrumb {
+  font-size: 11px;
+  color: var(--sub);
+  margin-bottom: 12px;
+}
+#metre-workbench .heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 23px;
+}
+#metre-workbench h2 {
+  font-size: 29px;
+  letter-spacing: -1px;
+  font-weight: 600;
+  margin: 0;
+}
+#metre-workbench h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  margin: 0 0 5px;
+}
+#metre-workbench .room-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#metre-workbench .room-tools {
+  position: relative;
+}
+#metre-workbench .room-tools > summary {
+  list-style: none;
+  color: var(--sub);
+  font-size: 20px;
+  padding: 0 8px;
+}
+#metre-workbench .room-tools button {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 10;
+  white-space: nowrap;
+  box-shadow: 0 7px 20px light-dark(#19302215, #0005);
+  font-size: 12px;
+}
+#metre-workbench .total-treatment {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .total-treatment strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  color: var(--brand);
+}
+#metre-workbench .total-treatment small {
+  font-size: 12px;
+  font-weight: 400;
+}
+#metre-workbench .steps {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+  margin-bottom: 24px;
+}
+#metre-workbench .steps button {
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  padding: 5px 7px;
+  font-size: 12px;
+  min-width: 0;
+  justify-content: start;
+  gap: 8px;
+  flex: 1;
+}
+#metre-workbench .step-number {
+  width: 25px;
+  height: 25px;
+  background: var(--paper);
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  flex: none;
+}
+#metre-workbench .steps button[aria-selected='true'] {
+  color: var(--brand);
+  font-weight: 600;
+}
+#metre-workbench .steps button[aria-selected='true'] .step-number {
+  background: var(--brand);
+  color: var(--panel);
+}
+#metre-workbench .section-head {
+  margin-bottom: 21px;
+}
+#metre-workbench .section-head p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench .dimension-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.92fr) minmax(240px, 1.08fr);
+  gap: 27px;
+  align-items: start;
+}
+#metre-workbench .shape-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 23px;
+}
+#metre-workbench .shape-grid button {
+  padding: 10px 2px 8px;
+  flex-direction: column;
+  font-size: 10px;
+  gap: 7px;
+  border-radius: 9px;
+  min-height: 72px;
+}
+#metre-workbench .shape-grid button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+#metre-workbench .shape-mark {
+  width: 23px;
+  height: 17px;
+  border: 1.7px solid currentColor;
+  display: block;
+  border-radius: 1px;
+}
+#metre-workbench .shape-mark.square {
+  width: 18px;
+  height: 18px;
+}
+#metre-workbench .shape-mark.circle {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+}
+#metre-workbench .shape-mark.l-shape {
+  width: 20px;
+  height: 19px;
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 45% 0, 45% 55%, 100% 55%, 100% 100%, 0 100%);
+}
+#metre-workbench .shape-mark.free {
+  width: 21px;
+  height: 18px;
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 25%, 60% 0, 100% 40%, 80% 100%, 10% 85%);
+}
+#metre-workbench .dimension-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+#metre-workbench .dimension-inputs label {
+  margin: 0;
+  color: var(--ink);
+}
+#metre-workbench .unit-input {
+  position: relative;
+  display: block;
+}
+#metre-workbench .unit-input input {
+  padding: 12px 30px 12px 12px;
+  font-size: 19px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: var(--paper);
+}
+#metre-workbench .unit-input .unit {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+  pointer-events: none;
+}
+#metre-workbench .height-field {
+  margin-top: 17px !important;
+}
+#metre-workbench .height-field .unit-input input {
+  font-size: 17px;
+}
+#metre-workbench .advanced {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 14px;
+}
+#metre-workbench .advanced > summary {
+  list-style: none;
+  color: var(--sub);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+#metre-workbench .advanced > summary:after {
+  content: '＋';
+}
+#metre-workbench .advanced[open] > summary:after {
+  content: '−';
+}
+#metre-workbench .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#metre-workbench .plan-box {
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 17px 10px 12px;
+}
+#metre-workbench .plan-heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 7px;
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .plan {
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 17px 17px;
+}
+#metre-workbench .plan svg {
+  width: 100%;
+  height: 245px;
+}
+#metre-workbench .plan text {
+  fill: var(--ink);
+  font: 12px system-ui;
+}
+#metre-workbench .plan .outline {
+  fill: var(--soft);
+  stroke: var(--brand);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+#metre-workbench .plan-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 5px 2px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  gap: 10px;
+  text-align: center;
+}
+#metre-workbench .plan-metrics span {
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .plan-metrics strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#metre-workbench .plan-metrics small {
+  font-size: 10px;
+  font-weight: 400;
+}
+#metre-workbench .calc-note {
+  font-size: 11px;
+  color: var(--sub);
+  margin-top: 11px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#metre-workbench .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#metre-workbench .toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 13px 0;
+}
+#metre-workbench .selection-links {
+  display: flex;
+  gap: 3px;
+}
+#metre-workbench .surface-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0 19px;
+}
+#metre-workbench .surface-tile {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 13px;
+  min-width: 0;
+}
+#metre-workbench .surface-tile.is-treated {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  background: color-mix(in srgb, var(--soft) 50%, var(--panel));
+}
+#metre-workbench .surface-tile .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+#metre-workbench .surface-area {
+  display: block;
+  font-size: 23px;
+  letter-spacing: -0.7px;
+  margin: 11px 0 6px;
+  font-weight: 600;
+}
+#metre-workbench .surface-area small {
+  font-size: 12px;
+  font-weight: 400;
+}
+#metre-workbench .surface-description {
+  font-size: 11px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+  min-height: 34px;
+}
+#metre-workbench .surface-tile button {
+  border: 0;
+  background: transparent;
+  padding: 7px 0 0;
+  justify-content: start;
+  font-size: 11px;
+  color: var(--brand);
+  min-height: 29px;
+  text-align: left;
+}
+#metre-workbench .surface-tile:has(input:indeterminate) {
+  border-style: dashed;
+}
+#metre-workbench .bulk-details {
+  background: var(--paper);
+  border-radius: 9px;
+  padding: 13px 15px;
+  margin: 14px 0;
+}
+#metre-workbench .bulk-details > summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+#metre-workbench .bulk-details > summary:after {
+  content: '＋';
+  color: var(--sub);
+}
+#metre-workbench .bulk-details[open] > summary:after {
+  content: '−';
+}
+#metre-workbench .bulk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0 12px;
+  align-items: end;
+}
+#metre-workbench .checks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#metre-workbench .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  margin: 0;
+  font-size: 12px;
+}
+#metre-workbench .checks label {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+#metre-workbench .checks label:has(input:checked) {
+  background: var(--soft);
+  border-color: var(--brand);
+}
+#metre-workbench .material-editor {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 18px;
+  margin-top: 17px;
+}
+#metre-workbench .editor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+#metre-workbench .editor-heading select {
+  width: auto;
+  margin: 0;
+  background: var(--paper);
+  font-size: 13px;
+  padding: 6px 9px;
+  border-color: transparent;
+}
+#metre-workbench .zone-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .zone-title {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+#metre-workbench .zone-title strong {
+  font-weight: 600;
+}
+#metre-workbench .zone-title span {
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .zone-row label {
+  margin: 0;
+}
+#metre-workbench .zone-extra {
+  display: flex;
+  align-items: end;
+  gap: 15px;
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+}
+#metre-workbench .zone-extra .height-zone {
+  max-width: 140px;
+}
+#metre-workbench .zone-extra .check {
+  padding-bottom: 10px;
+}
+#metre-workbench .zone-extra button {
+  margin-left: auto;
+}
+#metre-workbench .material-footer {
+  margin-top: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#metre-workbench .material-footer button {
+  font-size: 12px;
+}
+#metre-workbench .opening-choice {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+#metre-workbench .opening-choice button {
+  border-style: dashed;
+  padding: 13px 20px;
+  min-width: 150px;
+  justify-content: start;
+  color: var(--brand);
+}
+#metre-workbench .opening-form {
+  background: var(--paper);
+  padding: 18px;
+  border-radius: 11px;
+  margin: 17px 0;
+}
+#metre-workbench .opening-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 13px;
+}
+#metre-workbench .opening-form label {
+  margin: 0;
+}
+#metre-workbench .opening-form .unit-input input {
+  font-size: 17px;
+  background: var(--panel);
+}
+#metre-workbench .opening-form .advanced {
+  margin: 14px 0;
+}
+#metre-workbench .opening-form .advanced .row {
+  margin-top: 10px;
+}
+#metre-workbench .opening-form .advanced > summary {
+  font-size: 11px;
+}
+#metre-workbench .opening-submit-line {
+  margin-top: 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#metre-workbench .opening-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .opening-item h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 3px;
+}
+#metre-workbench .opening-item strong {
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--brand);
+}
+#metre-workbench .opening-item button {
+  font-size: 11px;
+}
+#metre-workbench .opening-side {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: end;
+}
+#metre-workbench .opening-empty {
+  padding: 24px 14px;
+  text-align: center;
+  background: var(--paper);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--sub);
+  margin-bottom: 15px;
+}
+#metre-workbench .fineprint {
+  font-size: 11px;
+  color: var(--sub);
+  margin: 15px 0 0;
+}
+#metre-workbench .table-wrap {
+  overflow-x: auto;
+}
+#metre-workbench table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+#metre-workbench th {
+  font-weight: 400;
+  text-align: left;
+  color: var(--sub);
+  padding: 12px 8px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+#metre-workbench td {
+  border-top: 1px solid var(--line);
+  padding: 13px 8px;
+  vertical-align: middle;
+}
+#metre-workbench .number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#metre-workbench table button {
+  font-size: 12px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  min-height: 30px;
+  color: var(--brand);
+  text-align: left;
+}
+#metre-workbench .summary-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 17px 0 23px;
+}
+#metre-workbench .summary-hero strong {
+  font-size: 32px;
+  letter-spacing: -1px;
+  font-weight: 600;
+  display: block;
+  color: var(--brand);
+}
+#metre-workbench .summary-hero small {
+  font-size: 15px;
+  font-weight: 400;
+}
+#metre-workbench .summary-hero .muted {
+  color: var(--ink);
+}
+#metre-workbench .summary-section {
+  margin-top: 22px;
+}
+#metre-workbench .summary-section h3 {
+  font-size: 14px;
+}
+#metre-workbench .next-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 27px;
+}
+#metre-workbench .next-bar > span {
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .error {
+  font-size: 12px;
+  color: var(--danger);
+  margin: 10px 0;
+}
+#metre-workbench .status {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 0 0 12px;
+}
+#metre-workbench .status:empty,
+#metre-workbench .error:empty {
+  display: none;
+}
+#metre-workbench .hidden,
+#metre-workbench [hidden] {
+  display: none !important;
+}
+#metre-workbench .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 900px) {
+  #metre-workbench .shell {
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
+  #metre-workbench main {
+    padding: 23px 20px;
+  }
+  #metre-workbench .dimension-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  #metre-workbench .plan-box {
+    padding: 14px;
+  }
+  #metre-workbench .surface-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #metre-workbench .top {
+    padding: 15px 18px;
+  }
+  #metre-workbench .save-state {
+    display: none;
+  }
+  #metre-workbench .steps {
+    gap: 2px;
+  }
+  #metre-workbench .steps button {
+    font-size: 11px;
+    padding: 5px 3px;
+    gap: 5px;
+  }
+  #metre-workbench .step-number {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (max-width: 620px) {
+  #metre-workbench .shell {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench aside {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 18px;
+  }
+  #metre-workbench #mw-side-panel > summary {
+    margin-bottom: 0;
+  }
+  #metre-workbench #mw-side-panel[open] > summary {
+    margin-bottom: 13px;
+  }
+  #metre-workbench .side-location {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 11px;
+  }
+  #metre-workbench .room-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #metre-workbench .organize {
+    margin-top: 12px;
+  }
+  #metre-workbench .side-total {
+    display: none;
+  }
+  #metre-workbench .add-room {
+    margin: 10px 0 0;
+  }
+  #metre-workbench main {
+    padding: 20px 16px;
+  }
+  #metre-workbench .brand {
+    font-size: 19px;
+  }
+  #metre-workbench .project-choice {
+    width: 135px !important;
+  }
+  #metre-workbench .top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #metre-workbench .top-actions {
+    gap: 6px;
+  }
+  #metre-workbench h2 {
+    font-size: 26px;
+  }
+  #metre-workbench .total-treatment strong {
+    font-size: 21px;
+  }
+  #metre-workbench .steps button {
+    flex-direction: column;
+    font-size: 11px;
+    justify-content: center;
+    gap: 6px;
+  }
+  #metre-workbench .steps {
+    margin-bottom: 20px;
+    padding-bottom: 13px;
+  }
+  #metre-workbench .heading {
+    margin-bottom: 17px;
+  }
+  #metre-workbench .opening-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  #metre-workbench .opening-fields label:first-child {
+    grid-column: 1/-1;
+  }
+  #metre-workbench .opening-item {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+  #metre-workbench .opening-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #metre-workbench .next-bar > span {
+    display: none;
+  }
+  #metre-workbench .next-bar {
+    justify-content: space-between;
+  }
+  #metre-workbench .summary-hero {
+    padding: 17px;
+  }
+  #metre-workbench .file-dropdown {
+    left: 0;
+    right: auto;
+  }
+}
+@media (max-width: 380px) {
+  #metre-workbench .bulk,
+  #metre-workbench .zone-row {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench .zone-title,
+  #metre-workbench .zone-extra {
+    grid-column: 1;
+  }
+  #metre-workbench .total-treatment {
+    font-size: 10px;
+  }
+  #metre-workbench .total-treatment strong {
+    font-size: 19px;
+  }
+  #metre-workbench .top {
+    padding: 14px;
+  }
+  #metre-workbench .project-choice {
+    width: 125px !important;
+  }
+  #metre-workbench .room-list {
+    grid-template-columns: 1fr;
+  }
+}
+@media (pointer: coarse) {
+  #metre-workbench button {
+    min-height: 44px;
+  }
+  #metre-workbench input,
+  #metre-workbench select {
+    font-size: 16px;
+  }
+  #metre-workbench .check {
+    min-height: 40px;
+  }
+}
+#metre-workbench .danger-action {
+  color: var(--danger) !important;
+}
+#metre-workbench button.danger-fill {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--panel);
+}
+#metre-workbench button.danger-fill:hover {
+  background: var(--danger);
+}
+#metre-workbench .delete-dialog {
+  width: calc(100% - 32px);
+  max-width: 430px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 20px 70px light-dark(#10291d25, #0008);
+}
+#metre-workbench .delete-dialog::backdrop {
+  background: light-dark(#18352640, #0009);
+}
+#metre-workbench .delete-dialog h3 {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+#metre-workbench .delete-dialog p {
+  overflow-wrap: anywhere;
+}
+#metre-workbench .delete-actions {
+  display: flex;
+  justify-content: end;
+  gap: 9px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+#metre-workbench .undo-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--soft);
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+  font-size: 12px;
+}
+#metre-workbench .undo-bar button {
+  font-size: 12px;
+  background: var(--panel);
+  color: var(--brand);
+}
+#metre-workbench .empty-state {
+  padding: 45px 12px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+#metre-workbench .empty-state p {
+  max-width: 350px;
+  margin: 10px auto 20px;
+}
+#metre-workbench .room-tools .room-dropdown {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 12;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  box-shadow: 0 7px 20px light-dark(#19302215, #0005);
+}
+#metre-workbench .room-tools .room-dropdown button {
+  position: static;
+  box-shadow: none;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  border: 0;
+  font-size: 12px;
+}
+#metre-workbench button.delete-visible {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 5%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line));
+  font-size: 11px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  justify-content: center;
+}
+#metre-workbench button.delete-visible:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 11%, var(--panel));
+  border-color: var(--danger);
+}
+#metre-workbench .location-item {
+  min-width: 0;
+}
+#metre-workbench .location-item .delete-visible {
+  width: 100%;
+  margin-top: 7px;
+}
+#metre-workbench .room-direct-actions {
+  margin-top: 10px;
+}
+#metre-workbench .project-delete-button {
+  margin-left: 2px;
+}
+#metre-workbench .brandgroup {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  #metre-workbench .top .project-delete-button {
+    min-height: 34px;
+  }
+  #metre-workbench .heading {
+    align-items: start;
+  }
+  #metre-workbench .location-item .delete-visible {
+    padding: 7px 5px;
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) {
+  #metre-workbench button.delete-visible {
+    min-height: 44px;
+  }
+}
+#metre-workbench button.undo-top {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--soft);
+}
+#metre-workbench button.undo-top:disabled {
+  background: var(--paper);
+  color: var(--sub);
+  border-color: var(--line);
+  opacity: 0.75;
+}
+#metre-workbench .undo-bar {
+  margin: 0;
+  padding: 14px 23px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+}
+#metre-workbench .undo-bar > span {
+  font-weight: 500;
+  color: var(--ink);
+}
+#metre-workbench .undo-bar button {
+  background: var(--brand);
+  color: var(--panel);
+  border-color: var(--brand);
+  font-weight: 500;
+  padding: 9px 14px;
+}
+#metre-workbench .undo-bar button:hover {
+  background: var(--brand);
+}
+#metre-workbench .undo-hint {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--sub);
+  display: block;
+  margin-top: 2px;
+}
+@media (max-width: 620px) {
+  #metre-workbench .undo-bar {
+    padding: 13px 16px;
+  }
+  #metre-workbench .top-actions {
+    flex-wrap: wrap;
+  }
+  #metre-workbench button.undo-top {
+    font-size: 12px;
+  }
+}
+#metre-workbench button.icon-action {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sub);
+  box-shadow: none;
+  font-size: 14px;
+}
+#metre-workbench button.icon-action svg,
+#metre-workbench button.icon-action i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#metre-workbench button.icon-action:hover:not(:disabled),
+#metre-workbench button.icon-action:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+}
+#metre-workbench button.icon-action.trash-action:hover:not(:disabled),
+#metre-workbench button.icon-action.trash-action:focus-visible {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 7%, var(--panel));
+}
+#metre-workbench button.icon-action.undo-action:hover:not(:disabled) {
+  color: var(--brand);
+  background: var(--soft);
+}
+#metre-workbench button.icon-action:disabled {
+  opacity: 0.3;
+  background: transparent;
+  border-color: transparent;
+}
+#metre-workbench .field-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+#metre-workbench .field-actions select {
+  margin: 0;
+  padding-right: 20px;
+}
+#metre-workbench .location-item .icon-action {
+  width: 32px;
+  margin: 0;
+}
+#metre-workbench .room-direct-actions {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+}
+#metre-workbench .room-title {
+  gap: 5px;
+}
+#metre-workbench .room-tools > summary {
+  font-size: 18px;
+  padding: 0 6px;
+}
+#metre-workbench .undo-bar {
+  padding: 8px 23px;
+  background: var(--paper);
+  gap: 8px;
+  justify-content: start;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+#metre-workbench .undo-bar > span {
+  font-weight: 400;
+  color: var(--sub);
+}
+#metre-workbench .undo-hint {
+  display: none;
+}
+#metre-workbench .opening-item button.icon-action {
+  font-size: 14px;
+  padding: 7px;
+}
+#metre-workbench .opening-side .opening-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+@media (pointer: coarse) {
+  #metre-workbench button.icon-action {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 14px;
+  }
+  #metre-workbench .field-actions {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  #metre-workbench .location-item .icon-action {
+    width: 44px;
+  }
+}
+#metre-workbench input[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline: 2px solid color-mix(in srgb, var(--danger) 30%, transparent);
+}
+#mw-validation-list {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+#mw-validation-list li {
+  margin: 10px 0;
+}
+#metre-workbench .project-identity {
+  display: flex;
+  gap: 18px;
+  align-items: end;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+#metre-workbench .project-identity label {
+  flex: 1;
+  max-width: 620px;
+  margin: 0;
+}
+#metre-workbench .project-identity input {
+  margin-top: 5px;
+}
+#metre-workbench .field-help {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 400;
+  margin: 7px 0 0;
+}
+#metre-workbench .project-identity > .field-help {
+  margin-bottom: 10px;
+}
+#metre-workbench .editable-building {
+  display: block;
+  grid-column: 1/-1;
+  margin: 14px 0;
+}
+#metre-workbench .editable-building input {
+  width: 100%;
+  font-size: 13px;
+}
+#metre-workbench .opening-guide-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(260px, 1fr);
+  gap: 25px;
+  margin-top: 20px;
+  align-items: start;
+}
+#metre-workbench .opening-measures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#metre-workbench .opening-measure-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 22px 0 12px;
+}
+#metre-workbench .opening-diagram {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+#metre-workbench .opening-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#metre-workbench .opening-diagram text {
+  font: 12px system-ui;
+  fill: var(--ink);
+}
+#metre-workbench .opening-diagram figcaption {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--sub);
+  text-align: center;
+}
+#metre-workbench .diagram-wall {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+#metre-workbench .diagram-opening {
+  fill: var(--soft);
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+#metre-workbench .diagram-measure {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+#metre-workbench .diagram-bottom {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+#metre-workbench .diagram-ground {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+#metre-workbench #mw-opening-on-floor {
+  margin-top: 8px;
+  color: var(--brand);
+  text-align: left;
+  white-space: normal;
+}
+@media (max-width: 1050px) {
+  #metre-workbench .opening-guide-layout {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench .opening-diagram {
+    max-width: 360px;
+    width: 100%;
+    justify-self: center;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 620px) {
+  #metre-workbench .project-identity {
+    display: block;
+    padding: 12px 16px;
+  }
+  #metre-workbench .project-identity > .field-help {
+    margin-bottom: 0;
+  }
+  #metre-workbench .opening-measures {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench .editable-building input {
+    font-size: 16px;
+  }
+}
+
+#metre-workbench .plan .l-cutout {
+  fill: color-mix(in srgb, var(--brand) 12%, transparent);
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+#metre-workbench .l-orientations {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+#metre-workbench .l-orientations svg {
+  width: 40px;
+  height: 40px;
+  fill: var(--sub);
+}
+#metre-workbench .l-orientations [aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--soft);
+}
+#metre-workbench .l-orientations [aria-pressed='true'] svg {
+  fill: var(--brand);
+}
+#metre-workbench .l-wall-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+#metre-workbench .measure-choice {
+  padding: 16px;
+  margin: 12px 0 20px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#metre-workbench .measure-choice p,
+#metre-workbench .measure-choice details {
+  font-size: 12px;
+  line-height: 1.5;
+}
+#metre-workbench .measure-choice .actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+#metre-workbench #mw-calculation-content {
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#metre-workbench #mw-calculation-content h4 {
+  margin: 18px 0 8px;
+}
+#metre-workbench #mw-calculation-content h5 {
+  font-size: 12px;
+  margin: 14px 0 5px;
+}
+#metre-workbench .calculation-wall {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+#metre-workbench .calculation-wall summary {
+  cursor: pointer;
+  color: var(--brand);
+}
+
+#metre-workbench #mw-free-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 210px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  touch-action: none;
+  margin: 12px 0;
+}
+#metre-workbench #mw-free-canvas text {
+  fill: var(--ink);
+  font-size: 14px;
+}
+#metre-workbench #mw-free-board .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#metre-workbench #mw-free-board button {
+  font-size: 11px;
+}
+
+#metre-workbench #mw-height-details > .check,
+#metre-workbench #mw-ceiling-details > .check {
+  display: flex;
+  min-height: 40px;
+  margin: 14px 0 10px;
+  gap: 10px;
+  line-height: 1.5;
+}
+#metre-workbench #mw-ceiling-fields > .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+#metre-workbench .pan-guide {
+  margin: 20px 0 12px;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#metre-workbench .pan-guide > p {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+#metre-workbench .pan-guide svg {
+  display: block;
+  width: 100%;
+  max-height: 330px;
+}
+#metre-workbench .pan-guide svg text {
+  fill: var(--ink);
+  font-size: 13px;
+}
+#metre-workbench .pan-guide svg .diagram-sub {
+  fill: var(--sub);
+  font-size: 12px;
+}
+#metre-workbench .measure-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--paper);
+  font-weight: 600;
+}
+#metre-workbench .pan-limits {
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench #mw-ceiling-panel-fields .l-wall-inputs {
+  align-items: end;
+}
+#metre-workbench .ceiling-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+#metre-workbench .ceiling-presets button {
+  flex-direction: column;
+  padding: 14px;
+}
+#metre-workbench .ceiling-presets svg {
+  width: 100%;
+  max-width: 160px;
+  fill: var(--soft);
+  stroke: var(--sub);
+  stroke-width: 2;
+}
+#metre-workbench .ceiling-presets .roof {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 5;
+}
+#metre-workbench .ceiling-sides button {
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 4px 8px 8px 0;
+}
+#metre-workbench .ceiling-sides [aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--soft);
+}
+#metre-workbench .ceiling-sides small {
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench #mw-ceiling-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+#metre-workbench #mw-ceiling-panel-fields .l-wall-inputs {
+  grid-template-columns: 1fr;
+}
+#metre-workbench .pan-guide .diagram-sub {
+  font-size: 11px;
+  color: var(--sub);
+}
