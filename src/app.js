@@ -6,7 +6,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.13.1';
+  const APP_VERSION = '0.13.2';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -371,6 +371,7 @@
   const TABS = ['geometry', 'openings', 'surfaces', 'mobilier', 'notes', 'summary'];
   function setTab(value) {
     tab = value;
+    root.dataset.tab = tab;
     q('.total-treatment').hidden = tab === 'summary';
     q('.side-total').hidden = tab === 'summary';
     const index = TABS.indexOf(tab);
@@ -917,7 +918,8 @@
       0,
     );
     if (length < 40) return true; // simple clic : le premier angle est déjà posé
-    const poly = event.type === 'pointerup' ? C.sketchPolygon(raw) : null;
+    // Tablette : un geste interrompu par le système (pointercancel) garde le tracé déjà fait.
+    const poly = C.sketchPolygon(raw);
     if (!poly) {
       freeChange((d) => {
         d.points = [];
@@ -940,7 +942,9 @@
       freeSelected = -1;
       ensureRoom(r);
     });
-    q('#mw-free-lengths input')?.focus();
+    // Au doigt, pas de clavier qui surgit et fait sauter la page : les longueurs sont juste
+    // sous le plan, on les touche quand on veut. À la souris, le curseur va dans le premier mur.
+    if (event.pointerType === 'mouse') q('#mw-free-lengths input')?.focus();
     message(
       'Contour redressé : ' +
         poly.length +

@@ -2951,6 +2951,16 @@ body {
   #metre-workbench .visit-plan > :first-child {
     grid-column: 1 / -1;
   }
+  /* Onglet Mesures : on dessine d'abord, les longueurs sont juste en dessous du plan. */
+  #metre-workbench[data-tab='geometry'] .visit-plan {
+    display: contents;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan > :first-child {
+    order: -1;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan > :not(:first-child) {
+    order: 1;
+  }
   #metre-workbench .visit-plan > [hidden] {
     display: none;
   }
