@@ -6,7 +6,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.13.2';
+  const APP_VERSION = '0.13.3';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -4183,7 +4183,29 @@
     const card = (x) => {
       const of = (test) => x.lines.filter((l) => test(l.categorie)),
         ref = of((c) => c === 'Mesure').filter((l) => l.quantite !== null),
-        surfaces = of((c) => c === 'À nettoyer' || c === 'À déposer'),
+        // 0.13.3 (AvG) : murs regroupés, avec leur total quand le détail tient sur plusieurs
+        // lignes (Mur A à déposer, Murs B, C, D à nettoyer…). Total des murs de la pièce
+        // seulement, jamais additionné avec le sol ou le plafond.
+        family = (l) =>
+          /^wall/.test(l.surfaces?.[0] || '')
+            ? 1
+            : l.surfaces?.[0] === 'ceiling'
+              ? 2
+              : l.surfaces?.[0] === 'floor'
+                ? 0
+                : 3,
+        surfaces = of((c) => c === 'À nettoyer' || c === 'À déposer')
+          .map((l, i) => [l, i])
+          .sort((a, b) => family(a[0]) - family(b[0]) || a[1] - b[1])
+          .map(([l]) => l),
+        wallLines = surfaces.filter((l) => family(l) === 1).length,
+        wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
+        wallTotal =
+          wallLines > 1 && wallRef
+            ? '<div class="room-family"><b>Murs</b><span>total des murs de la pièce</span><strong>' +
+              qtyText(wallRef) +
+              '</strong></div>'
+            : '',
         smoke = Number.isInteger(x.r.enfumage)
           ? '<span class="smoke ' +
             SMOKE_CLASS[x.r.enfumage] +
@@ -4222,10 +4244,14 @@
         (surfaces.length
           ? '<div class="room-lines">' +
             surfaces
-              .map((l) => {
+              .map((l, i) => {
                 const clean = l.categorie === 'À nettoyer';
                 return (
+                  (family(l) === 1 && surfaces.findIndex((y) => family(y) === 1) === i
+                    ? wallTotal
+                    : '') +
                   '<div class="room-line ' +
+                  (wallTotal && family(l) === 1 ? 'is-wall ' : '') +
                   (clean ? 'is-clean' : 'is-remove') +
                   '"><span class="tag">' +
                   (clean ? 'Nettoyer' : 'Déposer') +
