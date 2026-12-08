@@ -862,17 +862,19 @@
       event.currentTarget.setPointerCapture(event.pointerId);
       renderFreeEditor(ctx().r);
     } else if (!data.closed && !data.points.length) {
-      // Premier appui : un angle est posé (mode clic), et si le doigt glisse, c'est un tracé.
+      // Premier appui : si le doigt glisse, c'est un tracé ; sinon un angle est posé (mode
+      // clic) au relâchement. Rien n'est redessiné pendant le geste : sur tablette, un message
+      // qui apparaît au-dessus déplaçait le plan sous le doigt et faussait le tracé.
       const canvas = event.currentTarget;
-      freeChange((d) => {
-        ctx().r.shape = 'free';
-        d.points.push({ ...p, length: 0 });
-        freeSelected = 0;
-      });
+      if (event.pointerType !== 'mouse') event.preventDefault();
       // Repère figé au début du tracé : un message qui décale la page pendant le geste ne
       // déforme pas le dessin.
       const ctm = canvas.getScreenCTM();
-      freeStroke = { raw: [freeRawPosition(event)], inverse: ctm ? ctm.inverse() : null };
+      freeStroke = {
+        raw: [freeRawPosition(event)],
+        inverse: ctm ? ctm.inverse() : null,
+        first: p,
+      };
       try {
         canvas.setPointerCapture(event.pointerId);
       } catch {
@@ -911,13 +913,22 @@
   }
   function endFreeStroke(event) {
     if (!freeStroke) return false;
-    const { raw } = freeStroke;
+    const { raw, first } = freeStroke;
     freeStroke = null;
     const length = raw.reduce(
       (a, p, i) => (i ? a + Math.hypot(p[0] - raw[i - 1][0], p[1] - raw[i - 1][1]) : 0),
       0,
     );
-    if (length < 40) return true; // simple clic : le premier angle est déjà posé
+    if (length < 40) {
+      // Simple clic : premier angle posé.
+      q('#mw-free-canvas .free-stroke')?.remove();
+      freeChange((d) => {
+        ctx().r.shape = 'free';
+        d.points.push({ ...first, length: 0 });
+        freeSelected = 0;
+      });
+      return true;
+    }
     // Tablette : un geste interrompu par le système (pointercancel) garde le tracé déjà fait.
     const poly = C.sketchPolygon(raw);
     if (!poly) {
@@ -932,8 +943,9 @@
       return true;
     }
     mutate(() => {
-      const r = ctx().r,
-        data = freeData();
+      const r = ctx().r;
+      r.shape = 'free';
+      const data = freeData();
       invalidateFree();
       data.points = poly.map(([x, y]) => ({ x, y, length: 0 }));
       data.closed = true;

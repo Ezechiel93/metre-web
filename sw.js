@@ -1,5 +1,5 @@
 // Généré par scripts/prepare-web.mjs : ne pas modifier à la main.
-const CACHE = "metre-0.13.2-652b302d161c";
+const CACHE = "metre-0.13.2-b113268a4a98";
 const FILES = ["./","icons/icon-192.png","icons/icon-512.png","index.html","manifest.webmanifest","src/app.js","src/core.js","src/storage.js","src/styles.css","src/theme.js","src/ux.css","src/ux.js","vendor/LUCIDE-LICENSE.txt","vendor/lucide.min.js","web-platform.js"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
