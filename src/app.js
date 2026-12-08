@@ -6,7 +6,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.13.0';
+  const APP_VERSION = '0.13.1';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -351,10 +351,9 @@
       return false;
     }
   }
-  function compactNavigation() {
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width:620px)').matches)
-      q('#mw-side-panel').open = false;
-  }
+  // 0.13.1 : sur petit écran, les pièces sont un bandeau toujours visible (plus de panneau à
+  // replier après chaque choix de pièce).
+  function compactNavigation() {}
   let floorOther = false;
   function navigate(bid, fid, rid) {
     floorOther = false;
@@ -2119,7 +2118,7 @@
       (f?.rooms.some((room) => room.shape === 'facade') ? ' élément' : ' pièce') +
       (t?.count > 1 ? 's' : '') +
       (pending > 0 ? ' · ' + pending + ' à saisir' : '');
-    q('#mw-tree .room-link.active')?.scrollIntoView({ block: 'nearest' });
+    q('#mw-tree .room-link.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function renderLPlan(r, m, svg, width) {

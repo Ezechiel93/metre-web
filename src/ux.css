@@ -2815,3 +2815,170 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- 0.13.1 : tablette tenue en vertical (Galaxy Tab A11, ~800 px), maquette validée par AvG --- */
+/* Pièces en bandeau en haut, une seule colonne, champs d'abord, barre du bas toujours visible. */
+@media (max-width: 900px) {
+  #metre-workbench .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #metre-workbench .shell > aside {
+    max-height: none;
+    padding: 8px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow: visible;
+  }
+  #metre-workbench #mw-side-panel {
+    display: block;
+    flex: none;
+  }
+  #metre-workbench #mw-side-panel > summary,
+  #metre-workbench .side-total {
+    display: none;
+  }
+  #metre-workbench .side-panel-content {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  /* Toute la page défile d'un bloc (retour AvG : le haut restait figé pendant que le bas
+     défilait). Seule la barre du bas reste visible. */
+  html,
+  body {
+    height: auto;
+  }
+  #metre-workbench {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    grid-template-rows: auto auto auto auto;
+  }
+  #metre-workbench .shell {
+    min-height: 0;
+  }
+  #metre-workbench main {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+  #metre-workbench #mw-side-panel::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+  #metre-workbench .side-panel-content {
+    position: static;
+    height: auto;
+  }
+  #metre-workbench #mw-side-panel:not([open]) .side-panel-content {
+    display: flex;
+  }
+  #metre-workbench .side-location {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  #metre-workbench .side-location[hidden] {
+    display: none;
+  }
+  #metre-workbench #mw-tree {
+    flex: 1 1 300px;
+    min-height: 0;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 0;
+    scrollbar-gutter: auto;
+    scroll-snap-type: x proximity;
+  }
+  #metre-workbench #mw-tree .room-list {
+    display: flex;
+    gap: 6px;
+  }
+  #metre-workbench #mw-tree .room-link {
+    flex: none;
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    scroll-snap-align: start;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  #metre-workbench #mw-tree .room-link .room-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  #metre-workbench .add-room-row {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    margin: 0;
+  }
+  #metre-workbench .add-room-row .add-room {
+    min-height: 44px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+  #metre-workbench .organize {
+    display: block;
+    width: 100%;
+    margin: 0;
+  }
+  #metre-workbench .organize:not([open]) > summary {
+    padding: 2px 0;
+  }
+  /* Une colonne : saisie d'abord, puis plan, récap Bureau et photos côte à côte. */
+  #metre-workbench .visit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #metre-workbench .visit-plan {
+    position: static;
+    order: 0;
+    max-height: none;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  #metre-workbench .visit-plan > :first-child {
+    grid-column: 1 / -1;
+  }
+  #metre-workbench .visit-plan > [hidden] {
+    display: none;
+  }
+  /* En vertical, l'en-tête de la pièce défile avec le reste : tout l'écran sert à la saisie. */
+  #metre-workbench .workspace-context {
+    position: static;
+  }
+  #metre-workbench .opening-room-plan {
+    position: static;
+  }
+  /* Plan à main levée : pleine largeur et plus haut pour dessiner au doigt. */
+  #metre-workbench #mw-free-canvas {
+    width: 100%;
+    min-height: 340px;
+  }
+  /* Cibles tactiles confortables. */
+  #metre-workbench .visit-tabs button,
+  #metre-workbench .steps button {
+    min-height: 44px;
+  }
+  #metre-workbench[data-step='visite'] .next-room {
+    bottom: 0;
+    margin-bottom: 0;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 560px) {
+  #metre-workbench .visit-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
