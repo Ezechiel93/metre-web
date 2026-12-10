@@ -2296,8 +2296,8 @@ body {
   font-size: 13px;
 }
 #metre-workbench .mob-edit-row {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) 90px minmax(160px, 2fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: end;
   margin-top: 6px;
@@ -2307,6 +2307,7 @@ body {
   background: var(--paper);
 }
 #metre-workbench .mob-edit-row label {
+  flex: 1 1 170px;
   margin: 0;
   font-size: 12px;
   color: var(--sub);
@@ -2314,8 +2315,16 @@ body {
 #metre-workbench .mob-edit-row input {
   min-height: 36px;
 }
+/* 0.18.0 : nombre, portes et tiroirs = petits champs ; la précision prend le reste. */
+#metre-workbench .mob-edit-row label:has([data-item-field='qty']),
+#metre-workbench .mob-edit-row label.mob-front {
+  flex: 0 1 112px;
+}
+#metre-workbench .mob-edit-row label.mob-note {
+  flex: 2 1 220px;
+}
 #metre-workbench .mob-edit-actions {
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
   display: flex;
   gap: 8px;
   justify-content: flex-end;
@@ -2436,28 +2445,78 @@ body {
 #metre-workbench .bureau .dot.is-todo {
   background: var(--remove);
 }
+/* 0.18.0 (AvG) : enfumage en couleur, du vert (aucun) au brun-noir (très fort). Même code
+   partout : boutons de la Visite, Bureau, rapport. --sm = couleur forte, --sm-soft = fond. */
+#metre-workbench .s0 {
+  --sm: light-dark(#2f8a4e, #6fcf8e);
+  --sm-soft: light-dark(#e4f4e9, #1d3325);
+  --sm-on: #fff;
+}
+#metre-workbench .s1 {
+  --sm: light-dark(#c99a00, #f2cd4a);
+  --sm-soft: light-dark(#fdf4cf, #3a3216);
+  --sm-on: #1d1a10;
+}
+#metre-workbench .s2 {
+  --sm: light-dark(#e07800, #ffa94d);
+  --sm-soft: light-dark(#fde6cc, #402a14);
+  --sm-on: #1d140a;
+}
+#metre-workbench .s3 {
+  --sm: light-dark(#c62d1f, #ff7b6e);
+  --sm-soft: light-dark(#fbdcd8, #43201c);
+  --sm-on: #fff;
+}
+#metre-workbench .s4 {
+  --sm: light-dark(#3b2420, #e7d6d2);
+  --sm-soft: light-dark(#e6dcda, #2f2624);
+  --sm-on: light-dark(#fff, #1b1210);
+}
 #metre-workbench .smoke {
   display: inline-block;
   padding: 2px 9px;
   border-radius: 10px;
   font-size: 12px;
+  font-weight: 600;
+  background: var(--sm);
+  color: var(--sm-on);
 }
-#metre-workbench .smoke.s0 {
-  border: 1px solid var(--line);
+#metre-workbench .smoke.is-todo {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px dashed var(--warn);
 }
-#metre-workbench .smoke.s1 {
-  background: light-dark(#e6eaef, #2c333d);
+#metre-workbench .smoke-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-#metre-workbench .smoke.s2 {
-  background: light-dark(#b9c3cf, #46505d);
+#metre-workbench .smoke-chip .smoke-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sm);
+  flex: none;
 }
-#metre-workbench .smoke.s3 {
-  background: light-dark(#5b6b80, #8392a6);
-  color: light-dark(#fff, #10151b);
+#metre-workbench .chip.smoke-chip[aria-pressed='true'],
+#metre-workbench .chip.smoke-chip[aria-pressed='true']:hover {
+  background: var(--sm);
+  border-color: var(--sm);
+  color: var(--sm-on);
 }
-#metre-workbench .smoke.s4 {
-  background: light-dark(#262f3a, #d5dbe3);
-  color: light-dark(#fff, #10151b);
+#metre-workbench .chip.smoke-chip[aria-pressed='true'] .smoke-dot {
+  background: var(--sm-on);
+}
+#metre-workbench .smoke-block.is-todo .question {
+  color: var(--warn);
+  font-weight: 700;
+}
+#metre-workbench .smoke-block.is-todo .chips button {
+  border-color: var(--warn);
+}
+#metre-workbench .room-pill.smoke-todo {
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 #metre-workbench .bureau-more {
   margin-top: 4px;
@@ -2629,12 +2688,6 @@ body {
   color: var(--sub);
   font-weight: 400;
   font-size: 12px;
-}
-#metre-workbench .support-optional > summary {
-  font-size: 13px;
-  color: var(--sub);
-  cursor: pointer;
-  padding: 6px 0;
 }
 /* --- 0.12.0 : photos par pièce --- */
 #metre-workbench .photo-btn {
@@ -3549,20 +3602,24 @@ body {
   font-weight: 700;
   padding: 0.4mm 2mm;
   border-radius: 3mm;
-  background: #eceae6;
   white-space: nowrap;
+  background: #fdf4cf;
+  color: #6b5200;
 }
 #mw-report .rp-smoke.s0 {
-  background: #f1f3f5;
+  background: #e4f4e9;
+  color: #1f6a39;
 }
 #mw-report .rp-smoke.s2 {
-  background: #e4e1da;
+  background: #fde6cc;
+  color: #8a4700;
 }
 #mw-report .rp-smoke.s3 {
-  background: #cfc8bb;
+  background: #c62d1f;
+  color: #fff;
 }
 #mw-report .rp-smoke.s4 {
-  background: #3b3530;
+  background: #3b2420;
   color: #fff;
 }
 #mw-report .rp-room-head {

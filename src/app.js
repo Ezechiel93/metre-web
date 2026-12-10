@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.17.1';
+  const APP_VERSION = '0.18.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -1556,7 +1556,7 @@
   let validationFocus = null;
   // Ouvre l'onglet et l'éditeur qui portent le problème, renvoie le champ à compléter.
   function revealIssue(first) {
-    setTab(first.step);
+    if (first.step) setTab(first.step);
     qa('[aria-invalid="true"]').forEach((n) => n.removeAttribute('aria-invalid'));
     if (first.surface) {
       zoneWall = first.surface;
@@ -1990,6 +1990,12 @@
     return true;
   }
 
+  // 0.18.0 (AvG) : sinistre classé incendie → rappel pour chaque pièce sans niveau d'enfumage,
+  // en lien qui mène aux boutons du niveau. Jamais bloquant pour l'export.
+  const SMOKE_CIBLE = { smoke: true },
+    SMOKE_CLASS = ['s0', 's1', 's2', 's3', 's4'];
+  const smokeMissing = (p, r) =>
+    !Number.isInteger(r.enfumage) && C.missionOf(p).sinistres.includes('Suies / incendie');
   // ── 0.10.2 : tout ce qui est « à préciser » mène au champ (demande AvG) ─────────────────
   // Bonne pièce, bon onglet, éditeur ouvert, curseur dans le champ, champ surligné.
   function firstIssue(r) {
@@ -2006,6 +2012,7 @@
     return null;
   }
   function cibleIssue(r, c) {
+    if (c.smoke) return { field: '#mw-smoke button' };
     if (c.surface) {
       const z = r.surfaces?.[c.surface]?.zones?.[c.index || 0] || {};
       return {
@@ -2026,7 +2033,7 @@
   }
   function flashField(el) {
     if (!el) return;
-    const box = el.closest('label, .item-row, .mob-edit') || el;
+    const box = el.closest('label, .item-row, .mob-edit, .smoke-block') || el;
     el.scrollIntoView({ block: 'center' });
     el.focus({ preventScroll: true });
     if (el.matches('input:not([type=checkbox]), textarea')) el.select?.();
@@ -2212,6 +2219,11 @@
                     ' class="room-pill is-fix',
                 )
               : roomPill(m)) +
+            (smokeMissing(ctx().p, r)
+              ? '<span role="link" title="Niveau d’enfumage à renseigner (sinistre incendie)"' +
+                fixAttrs(b, f, r, SMOKE_CIBLE) +
+                ' class="room-pill smoke-todo is-fix">enfumage ?</span>'
+              : '') +
             '</span></button>'
           );
         })
@@ -2889,19 +2901,19 @@
               '" maxlength="120" value="' +
               esc(z.finish) +
               '" placeholder="Choisir ou écrire…"></label>' +
-              // 0.10.3 (AvG) : le revêtement compte ; le support est facultatif, replié sur sol
-              // et plafond où il se confond avec le revêtement.
-              (/^wall/.test(zoneWall) || String(z.support || '').trim()
-                ? '<label>Support <small class="muted">(facultatif)</small>'
-                : '<details class="support-optional"><summary class="cursor-interaction">+ Support (facultatif)</summary><label>Support') +
-              '<input data-zone-field="support" data-zone-index="' +
+              // 0.10.3 (AvG) : le revêtement compte ; le support est facultatif. 0.18.0 : toujours
+              // affiché à côté du revêtement (replié, il tombait de travers sur PC).
+              '<label>Support <small class="muted">(facultatif)</small><input data-zone-field="support" data-zone-index="' +
               i +
               '" list="mw-supports-' +
               surfaceFamily(zoneWall, r) +
               '" maxlength="120" value="' +
               esc(z.support) +
-              '" placeholder="Ex. BA13, plâtre, chape…"></label>' +
-              (/^wall/.test(zoneWall) || String(z.support || '').trim() ? '' : '</details>') +
+              '" placeholder="' +
+              (/^wall/.test(zoneWall)
+                ? 'Ex. BA13, plâtre, brique…'
+                : 'Ex. chape, plancher, BA13…') +
+              '"></label>' +
               (multiple
                 ? '<div class="zone-extra"><label class="height-zone">' +
                   (surf.profile.sloped && i === surf.zones.length - 1
@@ -3579,8 +3591,10 @@
   // applique, plafonnier…), libre = qui se déplace. Deux blocs séparés, une puce par meuble.
   const MOBILIER = {
     Rattaché: [
-      'Meubles de cuisine',
+      'Meuble haut de cuisine',
+      'Meuble bas de cuisine',
       'Plan de travail',
+      'Bloc WC',
       'Meuble vasque',
       'Placard',
       'Dressing',
@@ -3600,72 +3614,117 @@
       'Buffet',
       'Bibliothèque',
       'Meuble TV',
-      'Électroménager',
     ],
   };
-  const MEUBLE_LABELS = [...MOBILIER.Rattaché, ...MOBILIER.Libre];
+  // 0.18.0 (AvG) : l'électroménager détaillé, dans son propre bloc. Libre par défaut (un four
+  // encastré passe en rattaché). « Électroménager » seul reste reconnu pour les anciens relevés.
+  const APPAREILS = [
+    'Réfrigérateur',
+    'Four',
+    'Micro-ondes',
+    'Plaque de cuisson',
+    'Hotte',
+    'Lave-vaisselle',
+    'Lave-linge',
+    'Petit électroménager',
+  ];
+  const isAppareil = (x) => APPAREILS.includes(x.label) || x.label === 'Électroménager';
+  // Meubles à façades : on demande tout de suite portes et tiroirs (cuisine haute ou basse).
+  const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$/.test(label);
+  const MEUBLE_LABELS = [...MOBILIER.Rattaché, ...MOBILIER.Libre, ...APPAREILS];
   let mobEdit = null;
+  function mobPill(x) {
+    const fronts = C.frontsText(x),
+      detail = [fronts, x.note].filter((v) => v && v.trim()).join(' · ');
+    return (
+      '<div class="mob-pill' +
+      (mobEdit === x.id ? ' is-open' : '') +
+      '" data-meuble="' +
+      esc(x.id) +
+      '"><button type="button" data-mob-minus class="mob-step cursor-interaction" aria-label="Un ' +
+      esc(x.label || 'meuble') +
+      ' de moins">−</button><button type="button" data-mob-edit class="mob-name cursor-interaction" aria-expanded="' +
+      (mobEdit === x.id) +
+      '">' +
+      esc(x.label || 'Sans nom') +
+      (x.qty > 1 ? ' <b>×' + x.qty + '</b>' : '') +
+      (isAppareil(x) && x.kind === 'Rattaché' ? ' <small>encastré</small>' : '') +
+      (detail ? ' <small>' + esc(detail) + '</small>' : '') +
+      '</button><button type="button" data-mob-plus class="mob-step cursor-interaction" aria-label="Un ' +
+      esc(x.label || 'meuble') +
+      ' de plus">+</button></div>'
+    );
+  }
   function renderMobilier(r) {
     const list = r.meubles || [];
     for (const [kind, key] of [
       ['Rattaché', 'rattache'],
       ['Libre', 'libre'],
+      ['Appareil', 'appareil'],
     ]) {
-      const mine = list.filter((x) => (x.kind || 'Libre') === kind),
+      const mine = list.filter((x) =>
+          kind === 'Appareil' ? isAppareil(x) : !isAppareil(x) && (x.kind || 'Libre') === kind,
+        ),
         count = mine.reduce((a, x) => a + (x.qty > 0 ? x.qty : 1), 0);
       q('#mw-mob-count-' + key).textContent = count ? String(count) : '';
       q('#mw-mob-' + key).innerHTML = mine.length
-        ? mine
-            .map(
-              (x) =>
-                '<div class="mob-pill' +
-                (mobEdit === x.id ? ' is-open' : '') +
-                '" data-meuble="' +
-                esc(x.id) +
-                '"><button type="button" data-mob-minus class="mob-step cursor-interaction" aria-label="Un ' +
-                esc(x.label || 'meuble') +
-                ' de moins">−</button><button type="button" data-mob-edit class="mob-name cursor-interaction" aria-expanded="' +
-                (mobEdit === x.id) +
-                '">' +
-                esc(x.label || 'Sans nom') +
-                (x.qty > 1 ? ' <b>×' + x.qty + '</b>' : '') +
-                (x.note ? ' <small>' + esc(x.note) + '</small>' : '') +
-                '</button><button type="button" data-mob-plus class="mob-step cursor-interaction" aria-label="Un ' +
-                esc(x.label || 'meuble') +
-                ' de plus">+</button></div>',
-            )
-            .join('')
+        ? mine.map(mobPill).join('')
         : '<p class="muted mob-empty">Aucun.</p>';
+      const addKind = kind === 'Appareil' ? 'Libre' : kind;
       q('#mw-mob-add-' + key).innerHTML =
-        MOBILIER[kind]
+        (kind === 'Appareil' ? APPAREILS : MOBILIER[kind])
           .map(
             (v) =>
               '<button type="button" class="chip cursor-interaction" data-mob-add="' +
               esc(v) +
               '" data-kind="' +
-              kind +
+              addKind +
               '">+ ' +
               esc(v) +
               '</button>',
           )
           .join('') +
-        '<button type="button" class="chip cursor-interaction" data-mob-add="" data-kind="' +
-        kind +
-        '">+ Autre…</button>';
+        (kind === 'Appareil'
+          ? ''
+          : '<button type="button" class="chip cursor-interaction" data-mob-add="" data-kind="' +
+            kind +
+            '">+ Autre…</button>');
     }
     const open = list.find((x) => x.id === mobEdit);
     if (!open) mobEdit = null;
+    const num = (field, label) =>
+      '<label class="mob-front">' +
+      label +
+      '<input data-item-field="' +
+      field +
+      '" type="number" min="0" max="' +
+      C.MAX_FRONTS +
+      '" step="1" inputmode="numeric" placeholder="—" value="' +
+      (Number.isInteger(open[field]) ? open[field] : '') +
+      '"></label>';
     q('#mw-meubles').innerHTML = open
-      ? '<div class="mob-edit-row" data-item="' +
+      ? '<div class="mob-edit-row' +
+        (isAppareil(open) ? ' is-appareil' : '') +
+        '" data-item="' +
         esc(open.id) +
-        '"><label>Meuble<input data-item-field="label" list="mw-meuble-labels" maxlength="200" value="' +
+        '"><label>' +
+        (isAppareil(open) ? 'Appareil' : 'Meuble') +
+        '<input data-item-field="label" list="mw-meuble-labels" maxlength="200" value="' +
         esc(open.label) +
         '"></label><label>Nombre<input data-item-field="qty" type="number" min="0" max="100000" step="1" inputmode="numeric" value="' +
         (open.qty === null ? '' : open.qty) +
-        '"></label><label class="mob-note">Précision<input data-item-field="note" maxlength="4000" placeholder="Matériau, repère, état…" value="' +
+        '"></label>' +
+        (isAppareil(open)
+          ? ''
+          : num('portes', 'Portes (en tout)') + num('tiroirs', 'Tiroirs (en tout)')) +
+        '<label class="mob-note">Précision<input data-item-field="note" maxlength="4000" placeholder="Matériau, repère, état…" value="' +
         esc(open.note || '') +
-        '"></label><div class="mob-edit-actions"><button type="button" data-item-kind class="cursor-interaction">Passer en ' +
-        (open.kind === 'Rattaché' ? 'libre' : 'rattaché') +
+        '"></label><div class="mob-edit-actions"><button type="button" data-item-kind class="cursor-interaction">' +
+        (isAppareil(open)
+          ? open.kind === 'Rattaché'
+            ? 'Pas encastré'
+            : 'Encastré'
+          : 'Passer en ' + (open.kind === 'Rattaché' ? 'libre' : 'rattaché')) +
         '</button><button type="button" data-mob-delete class="quiet cursor-interaction">Retirer</button><button type="button" data-mob-close class="primary cursor-interaction">OK</button></div></div>'
       : '';
   }
@@ -3699,16 +3758,22 @@
     const plinth = C.plinthes(r);
     q('[data-element-quick="plinthes"]').disabled = plinth === null;
     q('[data-element-quick="menuiseries"]').disabled = !r.openings.length;
+    // 0.18.0 (AvG) : niveau lisible d'un coup d'œil, du vert (aucun) au brun-noir (très fort).
     q('#mw-smoke').innerHTML = C.ENFUMAGE.map(
       (v, i) =>
-        '<button type="button" class="chip cursor-interaction" data-smoke="' +
+        '<button type="button" class="chip smoke-chip ' +
+        SMOKE_CLASS[i] +
+        ' cursor-interaction" data-smoke="' +
         i +
         '" aria-pressed="' +
         (r.enfumage === i) +
-        '">' +
+        '"><span class="smoke-dot" aria-hidden="true"></span>' +
         v +
         '</button>',
     ).join('');
+    const todo = smokeMissing(ctx().p, r);
+    q('.smoke-block').classList.toggle('is-todo', todo);
+    q('.smoke-block .question').textContent = todo ? 'Enfumage à renseigner' : 'Niveau d’enfumage';
   }
   function addToList(list, entry) {
     const r = ctx().r;
@@ -3738,6 +3803,11 @@
           const raw = e.target.value.trim();
           const n = Number(raw);
           x.qty = raw !== '' && Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null;
+        } else if (field === 'portes' || field === 'tiroirs') {
+          const n = Number(e.target.value.trim());
+          if (e.target.value.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= C.MAX_FRONTS)
+            x[field] = n;
+          else delete x[field];
         } else x[field] = e.target.value.slice(0, field === 'label' ? 200 : 4000);
       },
       () => {},
@@ -3757,9 +3827,9 @@
       if (same) mutate(() => (same.qty = (same.qty > 0 ? same.qty : 1) + 1));
       else {
         const entry = { ...C.item(label, 'u'), qty: 1, kind };
-        if (!label) mobEdit = entry.id;
-        if (addToList('meubles', entry) && !label)
-          q('#mw-meubles [data-item-field="label"]')?.focus();
+        if (!label || asksFronts(label)) mobEdit = entry.id;
+        if (addToList('meubles', entry) && mobEdit === entry.id)
+          q('#mw-meubles [data-item-field="' + (label ? 'portes' : 'label') + '"]')?.focus();
       }
       return;
     }
@@ -4156,7 +4226,6 @@
     };
   }
   const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
-  const SMOKE_CLASS = ['s0', 's1', 's2', 's3', 's4'];
   // Renvoie du HTML (area() met l'unité en <small>).
   const qtyText = (l) =>
     l.quantite === null || l.quantite === undefined
@@ -4230,6 +4299,8 @@
         ),
       }))
       .filter((x) => x.surfaces.length);
+    // 0.18.0 (AvG) : sinistre incendie → chaque pièce doit avoir son niveau d'enfumage.
+    const noSmoke = rows.filter((x) => smokeMissing(p, x.r));
     const asks = [
       ...todo.map((x) =>
         fix(x, '<b>' + esc(x.r.name) + '</b> (' + esc(lowerFirst(x.reason)) + ')'),
@@ -4245,8 +4316,14 @@
           x.surfaces[0].cible,
         ),
       ),
+      ...(noSmoke.length
+        ? [
+            'niveau d’enfumage (incendie) de ' +
+              noSmoke.map((x) => fix(x, '<b>' + esc(x.r.name) + '</b>', SMOKE_CIBLE)).join(', '),
+          ]
+        : []),
     ];
-    const first = todo[0] || noFinish[0];
+    const first = todo[0] || noFinish[0] || noSmoke[0];
     const alert = asks.length
       ? '<div class="bureau-alert" role="status"><span class="bureau-alert-mark" aria-hidden="true">!</span><span><b>À compléter avant le devis</b> : ' +
         asks.join(', ') +
@@ -4254,7 +4331,7 @@
         fix(
           first,
           'Compléter ' + esc(first.r.name) + ' →',
-          todo[0] ? null : first.surfaces[0].cible,
+          todo[0] ? null : noFinish[0] ? first.surfaces[0].cible : SMOKE_CIBLE,
           ' bureau-alert-go',
         ) +
         '</div>'
@@ -4312,7 +4389,9 @@
             '">Enfumage ' +
             esc(lowerFirst(C.ENFUMAGE[x.r.enfumage])) +
             '</span>'
-          : '';
+          : smokeMissing(p, x.r)
+            ? fix(x, 'Enfumage ?', SMOKE_CIBLE, ' smoke is-todo')
+            : '';
       const title =
         '<header><span class="dot' +
         (x.complete ? ' is-ok' : ' is-todo') +

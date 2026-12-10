@@ -1281,7 +1281,9 @@ const MetreCore = (() => {
                 if (v.elements !== undefined)
                   r.elements = parseItems(v.elements, ['action', ['', ...ELEMENT_ACTIONS], '']);
                 if (v.meubles !== undefined)
-                  r.meubles = parseItems(v.meubles, ['kind', MEUBLE_KINDS, 'Libre']);
+                  r.meubles = parseItems(v.meubles, ['kind', MEUBLE_KINDS, 'Libre']).map((x, i) =>
+                    withFronts(x, v.meubles[i]),
+                  );
                 if (v.photos !== undefined) r.photos = parsePhotos(v.photos);
                 if (v.enfumage !== undefined && v.enfumage !== null) {
                   if (!Number.isInteger(v.enfumage) || v.enfumage < 0 || v.enfumage > 4)
@@ -1313,6 +1315,27 @@ const MetreCore = (() => {
   const ENFUMAGE = ['Aucun', 'Léger', 'Moyen', 'Fort', 'Très fort'];
   const ELEMENT_ACTIONS = ['Nettoyer', 'Décaper', 'Encapsuler', 'Déposer'];
   const MEUBLE_KINDS = ['Rattaché', 'Libre'];
+  // 0.18.0 (AvG) : nombre de portes et de tiroirs d'un meuble (cuisine haute/basse, commode…),
+  // en tout pour la ligne. Facultatif : absent = non compté.
+  const MAX_FRONTS = 1000;
+  function withFronts(out, x) {
+    for (const k of ['portes', 'tiroirs']) {
+      const v = x?.[k];
+      if (v === undefined || v === null) continue;
+      if (!Number.isInteger(v) || v < 0 || v > MAX_FRONTS) throw Error('Nombre invalide.');
+      out[k] = v;
+    }
+    return out;
+  }
+  function frontsText(x) {
+    const p = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+    return [
+      Number.isInteger(x?.portes) && x.portes > 0 ? p(x.portes, 'porte') : '',
+      Number.isInteger(x?.tiroirs) && x.tiroirs > 0 ? p(x.tiroirs, 'tiroir') : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
   // Action par surface traitée : nettoyer (défaut), déposer, ou les deux (portions à déposer,
   // le reste à nettoyer). Une portion = L × H, ou une surface en m² saisie directement.
   const SURFACE_ACTIONS = ['deposer', 'mixte'];
@@ -1619,7 +1642,10 @@ const MetreCore = (() => {
               x.label,
               x.qty,
               x.unit,
-              x.qty === null ? 'À compléter' : x.note,
+              // Portes et tiroirs vont dans la note : colonnes de l'export inchangées.
+              x.qty === null
+                ? 'À compléter'
+                : [frontsText(x), x.note].filter((v) => v && v.trim()).join(' · '),
               { list: 'meubles', id: x.id },
             );
           for (const x of r.items || [])
@@ -1995,6 +2021,8 @@ const MetreCore = (() => {
     ENFUMAGE,
     ELEMENT_ACTIONS,
     MEUBLE_KINDS,
+    MAX_FRONTS,
+    frontsText,
     plinthes,
     partArea,
     sketchPolygon,
