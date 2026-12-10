@@ -3252,17 +3252,17 @@ body {
   }
 
   /* 3. Clavier ouvert : seul compte ce qu'on tape. */
-  #metre-workbench.kb-open .top,
-  #metre-workbench.kb-open .shell > aside,
-  #metre-workbench.kb-open .room-metrics,
-  #metre-workbench.kb-open .smoke-block,
-  #metre-workbench.kb-open .room-direct-actions,
-  #metre-workbench.kb-open .room-tools,
-  #metre-workbench.kb-open #mw-photo-btn,
-  #metre-workbench.kb-open .next-room,
-  #metre-workbench.kb-open #mw-free-board .actions,
-  #metre-workbench.kb-open #mw-free-status,
-  #metre-workbench.kb-open .section-head p {
+  #metre-workbench.kb-open[data-step='visite'] .top,
+  #metre-workbench.kb-open[data-step='visite'] .shell > aside,
+  #metre-workbench.kb-open[data-step='visite'] .room-metrics,
+  #metre-workbench.kb-open[data-step='visite'] .smoke-block,
+  #metre-workbench.kb-open[data-step='visite'] .room-direct-actions,
+  #metre-workbench.kb-open[data-step='visite'] .room-tools,
+  #metre-workbench.kb-open[data-step='visite'] #mw-photo-btn,
+  #metre-workbench.kb-open[data-step='visite'] .next-room,
+  #metre-workbench.kb-open[data-step='visite'] #mw-free-board .actions,
+  #metre-workbench.kb-open[data-step='visite'] #mw-free-status,
+  #metre-workbench.kb-open[data-step='visite'] .section-head p {
     display: none !important;
   }
   #metre-workbench.kb-open[data-step='visite'] .workspace-context {
