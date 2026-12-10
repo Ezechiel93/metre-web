@@ -3032,3 +3032,259 @@ body {
     margin-left: 10px;
   }
 }
+
+/* --- 0.14.0 : tablette tenue en vertical, suite (maquette 4RK7ShxXNvEk6rvZuwxaaF v2) --- */
+/* 1. Le haut tient en deux lignes : logo + étapes + actions, puis niveau + pièces. */
+@media (max-width: 900px) {
+  #metre-workbench .top {
+    gap: 8px;
+    padding: 6px 10px;
+    min-height: 0;
+  }
+  #metre-workbench .top .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  #metre-workbench .top .brand .logo {
+    font-size: 16px;
+  }
+  #metre-workbench .top > .journey {
+    grid-row: auto;
+    flex: 1 1 auto;
+    display: flex;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #metre-workbench .top > .journey[hidden] {
+    display: none;
+  }
+  #metre-workbench .top > .journey .journey-step {
+    flex: none;
+    min-height: 40px;
+    padding: 4px;
+    gap: 6px;
+    border-color: transparent;
+    background: none;
+  }
+  #metre-workbench .top > .journey .journey-num {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+  /* Seule l'étape en cours garde son nom à l'écran ; les autres le gardent pour les lecteurs d'écran. */
+  #metre-workbench .top > .journey .journey-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #metre-workbench .top > .journey .journey-step[aria-current='step'] {
+    padding-right: 14px;
+    border-color: var(--brand);
+    background: var(--sel-soft);
+  }
+  #metre-workbench .top > .journey .journey-step[aria-current='step'] .journey-text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  #metre-workbench .top .app-version {
+    font-size: 11px;
+  }
+  #metre-workbench .top-actions {
+    gap: 6px;
+  }
+
+  /* Rangée unique : niveau, pièces (défilent), + Pièce, + Façade. */
+  #metre-workbench .shell > aside {
+    position: relative;
+    padding: 6px 10px;
+  }
+  #metre-workbench .side-panel-content {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #metre-workbench #mw-tree {
+    flex: 1 1 auto;
+  }
+  #metre-workbench .organize {
+    order: -1;
+    width: auto;
+    flex: none;
+    max-height: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #metre-workbench .organize > summary {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--chip);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  #metre-workbench .organize:not([open]) > summary {
+    padding: 0 12px;
+  }
+  #metre-workbench .organize[open] > summary::after {
+    content: '▴';
+  }
+  #metre-workbench .organize > summary::after {
+    content: '▾';
+    margin-left: 2px;
+    color: var(--sub);
+  }
+  #metre-workbench .organize > summary .organize-label {
+    display: none;
+  }
+  #metre-workbench .organize > summary small {
+    margin: 0;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #metre-workbench .organize > summary small:empty::before {
+    content: 'Niveau';
+  }
+  #metre-workbench .organize[open] > summary {
+    background: var(--sel-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+  /* Le volet s'ouvre par-dessus, sous la rangée, sans pousser la page. */
+  #metre-workbench .organize[open] > :not(summary) {
+    position: relative;
+  }
+  #metre-workbench .organize[open]::details-content {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: calc(100% - 2px);
+    z-index: 20;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.18);
+  }
+  #metre-workbench .add-room-row .add-room {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+
+  /* 2. Bande de la pièce plus serrée : nom + photo, chiffres, enfumage, onglets. */
+  #metre-workbench[data-step='visite'] .workspace-context {
+    padding-top: 10px;
+    padding-bottom: 6px;
+    row-gap: 4px;
+  }
+  #metre-workbench[data-step='visite'] .heading,
+  #metre-workbench[data-step='visite'] .heading > div,
+  #metre-workbench[data-step='visite'] .room-metrics,
+  #metre-workbench[data-step='visite'] .smoke-block {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  #metre-workbench[data-step='visite'] .heading {
+    margin-bottom: 0;
+  }
+  #metre-workbench[data-step='visite'] .room-title {
+    gap: 6px;
+  }
+  #metre-workbench[data-step='visite'] #mw-room-name {
+    flex: 1 1 auto;
+    font-size: 24px;
+  }
+  #metre-workbench[data-step='visite'] .room-metrics {
+    gap: 6px 16px;
+  }
+  #metre-workbench[data-step='visite'] .room-metrics .total-treatment {
+    margin-left: auto;
+    max-width: none;
+  }
+  #metre-workbench[data-step='visite'] .smoke-block {
+    margin: 2px 0 6px;
+    gap: 6px;
+  }
+  #metre-workbench[data-step='visite'] .smoke-block .question {
+    font-size: 13px;
+  }
+  #metre-workbench .steps button {
+    font-size: 13px;
+  }
+
+  /* Le plan prend la place libre de l'écran (100dvh suit aussi le clavier). */
+  #metre-workbench[data-tab='geometry'] #mw-free-canvas {
+    height: clamp(260px, calc(100dvh - 640px), 620px);
+    min-height: 0;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    height: clamp(200px, calc(100dvh - 700px), 520px);
+    width: 100%;
+  }
+  /* Mur en cours de saisie : sa lettre passe en bleu sur le plan. */
+  #metre-workbench #mw-free-canvas text.free-wall {
+    font-size: 22px;
+  }
+  #metre-workbench svg text.wall-focus,
+  #metre-workbench #mw-free-canvas text.free-wall.wall-focus {
+    fill: var(--brand);
+    font-weight: 800;
+    font-size: 1.3em;
+  }
+  #metre-workbench #mw-free-canvas text.free-wall.wall-focus {
+    font-size: 30px;
+  }
+
+  /* 3. Clavier ouvert : seul compte ce qu'on tape. */
+  #metre-workbench.kb-open .top,
+  #metre-workbench.kb-open .shell > aside,
+  #metre-workbench.kb-open .room-metrics,
+  #metre-workbench.kb-open .smoke-block,
+  #metre-workbench.kb-open .room-direct-actions,
+  #metre-workbench.kb-open .room-tools,
+  #metre-workbench.kb-open #mw-photo-btn,
+  #metre-workbench.kb-open .next-room,
+  #metre-workbench.kb-open #mw-free-board .actions,
+  #metre-workbench.kb-open #mw-free-status,
+  #metre-workbench.kb-open .section-head p {
+    display: none !important;
+  }
+  #metre-workbench.kb-open[data-step='visite'] .workspace-context {
+    position: sticky;
+    top: 0;
+    z-index: 9;
+    padding-top: 6px;
+  }
+  #metre-workbench.kb-open[data-step='visite'] #mw-room-name {
+    font-size: 18px;
+    min-height: 0;
+    padding-block: 4px;
+  }
+  #metre-workbench.kb-open[data-tab='geometry'] #mw-free-canvas {
+    height: clamp(150px, calc(100dvh - 380px), 420px);
+  }
+  #metre-workbench.kb-open[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    height: clamp(130px, calc(100dvh - 400px), 380px);
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  #metre-workbench svg text {
+    transition: fill 0.15s;
+  }
+}

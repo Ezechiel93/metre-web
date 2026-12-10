@@ -6,7 +6,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.13.3';
+  const APP_VERSION = '0.14.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -1727,6 +1727,99 @@
   nextTabButton.addEventListener('click', () =>
     requestTab(TABS[Math.min(TABS.indexOf('notes'), TABS.indexOf(tab) + 1)]),
   );
+  // --- Tablette tenue en vertical (0.14.0) ---------------------------------------------
+  // Écran étroit : les étapes de la mission montent dans la ligne du logo (une ligne de moins).
+  const narrow = window.matchMedia('(max-width: 900px)');
+  function placeJourney() {
+    const top = q('header.top'),
+      journey = q('#mw-journey');
+    if (!top || !journey) return;
+    if (narrow.matches) {
+      if (journey.parentElement !== top) top.insertBefore(journey, q('.top-actions'));
+    } else if (journey.parentElement === top) top.after(journey);
+    root.classList.toggle('is-narrow', narrow.matches);
+  }
+  placeJourney();
+  narrow.addEventListener?.('change', placeJourney);
+  // Clavier « Suivant » sur les mesures (l'Entrée enchaîne déjà les champs).
+  const markNext = () =>
+    qa('input[type=number]:not([enterkeyhint])').forEach((n) =>
+      n.setAttribute('enterkeyhint', 'next'),
+    );
+  markNext();
+  new MutationObserver(markNext).observe(q('#mw-pane-geometry'), {
+    childList: true,
+    subtree: true,
+  });
+  // Clavier ouvert : l'appli cache le haut et la barre du bas, et garde le champ tapé visible
+  // juste au-dessus du clavier, avec le plan au-dessus.
+  const typing = (el) =>
+    !!el &&
+    root.contains(el) &&
+    (el.tagName === 'TEXTAREA' ||
+      (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'file'].includes(el.type)));
+  let fullHeight = window.visualViewport?.height || window.innerHeight,
+    fullWidth = window.innerWidth;
+  function keyboardCheck() {
+    const vv = window.visualViewport,
+      h = Math.min(vv?.height || window.innerHeight, window.innerHeight);
+    if (window.innerWidth !== fullWidth) {
+      fullWidth = window.innerWidth;
+      fullHeight = h;
+    }
+    const focused = typing(document.activeElement);
+    if (!focused) fullHeight = Math.max(fullHeight, h);
+    const open = narrow.matches && focused && fullHeight - h > 150;
+    if (open === root.classList.contains('kb-open')) return;
+    root.classList.toggle('kb-open', open);
+    if (open) requestAnimationFrame(() => keepFieldVisible(document.activeElement));
+  }
+  function keepFieldVisible(el) {
+    if (!el || !root.classList.contains('kb-open')) return;
+    const box = el.closest('label') || el;
+    box.scrollIntoView({ block: 'end' });
+    window.scrollBy(0, 16);
+  }
+  window.visualViewport?.addEventListener('resize', keyboardCheck);
+  window.addEventListener('resize', keyboardCheck);
+  root.addEventListener('focusin', (e) => {
+    keyboardCheck();
+    if (root.classList.contains('kb-open')) requestAnimationFrame(() => keepFieldVisible(e.target));
+    markWall(e.target);
+  });
+  root.addEventListener('focusout', () =>
+    setTimeout(() => {
+      keyboardCheck();
+      markWall(document.activeElement);
+    }, 60),
+  );
+  // Le mur en cours de saisie est marqué sur le plan.
+  let wallInFocus = '';
+  // Longueur = murs A et C, largeur = murs B et D (rectangle) ; sinon la lettre du champ.
+  function wallOf(el) {
+    if (el?.id === 'mw-l') return 'AC';
+    if (el?.id === 'mw-w') return 'BD';
+    const v = el?.dataset?.freeLength ?? el?.dataset?.lWall ?? el?.dataset?.quadWall;
+    return v === undefined ? '' : String.fromCharCode(65 + Number(v));
+  }
+  function paintWall() {
+    qa('#mw-plan text, #mw-free-canvas text').forEach((t) => {
+      const s = t.textContent.trim(),
+        on = [...wallInFocus].some((l) => s === l || (/^[A-Z][\s·]/.test(s) && s[0] === l));
+      t.classList.toggle('wall-focus', on);
+    });
+  }
+  function markWall(el) {
+    const w = wallOf(el);
+    if (w === wallInFocus) return;
+    wallInFocus = w;
+    paintWall();
+  }
+  ['#mw-plan', '#mw-free-canvas'].forEach((sel) => {
+    const svg = q(sel);
+    if (svg)
+      new MutationObserver(() => wallInFocus && paintWall()).observe(svg, { childList: true });
+  });
   // Entrée dans une mesure : champ suivant, puis onglet suivant après la hauteur.
   q('#mw-pane-geometry').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type !== 'number') return;
