@@ -170,5 +170,43 @@
     'serviceWorker' in navigator &&
     (location.protocol === 'https:' || location.hostname === 'localhost')
   )
-    navigator.serviceWorker.register('sw.js').catch((error) => console.error(error));
+    registerWorker();
+  // Nouvelle version : l'appli s'ouvre depuis le cache (hors ligne) ; quand une version plus
+  // récente vient d'être téléchargée, un bandeau propose de l'afficher en un toucher (AvG).
+  function registerWorker() {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker
+      .register('sw.js')
+      .then((reg) => {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      })
+      .catch((error) => console.error(error));
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showUpdateBanner();
+    });
+  }
+  function showUpdateBanner() {
+    if (document.getElementById('mw-update-banner')) return;
+    const bar = document.createElement('div'),
+      text = document.createElement('span'),
+      button = document.createElement('button');
+    bar.id = 'mw-update-banner';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText =
+      'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:1000;display:flex;' +
+      'align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;' +
+      'background:#1f5fbf;color:#fff;font:600 15px/1.2 system-ui,sans-serif;' +
+      'box-shadow:0 10px 30px rgb(0 0 0/.25);max-width:calc(100vw - 20px);white-space:nowrap';
+    text.textContent = 'Nouvelle version de Métré';
+    button.type = 'button';
+    button.textContent = 'Mettre à jour';
+    button.style.cssText =
+      'min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#fff;' +
+      'color:#1f5fbf;font:700 15px system-ui,sans-serif;cursor:pointer';
+    button.addEventListener('click', () => location.reload());
+    bar.append(text, button);
+    document.body.append(bar);
+  }
 })();
