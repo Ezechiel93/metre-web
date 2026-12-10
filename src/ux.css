@@ -3288,3 +3288,17 @@ body {
     transition: fill 0.15s;
   }
 }
+
+/* --- 0.15.0 : PC grand écran (27" d'AvG) : en Mesures, le plan prend la moitié de la largeur --- */
+@media (min-width: 1500px) {
+  #metre-workbench[data-step='visite'][data-tab='geometry'] .visit-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    max-height: 440px;
+    width: 100%;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan #mw-free-canvas {
+    max-height: 520px;
+  }
+}
