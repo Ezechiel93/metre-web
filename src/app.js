@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.16.1';
+  const APP_VERSION = '0.17.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -4219,7 +4219,7 @@
       (rows.some((x) => x.r.photos?.length)
         ? '<button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)</button>'
         : '') +
-      '<button type="button" data-export="lines" class="cursor-interaction">Lignes détaillées (CSV)</button><button type="button" data-export="devis" class="primary cursor-interaction">Exporter pour le devis (CSV)</button></div></div>';
+      '<button type="button" data-export-report class="cursor-interaction" title="Plan, surfaces, notes et photos de chaque pièce, sans prix">Rapport de visite (PDF)</button><button type="button" data-export="lines" class="cursor-interaction">Lignes détaillées (CSV)</button><button type="button" data-export="devis" class="primary cursor-interaction">Exporter pour le devis (CSV)</button></div></div>';
     // 0.10.3 : un revêtement manquant est une alerte (il compte pour le devis), pas le support.
     const noFinish = rows
       .filter((x) => x.complete)
@@ -4794,6 +4794,389 @@
       exportPhotos().catch((err) => message(err.message, true));
   });
   window.addEventListener('metre-photos-ready', () => render());
+
+  // ── 0.17.0 : Rapport de visite (PDF) ───────────────────────────────────────────────────
+  // Support pour le devis ou pour l'expert : page de garde (mission, appel, tableau des pièces
+  // par sol / murs / plafond, jamais additionnés entre eux ni entre pièces), puis une page par
+  // pièce (plan coté, murs colorés selon l'action, lignes du Bureau, notes, photos). Aucun prix.
+  // PC : PDF enregistré par Electron (printToPDF). Tablette : impression Chrome → « Enregistrer
+  // au format PDF ». Le rapport est construit dans #mw-report, hors de l'appli, et seul imprimé.
+  const reportBox = document.createElement('div');
+  reportBox.id = 'mw-report';
+  reportBox.hidden = true;
+  document.body.append(reportBox);
+  const RP_FAMILY = { floor: 'Sol', walls: 'Murs', ceiling: 'Plafond' };
+  const rpFamily = (l) => {
+    const k = l.surfaces?.[0] || '';
+    return /^wall/.test(k) ? 'walls' : k === 'floor' ? 'floor' : k === 'ceiling' ? 'ceiling' : '';
+  };
+  const rpQty = (l) =>
+    l.quantite === null || l.quantite === undefined
+      ? '<span class="rp-todo">à confirmer</span>'
+      : esc(
+          (Number.isInteger(l.quantite) && l.unite !== 'm²' && l.unite !== 'ml'
+            ? String(l.quantite)
+            : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
+        );
+  // Plan de la pièce : rendu par le même code que l'écran Visite, puis copié. Les murs sont
+  // recolorés selon ce qui part au devis (orange = à déposer en tout ou partie, bleu = à nettoyer).
+  function reportPlan(r, lines) {
+    renderPlan(r, C.measure(r));
+    const svg = q('#mw-plan').cloneNode(true);
+    svg.removeAttribute('id');
+    svg.querySelectorAll('.plan-pick').forEach((n) => n.remove());
+    svg.querySelectorAll('*').forEach((n) => {
+      for (const a of [...n.attributes])
+        if (/^(data-|tabindex|role$)/.test(a.name)) n.removeAttribute(a.name);
+    });
+    svg.setAttribute('aria-label', 'Plan de ' + (r.name || 'la pièce'));
+    const outline = svg.querySelector('polygon.outline'),
+      g = C.geometry({ ...r, h: 1 }),
+      action = {};
+    for (const l of lines)
+      for (const k of l.surfaces || [])
+        if (/^wall/.test(k))
+          action[k] = l.categorie === 'À déposer' ? 'remove' : action[k] || 'clean';
+    const circle = svg.querySelector('circle.outline');
+    if (circle && action.wallA) circle.classList.add('rp-wall', 'is-' + action.wallA);
+    let pts = outline?.points ? Array.from(outline.points, (p) => [p.x, p.y]) : [];
+    // Le plan en L répète le premier angle pour fermer le contour.
+    if (pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1])
+      pts = pts.slice(0, -1);
+    if (pts.length && !g.error && r.shape !== 'facade' && pts.length === g.lengths.length) {
+      outline.insertAdjacentHTML(
+        'afterend',
+        pts
+          .map((a, i) => {
+            const b = pts[(i + 1) % pts.length],
+              k = C.wallKey(i);
+            return action[k]
+              ? '<line class="rp-wall is-' +
+                  action[k] +
+                  '" x1="' +
+                  a[0] +
+                  '" y1="' +
+                  a[1] +
+                  '" x2="' +
+                  b[0] +
+                  '" y2="' +
+                  b[1] +
+                  '"/>'
+              : '';
+          })
+          .join(''),
+      );
+    }
+    return svg.outerHTML;
+  }
+  function reportHtml(p) {
+    const mission = C.missionOf(p),
+      appel = C.appelOf(p),
+      today = new Date().toLocaleDateString('fr-FR'),
+      rooms = [];
+    for (const b of p.buildings)
+      for (const f of b.floors)
+        for (const r of f.rooms) {
+          const lines = C.devisRoomLines(p, b, f, r);
+          rooms.push({
+            b,
+            f,
+            r,
+            ...roomState(r),
+            lines,
+            place: [
+              p.buildings.length > 1 ? placeLabel(p.buildings, b, 'Bâtiment') : '',
+              f.name || '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          });
+        }
+    const dl = (pairs) =>
+      pairs.filter(([, v]) => v && String(v).trim()).length
+        ? '<dl>' +
+          pairs
+            .filter(([, v]) => v && String(v).trim())
+            .map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>')
+            .join('') +
+          '</dl>'
+        : '<p class="rp-muted">Non renseigné.</p>';
+    const smoke = (r, long) =>
+      Number.isInteger(r.enfumage)
+        ? '<span class="rp-smoke s' +
+          r.enfumage +
+          '">' +
+          esc(long ? 'Enfumage ' + lowerFirst(C.ENFUMAGE[r.enfumage]) : C.ENFUMAGE[r.enfumage]) +
+          '</span>'
+        : '';
+    const surfaceLines = (x) =>
+      x.lines.filter((l) => l.categorie === 'À nettoyer' || l.categorie === 'À déposer');
+    // Tableau de garde : par pièce, par famille (sol, murs, plafond) et par action. Les murs
+    // d'une même action sont regroupés (total des murs de la pièce, comme au Bureau).
+    const cell = (x, fam) => {
+      if (!x.complete) return '<td class="rp-muted">—</td>';
+      const out = [];
+      for (const cat of ['À nettoyer', 'À déposer']) {
+        const ls = surfaceLines(x).filter((l) => rpFamily(l) === fam && l.categorie === cat);
+        if (!ls.length) continue;
+        const q0 = ls.some((l) => l.quantite === null)
+          ? null
+          : Math.round(ls.reduce((s, l) => s + l.quantite, 0) * 100) / 100;
+        out.push(
+          '<div class="rp-cell-line"><span class="' +
+            (cat === 'À nettoyer' ? 'rp-c' : 'rp-r') +
+            '">' +
+            (cat === 'À nettoyer' ? 'Nettoyer' : 'Déposer') +
+            '</span>' +
+            rpQty({ quantite: q0, unite: 'm²' }) +
+            '</div>',
+        );
+      }
+      return '<td>' + (out.join('') || '<span class="rp-muted">—</span>') + '</td>';
+    };
+    const title =
+      [mission.client, mission.adresse].filter(Boolean).join(', ') || p.name || 'Relevé';
+    const cover =
+      '<section class="rp-page rp-cover">' +
+      '<header class="rp-top"><div><h1>Rapport de visite</h1><div class="rp-sub">Relevé de surfaces · document sans prix</div></div><div class="rp-ref">' +
+      (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
+      (appel.rdv ? 'Visite : ' + esc(appel.rdv) + '<br>' : '') +
+      'Établi le ' +
+      esc(today) +
+      '</div></header>' +
+      '<div class="rp-grid2"><div class="rp-box"><h3>Mission</h3>' +
+      dl([
+        ['Client', mission.client],
+        ['Adresse', mission.adresse],
+        ['Sinistre', mission.sinistres.join(', ')],
+        ['Origine', mission.origine],
+        ['BPU', mission.bpu],
+        ['Reçue le', mission.recueLe],
+      ]) +
+      '</div><div class="rp-box"><h3>Appel client</h3>' +
+      dl([
+        ['Occupant', appel.occupant],
+        ['Embellissements', appel.embellissements],
+        ['Dégâts', appel.degats],
+      ]) +
+      '</div></div>' +
+      '<h2>Pièces visitées · ce qui est à faire</h2>' +
+      (rooms.length
+        ? '<table class="rp-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th><th class="rp-num">Photos</th></tr></thead><tbody>' +
+          rooms
+            .map(
+              (x) =>
+                '<tr><td><b>' +
+                esc(x.r.name) +
+                '</b>' +
+                (x.place ? '<br><small class="rp-muted">' + esc(x.place) + '</small>' : '') +
+                (x.complete ? '' : '<br><small class="rp-todo">' + esc(x.reason) + '</small>') +
+                '</td><td>' +
+                (smoke(x.r) || '<span class="rp-muted">—</span>') +
+                '</td>' +
+                cell(x, 'floor') +
+                cell(x, 'walls') +
+                cell(x, 'ceiling') +
+                '<td class="rp-num">' +
+                ((x.r.photos || []).length || '') +
+                '</td></tr>',
+            )
+            .join('') +
+          '</tbody></table><p class="rp-fine">Quantités par pièce et par surface, jamais additionnées entre pièces ni entre sol, murs et plafond. Détail, plan et photos de chaque pièce dans les pages suivantes.</p>'
+        : '<p class="rp-muted">Aucune pièce.</p>') +
+      (appel.notes.trim()
+        ? '<h2>Notes de l’appel</h2><p class="rp-note">' + esc(appel.notes.trim()) + '</p>'
+        : '') +
+      '</section>';
+    const extras = (x) => {
+      const of = (test) => x.lines.filter((l) => test(l.categorie)),
+        item = (l) =>
+          esc(l.libelle) +
+          (l.quantite === null || l.quantite === undefined
+            ? ''
+            : l.unite === 'u'
+              ? ' ×' + esc(Number.isInteger(l.quantite) ? l.quantite : fmt(l.quantite))
+              : ' <b>' + rpQty(l) + '</b>') +
+          (l.note && l.note !== 'À compléter'
+            ? ' <small class="rp-muted">(' + esc(l.note) + ')</small>'
+            : ''),
+        rowsOf = [
+          ['Menuiseries', of((c) => c === 'Menuiserie')],
+          ['Éléments', of((c) => c === 'Élément')],
+          ['Mobilier rattaché', of((c) => c === 'Meuble rattaché')],
+          ['Mobilier libre', of((c) => c === 'Meuble libre')],
+          ['Quantités', of((c) => c === 'Quantité')],
+        ].filter(([, ls]) => ls.length);
+      return rowsOf.length
+        ? '<div class="rp-extras">' +
+            rowsOf
+              .map(([k, ls]) => '<span>' + k + '</span><div>' + ls.map(item).join(' · ') + '</div>')
+              .join('') +
+            '</div>'
+        : '';
+    };
+    const roomPage = (x) => {
+      const ref = x.lines.filter((l) => l.categorie === 'Mesure' && l.quantite !== null),
+        surfaces = surfaceLines(x)
+          .map((l, i) => [l, i])
+          .sort(
+            (a, c) =>
+              ['floor', 'walls', 'ceiling', ''].indexOf(rpFamily(a[0])) -
+                ['floor', 'walls', 'ceiling', ''].indexOf(rpFamily(c[0])) || a[1] - c[1],
+          )
+          .map(([l]) => l),
+        wallLines = surfaces.filter((l) => rpFamily(l) === 'walls'),
+        wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
+        note = x.lines.find((l) => l.categorie === 'Note'),
+        photos = x.r.photos || [];
+      const table = surfaces.length
+        ? '<table class="rp-table rp-lines"><thead><tr><th>Action</th><th>Surface</th><th>Revêtement · support</th><th class="rp-num">Quantité</th></tr></thead><tbody>' +
+          surfaces
+            .map((l, i) => {
+              const clean = l.categorie === 'À nettoyer';
+              return (
+                (wallLines.length > 1 && wallRef && l === wallLines[0]
+                  ? '<tr class="rp-fam"><td></td><td>Murs</td><td class="rp-muted">total des murs de la pièce</td><td class="rp-num">' +
+                    rpQty(wallRef) +
+                    '</td></tr>'
+                  : '') +
+                '<tr><td><span class="rp-tag ' +
+                (clean ? 'is-clean' : 'is-remove') +
+                '">' +
+                (clean ? 'Nettoyer' : 'Déposer') +
+                '</span></td><td><b>' +
+                esc(l.libelle) +
+                '</b></td><td>' +
+                esc(l.note && l.note !== 'À confirmer' ? l.note : '') +
+                '</td><td class="rp-num"><b class="' +
+                (clean ? '' : 'rp-r') +
+                '">' +
+                rpQty(l) +
+                '</b></td></tr>'
+              );
+            })
+            .join('') +
+          '</tbody></table>'
+        : x.complete
+          ? '<p class="rp-muted">Aucune surface à nettoyer ni à déposer.</p>'
+          : '';
+      const refBox =
+        '<div class="rp-box rp-refs"><h3>Mesures de la pièce</h3>' +
+        (x.complete && ref.length
+          ? '<dl>' +
+            ref.map((l) => '<dt>' + esc(l.libelle) + '</dt><dd>' + rpQty(l) + '</dd>').join('') +
+            (x.r.h > 0 && x.r.shape !== 'facade'
+              ? '<dt>Hauteur des murs</dt><dd>' + esc(fmt(x.r.h)) + ' m</dd>'
+              : '') +
+            '</dl>'
+          : '<p class="rp-todo">' + esc(x.reason) + '</p>') +
+        (x.r.type ? '<p class="rp-muted rp-type">' + esc(x.r.type) + '</p>' : '') +
+        '</div>';
+      const planBox =
+        '<div class="rp-box rp-plan">' +
+        (x.complete || x.r.free?.points?.length
+          ? reportPlan(x.r, surfaces)
+          : '<p class="rp-muted">Plan en attente de mesures.</p>') +
+        '<div class="rp-legend"><span><i class="is-clean"></i>À nettoyer</span><span><i class="is-remove"></i>À déposer (tout ou partie)</span></div></div>';
+      return (
+        '<section class="rp-page rp-room">' +
+        '<header class="rp-room-head"><h1>' +
+        esc(x.r.name || 'Pièce') +
+        '</h1>' +
+        (x.place ? '<span class="rp-muted">' + esc(x.place) + '</span>' : '') +
+        smoke(x.r, true) +
+        '</header>' +
+        '<div class="rp-plan-row">' +
+        planBox +
+        refBox +
+        '</div>' +
+        table +
+        extras(x) +
+        (note ? '<p class="rp-note"><b>Notes :</b> ' + esc(note.note) + '</p>' : '') +
+        (photos.length
+          ? '<h2>Photos (' +
+            photos.length +
+            ')</h2><div class="rp-photos">' +
+            photos
+              .map(
+                (ph, i) =>
+                  '<figure><div class="rp-img">' +
+                  (PH.url(ph.file)
+                    ? '<img alt="" src="' + esc(PH.url(ph.file)) + '">'
+                    : '<span>photo absente sur cet appareil</span>') +
+                  '</div><figcaption><b>' +
+                  (i + 1) +
+                  (ph.tag ? ' · ' + esc(photoTagLabel(x.r, ph.tag)) : '') +
+                  '</b>' +
+                  (ph.note ? ' <span>' + esc(ph.note) + '</span>' : '') +
+                  '</figcaption></figure>',
+              )
+              .join('') +
+            '</div>'
+          : '') +
+        '</section>'
+      );
+    };
+    return {
+      title,
+      html: cover + rooms.map(roomPage).join(''),
+    };
+  }
+  async function exportReport() {
+    const { p } = ctx();
+    if (!p) return;
+    let built;
+    try {
+      built = reportHtml(p);
+    } finally {
+      render(); // remet le plan de la pièce en cours
+    }
+    reportBox.innerHTML = built.html;
+    reportBox.hidden = false;
+    document.documentElement.classList.add('is-printing-report');
+    const clear = () => {
+      document.documentElement.classList.remove('is-printing-report');
+      reportBox.hidden = true;
+      reportBox.innerHTML = '';
+    };
+    // Photos chargées avant l'impression (sinon cadres vides dans le PDF).
+    await Promise.all(
+      [...reportBox.querySelectorAll('img')].map((img) =>
+        img.complete ? null : new Promise((res) => ((img.onload = res), (img.onerror = res))),
+      ),
+    );
+    const name = fileSafe('rapport ' + (p.name || 'visite')).slice(0, 70) + '.pdf';
+    if (window.MetrePlatform?.savePdf) {
+      try {
+        const saved = await window.MetrePlatform.savePdf(
+          name,
+          'Rapport de visite · ' + built.title,
+        );
+        message(saved ? 'Rapport de visite enregistré.' : 'Rapport annulé.');
+      } finally {
+        clear();
+      }
+      return;
+    }
+    // Tablette / navigateur : aperçu d'impression de Chrome → « Enregistrer au format PDF ».
+    // Sur Android, print() rend la main avant la fin de l'aperçu : le rapport reste en place
+    // (invisible à l'écran) jusqu'à « afterprint » ou jusqu'au rapport suivant.
+    const before = document.title;
+    document.title = name.replace(/\.pdf$/, '');
+    window.addEventListener(
+      'afterprint',
+      () => {
+        document.title = before;
+        clear();
+      },
+      { once: true },
+    );
+    window.print();
+  }
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-export-report]'))
+      exportReport().catch((err) => message(err.message, true));
+  });
 
   // ── 0.16.0 : sauvegarde « relevé + photos » en un seul fichier (tablette → PC) ─────────
   // Sur la tablette, les données ne vivent que dans le navigateur : un rappel discret
