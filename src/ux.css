@@ -3107,12 +3107,24 @@ body {
     position: relative;
     padding: 6px 10px;
   }
+  /* Plusieurs niveaux : les listes Bâtiment / Niveau prennent une ligne à elles (sinon la page
+     débordait en largeur, vu avec 5 pièces sur 2 niveaux). */
   #metre-workbench .side-panel-content {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 6px;
   }
+  #metre-workbench .side-location {
+    order: -2;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  #metre-workbench .side-location select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
   #metre-workbench #mw-tree {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
   }
   #metre-workbench .organize {
     order: -1;
@@ -3331,4 +3343,30 @@ body {
 #metre-workbench .import-warning {
   color: var(--warn);
   font-weight: 600;
+}
+
+/* --- 0.16.1 : tablette, bandeau du niveau plus court et barre du bas sur une ligne --- */
+@media (max-width: 900px) {
+  #metre-workbench .organize > summary small {
+    display: inline-block;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  #metre-workbench[data-step='visite'] .next-room {
+    gap: 6px;
+  }
+  #metre-workbench[data-step='visite'] .next-room button {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  #metre-workbench .next-room #mw-room-position {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 640px) {
+  #metre-workbench .next-room #mw-room-position {
+    display: none;
+  }
 }

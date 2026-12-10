@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.16.0';
+  const APP_VERSION = '0.16.1';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -6410,6 +6410,10 @@
       undoDeletion();
     }
   });
+  // Les fenêtres de confirmation sont rangées hors de l'écran Visite : sinon, ouvertes depuis
+  // Mission, Appel client ou l'accueil (où cet écran est masqué), elles restaient invisibles
+  // tout en bloquant l'appli (vu par AvG : « supprimer un relevé… l'appli plante »).
+  qa('.shell dialog').forEach((dialog) => root.append(dialog));
   compactNavigation();
   render();
   // Version visible dans l'en-tête : permet de vérifier d'un coup d'œil ce qui est installé.
