@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.17.0';
+  const APP_VERSION = '0.17.1';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -6128,12 +6128,25 @@
     if (!m.valid) {
       q('#mw-opening-error').textContent =
         m.error || [m.warning, ...m.issues].filter(Boolean).join(' ');
+      // Une hauteur de revêtement fausse se corrige dans Surfaces : le lien y mène directement
+      // (l'ouverture en cours reste en brouillon).
+      const row = !m.error && m.rows?.find((x) => x.zones.some((z) => z.heightProblem));
+      const index = row ? row.zones.findIndex((z) => z.heightProblem) : -1;
+      rememberOpening();
       showStepAlert([
-        {
-          step: 'openings',
-          message: q('#mw-opening-error').textContent,
-          field: '#mw-opening-width',
-        },
+        row
+          ? {
+              step: 'surfaces',
+              message: q('#mw-opening-error').textContent,
+              surface: row.key,
+              index: row.zones.length > 1 ? Math.min(index, row.zones.length - 2) : index,
+              zoneField: 'height',
+            }
+          : {
+              step: 'openings',
+              message: q('#mw-opening-error').textContent,
+              field: '#mw-opening-width',
+            },
       ]);
       return;
     }

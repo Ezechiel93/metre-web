@@ -865,8 +865,29 @@ const MetreCore = (() => {
         }
         const pending = !wall && horizontalArea === null;
         const net = pending ? null : gross - deduction;
-        const valid =
-          pending || ((!wall || (Number.isFinite(height) && height > 0)) && net >= -1e-8);
+        const heightOk = !wall || (Number.isFinite(height) && height > 0);
+        const valid = pending || (heightOk && net >= -1e-8);
+        // Cause précise, dite simplement (retour AvG : « Répartition ou déduction incompatible »
+        // ne disait pas quoi corriger).
+        const several = surface.zones.length > 1,
+          nth = 'le revêtement n° ' + (zi + 1),
+          m2 = (v) => (Math.round(v * 100) / 100).toLocaleString('fr-FR');
+        const problem = valid
+          ? ''
+          : !heightOk
+            ? zi < surface.zones.length - 1
+              ? nth + ' (en partant du bas) n’a pas de hauteur'
+              : 'les revêtements du dessous font déjà ' +
+                m2(bottom) +
+                ' m, plus que la hauteur du mur (' +
+                m2(profile.max) +
+                ' m)'
+            : 'les ouvertures (' +
+              m2(deduction) +
+              ' m²) dépassent la surface ' +
+              (several ? 'de ' + nth + ' (' : 'du mur (') +
+              m2(gross) +
+              ' m²)';
         const result = {
           ...z,
           height,
@@ -875,13 +896,21 @@ const MetreCore = (() => {
           deduction,
           net: pending ? null : Math.abs(net) < 1e-8 ? 0 : net,
           valid,
+          problem,
+          heightProblem: !heightOk,
         };
         if (wall) bottom += height;
         return result;
       });
-      if (zones.some((z) => !z.valid))
+      const bad = zones.find((z) => !z.valid);
+      if (bad)
         issues.push(
-          'Répartition ou déduction incompatible sur ' + (wall ? 'le mur ' + k.slice(4) : k) + '.',
+          (wall ? 'Mur ' + k.slice(4) : k) +
+            ' : ' +
+            (bad.problem || 'hauteurs des revêtements ou ouvertures à vérifier') +
+            (bad.heightProblem
+              ? '. Corrigez les hauteurs dans l’onglet Surfaces.'
+              : '. Vérifiez la taille des ouvertures ou les hauteurs des revêtements.'),
         );
       return {
         key: k,
@@ -1893,11 +1922,15 @@ const MetreCore = (() => {
         for (const [index, z] of s.zones.entries()) {
           const label = s.label + (s.zones.length > 1 ? ' · zone ' + (index + 1) : '');
           if (!z.valid)
-            add(label + ' : vérifiez les hauteurs des zones et les ouvertures.', null, {
-              surface: s.key,
-              index,
-              zoneField: 'height',
-            });
+            add(
+              s.label + ' : ' + (z.problem || 'vérifiez les hauteurs et les ouvertures') + '.',
+              null,
+              {
+                surface: s.key,
+                index,
+                zoneField: 'height',
+              },
+            );
           // Règle AvG (0.10.3) : le revêtement compte pour le devis, le support est secondaire
           // (utile surtout sur les murs, ex. BA13) et ne bloque jamais.
           if (z.treat && !String(z.finish || '').trim())
