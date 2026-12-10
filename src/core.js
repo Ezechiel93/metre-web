@@ -1072,6 +1072,11 @@ const MetreCore = (() => {
       schema: 2,
       id: uid(),
       name: text(x.name),
+      // Relevé d'origine (0.16.0) : identifiant du relevé sur l'appareil qui l'a créé, pour
+      // reconnaître une nouvelle version du même relevé lors d'une reprise tablette → PC.
+      ...(typeof x.origin === 'string' && /^[a-zA-Z0-9-]{1,100}$/.test(x.origin)
+        ? { origin: x.origin }
+        : {}),
       ...(x.mission !== undefined ? { mission: parseMission(x.mission) } : {}),
       ...(x.appel !== undefined ? { appel: parseAppel(x.appel) } : {}),
       updatedAt: new Date().toISOString(),

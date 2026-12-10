@@ -1,12 +1,13 @@
 (() => {
   const C = MetreCore,
     U = MetreUX,
+    T = MetreTransfer,
     root = document.getElementById('metre-workbench'),
     q = (s) => root.querySelector(s),
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.15.0';
+  const APP_VERSION = '0.16.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -221,8 +222,9 @@
     q('#mw-message').textContent = text;
     q('#mw-message').style.color = error ? 'var(--danger)' : 'var(--sub)';
   }
+  let keepDates = false; // reprise d'une sauvegarde : garder la date du fichier (0.16.0)
   function save() {
-    if (projects[active]) projects[active].updatedAt = new Date().toISOString();
+    if (projects[active] && !keepDates) projects[active].updatedAt = new Date().toISOString();
     try {
       persistence.save({
         projects,
@@ -3187,6 +3189,7 @@
 
   function render() {
     renderJourney();
+    renderNudge();
     const { p, b, f, r } = ctx();
     if (r) {
       q('#mw-shape-current').textContent = {
@@ -4212,6 +4215,7 @@
           .join(' · '),
       ) +
       '</p></div><div class="bureau-actions">' +
+      '<button type="button" data-export-dossier class="cursor-interaction" title="Un seul fichier avec le relevé et ses photos, à reprendre sur un autre appareil">Sauvegarder relevé + photos</button>' +
       (rows.some((x) => x.r.photos?.length)
         ? '<button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)</button>'
         : '') +
@@ -4712,73 +4716,6 @@
     (r.photos || []).filter((ph) => ph.tag && (keys || []).includes(ph.tag)).length;
   // Export « dossier photos » : un ZIP par mission, un dossier par pièce,
   // fichiers nommés pièce_repère_n.jpg.
-  const CRC_TABLE = (() => {
-    const t = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      t[n] = c >>> 0;
-    }
-    return t;
-  })();
-  function crc32(bytes) {
-    let c = 0xffffffff;
-    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  }
-  function zipStore(entries) {
-    const enc = new TextEncoder(),
-      parts = [],
-      central = [];
-    let offset = 0;
-    const d = new Date(),
-      dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
-      dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
-    for (const { name, data } of entries) {
-      const n = enc.encode(name),
-        crc = crc32(data),
-        local = new DataView(new ArrayBuffer(30));
-      local.setUint32(0, 0x04034b50, true);
-      local.setUint16(4, 20, true);
-      local.setUint16(6, 0x0800, true);
-      local.setUint16(10, dosTime, true);
-      local.setUint16(12, dosDate, true);
-      local.setUint32(14, crc, true);
-      local.setUint32(18, data.length, true);
-      local.setUint32(22, data.length, true);
-      local.setUint16(26, n.length, true);
-      parts.push(new Uint8Array(local.buffer), n, data);
-      const cd = new DataView(new ArrayBuffer(46));
-      cd.setUint32(0, 0x02014b50, true);
-      cd.setUint16(4, 20, true);
-      cd.setUint16(6, 20, true);
-      cd.setUint16(8, 0x0800, true);
-      cd.setUint16(12, dosTime, true);
-      cd.setUint16(14, dosDate, true);
-      cd.setUint32(16, crc, true);
-      cd.setUint32(20, data.length, true);
-      cd.setUint32(24, data.length, true);
-      cd.setUint16(28, n.length, true);
-      cd.setUint32(42, offset, true);
-      central.push(new Uint8Array(cd.buffer), n);
-      offset += 30 + n.length + data.length;
-    }
-    const size = central.reduce((a, b) => a + b.length, 0),
-      end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true);
-    end.setUint16(8, entries.length, true);
-    end.setUint16(10, entries.length, true);
-    end.setUint32(12, size, true);
-    end.setUint32(16, offset, true);
-    const all = [...parts, ...central, new Uint8Array(end.buffer)],
-      out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
-    let at = 0;
-    for (const b of all) {
-      out.set(b, at);
-      at += b.length;
-    }
-    return out;
-  }
   const fileSafe = (t) =>
     (t || '')
       .normalize('NFD')
@@ -4786,6 +4723,30 @@
       .replace(/[^a-z0-9]+/gi, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 50) || 'x';
+  // Octets d'une photo enregistrée sur cet appareil, ou null si elle n'y est pas.
+  async function photoBytes(file) {
+    try {
+      const data = PH.read ? await PH.read(file) : null;
+      if (data) return data;
+      const url = PH.url(file);
+      if (!url) return null;
+      const res = await fetch(url);
+      return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+    } catch {
+      return null;
+    }
+  }
+  async function saveZipFile(name, bytes, kind) {
+    if (window.MetrePlatform?.saveZip) return window.MetrePlatform.saveZip(name, bytes, kind);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    a.download = name;
+    root.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return true;
+  }
   async function exportPhotos() {
     const { p } = ctx(),
       entries = [];
@@ -4802,36 +4763,18 @@
             let name = folder + '/' + fileSafe(r.name) + '_' + label + '_' + counts[label] + '.jpg';
             while (used.has(name)) name = name.replace(/\.jpg$/, '-b.jpg');
             used.add(name);
-            try {
-              let data = PH.read ? await PH.read(ph.file) : null;
-              if (!data) {
-                const res = await fetch(PH.url(ph.file));
-                if (!res.ok) throw Error();
-                data = new Uint8Array(await res.arrayBuffer());
-              }
-              entries.push({ name, data });
-            } catch {
-              missing++;
-            }
+            const data = await photoBytes(ph.file);
+            if (data) entries.push({ name, data });
+            else missing++;
           }
         }
     if (!entries.length) {
       message('Aucune photo à exporter sur cet appareil.', true);
       return;
     }
-    const bytes = zipStore(entries),
+    const bytes = T.zip(entries),
       name = fileSafe(p.name || 'releve').slice(0, 60) + '-photos.zip';
-    let saved;
-    if (window.MetrePlatform?.saveZip) saved = await window.MetrePlatform.saveZip(name, bytes);
-    else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-      a.download = name;
-      root.append(a);
-      a.click();
-      a.remove();
-      saved = true;
-    }
+    const saved = await saveZipFile(name, bytes, 'photos');
     message(
       saved
         ? entries.length +
@@ -4851,6 +4794,260 @@
       exportPhotos().catch((err) => message(err.message, true));
   });
   window.addEventListener('metre-photos-ready', () => render());
+
+  // ── 0.16.0 : sauvegarde « relevé + photos » en un seul fichier (tablette → PC) ─────────
+  // Sur la tablette, les données ne vivent que dans le navigateur : un rappel discret
+  // (Bureau et Mes missions, jamais pendant la visite) propose d'en faire une copie tant que
+  // le relevé a changé depuis la dernière sauvegarde. Sur le PC, sauvegardes automatiques.
+  const SENT_KEY = 'metre-dossiers-sauvegardes';
+  const nudgeWanted = window.MetrePlatform?.name !== 'windows';
+  const signatures = new Map();
+  let nudgeDismissed = null;
+  function signature(pr) {
+    const cached = signatures.get(pr);
+    if (cached && cached.at === pr.updatedAt) return cached.sig;
+    const { updatedAt, ...rest } = pr;
+    const text = JSON.stringify(rest);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    const sig = text.length + '-' + (h >>> 0).toString(36);
+    signatures.set(pr, { at: pr.updatedAt, sig });
+    return sig;
+  }
+  function sentList() {
+    try {
+      const v = JSON.parse(localStorage.getItem(SENT_KEY) || '{}');
+      return v && typeof v === 'object' ? v : {};
+    } catch {
+      return {};
+    }
+  }
+  function needsBackup(pr) {
+    if (!nudgeWanted || !pr) return false;
+    const m = C.missionOf(pr),
+      used =
+        m.ref ||
+        m.client ||
+        m.adresse ||
+        C.roomsIn(pr).some((r) => (r.photos || []).length || C.measure(r).valid);
+    if (!used) return false;
+    return sentList()[pr.id] !== signature(pr);
+  }
+  function markSent(pr) {
+    const list = sentList(),
+      ids = new Set(projects.map((x) => x.id));
+    for (const k of Object.keys(list)) if (!ids.has(k)) delete list[k];
+    list[pr.id] = signature(pr);
+    try {
+      localStorage.setItem(SENT_KEY, JSON.stringify(list));
+    } catch {}
+  }
+  function renderNudge() {
+    const bar = q('#mw-backup-nudge');
+    if (!bar) return;
+    const p = ctx().p,
+      home = view === 'home' || !p,
+      show =
+        !!p &&
+        (home || currentStep() === 'bureau') &&
+        needsBackup(p) &&
+        nudgeDismissed !== signature(p);
+    bar.hidden = !show;
+    if (show)
+      q('#mw-nudge-text').textContent =
+        '« ' +
+        p.name +
+        ' » n’est enregistré que sur cet appareil. Sauvegardez-le (relevé + photos) pour le reprendre sur le PC.';
+  }
+  async function exportDossier() {
+    const { p } = ctx();
+    if (!p) return;
+    message('Préparation de la sauvegarde…');
+    const out = await T.exportDossier(p, photoBytes, APP_VERSION),
+      name = fileSafe(p.name || 'releve').slice(0, 60) + '-metre.zip',
+      saved = await saveZipFile(name, out.bytes, 'dossier');
+    if (!saved) {
+      message('Sauvegarde annulée.');
+      return;
+    }
+    markSent(p);
+    render();
+    message(
+      'Sauvegarde prête : relevé + ' +
+        out.photos +
+        ' photo' +
+        (out.photos > 1 ? 's' : '') +
+        (out.missing
+          ? ' (' + out.missing + ' absente' + (out.missing > 1 ? 's' : '') + ' sur cet appareil)'
+          : '') +
+        '. Sur le PC : Fichier → Reprendre une sauvegarde.',
+      out.missing > 0,
+    );
+  }
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-export-dossier]'))
+      exportDossier().catch((err) => message('Sauvegarde impossible : ' + err.message, true));
+    if (e.target.closest('#mw-nudge-later')) {
+      nudgeDismissed = ctx().p ? signature(ctx().p) : null;
+      renderNudge();
+    }
+  });
+
+  // Reprise d'une sauvegarde : ZIP « relevé + photos » (0.16.0) ou ancien fichier JSON.
+  const validId = (v) => typeof v === 'string' && /^[a-zA-Z0-9-]{1,100}$/.test(v);
+  const frDate = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(+d)
+      ? 'date inconnue'
+      : d.toLocaleDateString('fr-FR') +
+          ' à ' +
+          d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  };
+  const countText = (pr) => {
+    const rooms = C.roomsIn(pr),
+      photos = rooms.reduce((n, r) => n + (r.photos || []).length, 0);
+    return (
+      rooms.length +
+      ' pièce' +
+      (rooms.length > 1 ? 's' : '') +
+      ', ' +
+      photos +
+      ' photo' +
+      (photos > 1 ? 's' : '')
+    );
+  };
+  function askImportMode(local, incoming) {
+    const dialog = q('#mw-import-dialog');
+    q('#mw-import-local').textContent =
+      'Sur cet appareil : modifié le ' + frDate(local.updatedAt) + ' (' + countText(local) + ').';
+    q('#mw-import-incoming').textContent =
+      'Dans le fichier : modifié le ' +
+      frDate(incoming.updatedAt) +
+      ' (' +
+      countText(incoming) +
+      ').';
+    q('#mw-import-older').hidden = !(Date.parse(incoming.updatedAt) < Date.parse(local.updatedAt));
+    return new Promise((resolve) => {
+      const done = (mode) => {
+        dialog.removeEventListener('close', onClose);
+        if (dialog.open) dialog.close();
+        resolve(mode);
+      };
+      const onClose = () => done(null);
+      dialog.addEventListener('close', onClose);
+      q('#mw-import-replace').onclick = () => done('replace');
+      q('#mw-import-both').onclick = () => done('both');
+      q('#mw-import-cancel').onclick = () => done(null);
+      dialog.showModal();
+    });
+  }
+  async function importPhotos(pr, photos) {
+    let added = 0,
+      missing = 0;
+    for (const file of T.photoFiles(pr)) {
+      const data = photos.get(file);
+      if (await photoBytes(file)) continue;
+      if (!data) {
+        missing++;
+        continue;
+      }
+      try {
+        const thumb = await shrinkImage(new Blob([data], { type: 'image/jpeg' }), 360, 0.7);
+        await PH.save(file, data, thumb);
+        added++;
+      } catch {
+        missing++;
+      }
+    }
+    return { added, missing };
+  }
+  async function importBackup(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let raw,
+      photos = new Map();
+    if (T.isZip(bytes)) ({ project: raw, photos } = await T.readDossier(bytes));
+    else {
+      if (bytes.length > 2 * 1024 * 1024) throw Error('Le fichier dépasse 2 Mo.');
+      try {
+        raw = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        throw Error('ce fichier n’est pas une sauvegarde Métré.');
+      }
+    }
+    const loaded = U.parseDraft(C, raw),
+      p = loaded.project,
+      origin = validId(raw?.origin) ? raw.origin : validId(raw?.id) ? raw.id : null;
+    if (origin) p.origin = origin;
+    if (typeof raw?.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt)))
+      p.updatedAt = raw.updatedAt;
+    const existing = origin
+      ? projects.findIndex((x) => x.origin === origin || x.id === origin)
+      : -1;
+    const mode = existing >= 0 ? await askImportMode(projects[existing], p) : 'add';
+    if (!mode) {
+      message('Reprise annulée : rien n’a changé.');
+      return;
+    }
+    const ph = await importPhotos(p, photos);
+    const at = mode === 'replace' ? existing : -1;
+    keepDates = true;
+    let done;
+    try {
+      done = mutate(() => {
+        tab = 'geometry';
+        if (at >= 0) {
+          // La version remplacée reste récupérable avec « Annuler la dernière suppression ».
+          lastDeleted = {
+            kind: 'project',
+            ids: { pid: projects[at].id },
+            index: at,
+            item: C.copy(projects[at]),
+            replaced: true,
+          };
+          projects.splice(at, 1, p);
+          active = at;
+        } else {
+          projects.push(p);
+          active = projects.length - 1;
+        }
+        selectedB = selectedF = selectedR = null;
+        bulkWalls.clear();
+        editorOpen = false;
+        resetOpening();
+      });
+    } finally {
+      keepDates = false;
+    }
+    if (!done) return;
+    // Le relevé vient d'un fichier : il existe déjà ailleurs, pas besoin de le rappeler.
+    markSent(p);
+    renderNudge();
+    const parts = [
+      at >= 0
+        ? 'Relevé remplacé par la version du fichier (l’ancienne reste récupérable avec ↶).'
+        : 'Relevé repris. Les autres relevés ont été conservés.',
+    ];
+    if (ph.added)
+      parts.push(
+        ph.added +
+          ' photo' +
+          (ph.added > 1 ? 's' : '') +
+          ' ajoutée' +
+          (ph.added > 1 ? 's' : '') +
+          '.',
+      );
+    if (ph.missing)
+      parts.push(
+        ph.missing +
+          ' photo' +
+          (ph.missing > 1 ? 's' : '') +
+          ' absente' +
+          (ph.missing > 1 ? 's' : '') +
+          ' du fichier.',
+      );
+    if (loaded.repaired) parts.push(loaded.repaired + ' mesure(s) invalide(s) à compléter.');
+    message(parts.join(' '), loaded.repaired > 0 || ph.missing > 0);
+  }
   // Photo absente (relevé repris d'un autre appareil) : on le dit, sans image cassée.
   root.addEventListener(
     'error',
@@ -5577,7 +5774,6 @@
   });
   darkQuery?.addEventListener?.('change', renderTheme);
   renderTheme();
-  q('#mw-backup').addEventListener('click', () => download('json'));
   if (window.MetrePlatform?.openDataFolder) {
     q('#mw-open-data').hidden = false;
     q('#mw-open-data').addEventListener('click', async () => {
@@ -5592,31 +5788,9 @@
     const file = e.target.files[0];
     if (!file) return;
     try {
-      if (file.size > 2 * 1024 * 1024) throw Error('Le fichier dépasse 2 Mo.');
-      const loaded = U.parseDraft(C, await file.text());
-      const p = loaded.project;
-      if (
-        !mutate(() => {
-          tab = 'geometry';
-          projects.push(p);
-          active = projects.length - 1;
-          selectedB = selectedF = selectedR = null;
-          bulkWalls.clear();
-          editorOpen = false;
-          resetOpening();
-        })
-      )
-        return;
-      message(
-        loaded.repaired
-          ? 'Relevé repris : ' +
-              loaded.repaired +
-              ' mesure(s) invalide(s) à compléter. Les autres données ont été conservées.'
-          : 'Relevé repris. Les autres relevés ont été conservés.',
-        loaded.repaired > 0,
-      );
-    } catch (e) {
-      message('Reprise impossible : ' + e.message, true);
+      await importBackup(file);
+    } catch (err) {
+      message('Reprise impossible : ' + err.message, true);
     } finally {
       q('#mw-file').value = '';
     }
@@ -5754,6 +5928,7 @@
               '"' +
               (i === active ? ' aria-current="true"' : '') +
               '><span class="mission-tags">' +
+              (needsBackup(pr) ? '<span class="tag backup-tag">À sauvegarder</span>' : '') +
               tags +
               (meta ? '<span class="tag quiet-tag">' + esc(meta) + '</span>' : '') +
               '</span><strong>' +
@@ -6155,7 +6330,9 @@
         : 'Aucune suppression à annuler.',
     );
     q('#mw-undo-label').textContent = lastDeleted
-      ? '« ' + lastDeleted.item.name + ' » supprimé.'
+      ? '« ' +
+        lastDeleted.item.name +
+        (lastDeleted.replaced ? ' » : ancienne version remplacée.' : ' » supprimé.')
       : '';
     q('#mw-backup').disabled = !p;
     const total = p ? C.totals(p) : null;

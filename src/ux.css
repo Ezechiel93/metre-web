@@ -3302,3 +3302,33 @@ body {
     max-height: 520px;
   }
 }
+
+/* 0.16.0 : rappel « Sauvegarder relevé + photos » (tablette, Bureau et Mes missions) */
+#metre-workbench .backup-nudge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--warn-soft);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+#metre-workbench .backup-nudge[hidden] {
+  display: none;
+}
+#metre-workbench .backup-nudge > span {
+  flex: 1 1 260px;
+}
+#metre-workbench .backup-nudge .primary {
+  min-height: 40px;
+}
+#metre-workbench .backup-tag {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#metre-workbench .import-warning {
+  color: var(--warn);
+  font-weight: 600;
+}
