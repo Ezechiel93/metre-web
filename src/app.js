@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.22.1';
+  const APP_VERSION = '0.23.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -374,9 +374,18 @@
     message('');
     render();
   }
-  const TABS = ['geometry', 'openings', 'surfaces', 'mobilier', 'notes', 'summary'];
+  // 0.23.0 : onglet Humidité seulement quand le sinistre est un dégât des eaux.
+  const ALL_TABS = ['geometry', 'openings', 'surfaces', 'mobilier', 'humidite', 'notes', 'summary'];
+  const isDde = (p = ctx().p) => C.missionOf(p).sinistres.includes('Dégât des eaux');
+  const tabsNow = () => ALL_TABS.filter((t) => t !== 'humidite' || isDde());
   function setTab(value) {
+    if (value === 'humidite' && !isDde()) value = 'geometry';
     tab = value;
+    const TABS = tabsNow();
+    q('#mw-tab-humidite').hidden = !TABS.includes('humidite');
+    qa('.steps [data-tab]:not([hidden]) .step-number').forEach(
+      (n, i) => (n.textContent = String(i + 1)),
+    );
     root.dataset.tab = tab;
     q('#mw-head-ceiling-tile').hidden = tab === 'summary';
     q('.side-total').hidden = tab === 'summary';
@@ -394,7 +403,8 @@
         geometry: 'Ouvertures',
         openings: 'Surfaces',
         surfaces: 'Mobilier',
-        mobilier: 'Notes',
+        mobilier: TABS.includes('humidite') ? 'Humidité' : 'Notes',
+        humidite: 'Notes',
       }[tab];
       nextTab.hidden = !after;
       nextTab.textContent = after ? after + ' →' : '';
@@ -404,23 +414,26 @@
     }
     q('#mw-back').hidden = index === 0;
     q('#mw-next').hidden = index === TABS.length - 1;
-    q('#mw-next').textContent = [
-      'Ouvertures →',
-      'Traitements →',
-      'Mobilier →',
-      'Carnet →',
-      'Bureau →',
-      '',
-    ][index];
+    q('#mw-next').textContent =
+      {
+        geometry: 'Ouvertures →',
+        openings: 'Traitements →',
+        surfaces: 'Mobilier →',
+        mobilier: TABS.includes('humidite') ? 'Humidité →' : 'Carnet →',
+        humidite: 'Carnet →',
+        notes: 'Bureau →',
+      }[tab] || '';
     q('#mw-next').disabled = false;
-    q('#mw-step-hint').textContent = [
-      'Toutes les mesures sont en mètres',
-      'Sans ouverture ? Passez à la suite.',
-      'Seules les surfaces cochées seront à traiter',
-      'Mobilier rattaché et libre',
-      'Notes et quantités de la pièce',
-      'Sauvegarde locale sur cet appareil',
-    ][index];
+    q('#mw-step-hint').textContent =
+      {
+        geometry: 'Toutes les mesures sont en mètres',
+        openings: 'Sans ouverture ? Passez à la suite.',
+        surfaces: 'Seules les surfaces cochées seront à traiter',
+        mobilier: 'Mobilier rattaché et libre',
+        humidite: 'Valeurs en %, sans seuil',
+        notes: 'Notes et quantités de la pièce',
+        summary: 'Sauvegarde locale sur cet appareil',
+      }[tab] || '';
     if (q('#mw-journey')) renderJourney();
   }
   const measureChoice = document.createElement('div');
@@ -1719,7 +1732,8 @@
     if (!p) return;
     const rows = leaveRows(p),
       backup = needsBackup(p);
-    if (!backup && rows.every((x) => !x.asks.length && x.photos)) return goStep('bureau');
+    if (!backup && departDone(p) && rows.every((x) => !x.asks.length && x.photos))
+      return goStep('bureau');
     const several = p.buildings.length > 1 || p.buildings.some((b) => b.floors.length > 1);
     leave.innerHTML =
       '<h3 id="mw-leave-title">Avant de quitter le chantier</h3><p class="muted">Ce qui manque encore, pièce par pièce. Touchez un lien pour y aller.</p><ul class="leave-list">' +
@@ -1758,6 +1772,20 @@
         )
         .join('') +
       '</ul>' +
+      '<fieldset class="leave-check"><legend>Avant de partir</legend>' +
+      departItems(p)
+        .map(
+          ([k, label]) =>
+            '<label class="check cursor-interaction"><input type="checkbox" data-depart="' +
+            k +
+            '"' +
+            (p.depart?.[k] ? ' checked' : '') +
+            '>' +
+            esc(label) +
+            '</label>',
+        )
+        .join('') +
+      '</fieldset>' +
       (backup
         ? '<p class="leave-backup">Ce relevé n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder relevé + photos</button></p>'
         : '') +
@@ -1768,6 +1796,175 @@
       ' →</button></div>';
     leave.showModal();
   }
+  // ── 0.23.0 (AvG) : relevés d'humidité, seulement en dégât des eaux ───────────────────────
+  // Un relevé = le mur (ou le sol, le plafond) et la valeur en % de l'humidimètre. Pas de
+  // hauteur, pas de seuil, pas de point de référence, rien d'obligatoire. Numérotés dans
+  // l'ordre de saisie, posés sur le plan, repris dans le Bureau, le rapport et les CSV.
+  let humSurface = 'wallA';
+  const pct = (v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' %';
+  function humSurfaces(r) {
+    const g = C.geometry({ ...r, h: 1 });
+    const walls = g.error ? 4 : g.lengths.length;
+    return [
+      ...Array.from({ length: walls }, (_, i) => C.wallKey(i)),
+      ...(r.shape === 'facade' ? [] : ['floor', 'ceiling']),
+    ];
+  }
+  function renderHumidite(r) {
+    const list = r.humidite || [],
+      keys = humSurfaces(r);
+    if (!keys.includes(humSurface)) humSurface = keys[0];
+    q('#mw-hum-list').innerHTML = list.length
+      ? '<table class="hum-table"><thead><tr><th>N°</th><th>Où</th><th class="number">Valeur</th><th><span class="sr-only">Retirer</span></th></tr></thead><tbody>' +
+        list
+          .map(
+            (x, i) =>
+              '<tr><td><span class="hum-num">' +
+              (i + 1) +
+              '</span></td><td>' +
+              esc(C.humiditeLabel(x.surface)) +
+              '</td><td class="number"><b>' +
+              esc(pct(x.valeur)) +
+              '</b></td><td class="number"><button type="button" class="link-action cursor-interaction" data-hum-remove="' +
+              esc(x.id) +
+              '" aria-label="Retirer le relevé ' +
+              (i + 1) +
+              '">✕</button></td></tr>',
+          )
+          .join('') +
+        '</tbody></table>'
+      : '<p class="muted items-empty">Aucun relevé dans cette pièce.</p>';
+    q('#mw-hum-surfaces').innerHTML = keys
+      .map(
+        (k) =>
+          '<button type="button" class="chip cursor-interaction" data-hum-surface="' +
+          k +
+          '" aria-pressed="' +
+          (k === humSurface) +
+          '">' +
+          esc(/^wall/.test(k) ? k.slice(4) : C.humiditeLabel(k)) +
+          '</button>',
+      )
+      .join('');
+    q('#mw-hum-add').disabled = list.length >= C.MAX_HUMIDITE;
+  }
+  function addHumidite() {
+    const input = q('#mw-hum-value'),
+      raw = input.value.trim().replace(',', '.'),
+      v = Number(raw);
+    if (!raw || !Number.isFinite(v) || v < 0 || v > 1000) {
+      message('Tapez la valeur lue sur l’humidimètre (en %).', true);
+      input.focus();
+      return;
+    }
+    const r = ctx().r;
+    if (
+      mutate(() => {
+        if ((r.humidite || []).length >= C.MAX_HUMIDITE)
+          throw Error('100 relevés au plus par pièce.');
+        r.humidite = [
+          ...(r.humidite || []),
+          { id: C.item().id, surface: humSurface, valeur: Math.round(v * 10) / 10 },
+        ];
+      })
+    ) {
+      input.value = '';
+      input.focus();
+    }
+  }
+  q('#mw-hum-add').addEventListener('click', addHumidite);
+  q('#mw-hum-value').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    addHumidite();
+  });
+  q('#mw-pane-humidite').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-hum-surface]');
+    if (pick) {
+      humSurface = pick.dataset.humSurface;
+      renderHumidite(ctx().r);
+      q('#mw-hum-value').focus();
+      return;
+    }
+    const del = e.target.closest('[data-hum-remove]');
+    if (del) {
+      const r = ctx().r;
+      mutate(() => (r.humidite = (r.humidite || []).filter((x) => x.id !== del.dataset.humRemove)));
+    }
+  });
+  // Points sur le plan : sur le mur, répartis s'il y en a plusieurs, légèrement à l'intérieur ;
+  // sol et plafond au centre (plafond en cercle vide). Numéros = ordre de saisie.
+  function humidityMarkup(r, svg) {
+    const list = r.humidite || [];
+    if (!list.length) return '';
+    const outline = svg.querySelector('polygon.outline');
+    if (!outline?.points) return '';
+    let pts = Array.from(outline.points, (p) => [p.x, p.y]);
+    if (pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1])
+      pts = pts.slice(0, -1);
+    if (pts.length < 3) return '';
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length,
+      cy = pts.reduce((a, p) => a + p[1], 0) / pts.length,
+      count = {},
+      seen = {};
+    list.forEach((x) => (count[x.surface] = (count[x.surface] || 0) + 1));
+    const mid = list.filter((x) => !/^wall/.test(x.surface)).length;
+    let centre = 0;
+    return list
+      .map((x, i) => {
+        const k = x.surface,
+          j = (seen[k] = (seen[k] || 0) + 1) - 1;
+        let px, py;
+        if (/^wall/.test(k)) {
+          const w = k.charCodeAt(4) - 65;
+          if (w >= pts.length) return '';
+          const a = pts[w],
+            b = pts[(w + 1) % pts.length],
+            t = (j + 1) / (count[k] + 1),
+            len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          let nx = -(b[1] - a[1]) / len,
+            ny = (b[0] - a[0]) / len;
+          px = a[0] + (b[0] - a[0]) * t;
+          py = a[1] + (b[1] - a[1]) * t;
+          if (nx * (cx - px) + ny * (cy - py) < 0) [nx, ny] = [-nx, -ny];
+          px += nx * 13;
+          py += ny * 13;
+        } else {
+          px = cx + (centre++ - (mid - 1) / 2) * 24;
+          py = cy + 24;
+        }
+        return (
+          '<g class="hum-pt' +
+          (k === 'ceiling' ? ' is-ceiling' : '') +
+          '" aria-hidden="true"><circle cx="' +
+          px.toFixed(1) +
+          '" cy="' +
+          py.toFixed(1) +
+          '" r="9"/><text x="' +
+          px.toFixed(1) +
+          '" y="' +
+          (py + 4).toFixed(1) +
+          '" text-anchor="middle">' +
+          (i + 1) +
+          '</text></g>'
+        );
+      })
+      .join('');
+  }
+  // Départ du chantier (0.23.0, AvG) : rappel à cocher, jamais bloquant.
+  const departItems = (p) =>
+    [
+      ['photos', 'Photos du sinistre prises'],
+      ['taux', 'Relevés de taux d’humidité pris'],
+      ['materiel', 'Tout le matériel récupéré'],
+    ].filter(([k]) => k !== 'taux' || isDde(p));
+  const departDone = (p) => departItems(p).every(([k]) => p.depart?.[k]);
+  leave.addEventListener('change', (e) => {
+    const box = e.target.closest('[data-depart]');
+    if (!box) return;
+    const p = ctx().p;
+    mutate(() => (p.depart = { ...(p.depart || {}), [box.dataset.depart]: box.checked }));
+  });
   // ── 0.8.0 : Visite en deux colonnes (validé par AvG sur maquette) ─────────────────────────
   // À gauche les quatre blocs de saisie, à droite le plan de la pièce toujours visible avec ce
   // qui part au Bureau. Le nom de la pièce devient le titre, l'enfumage passe dans la bande.
@@ -1781,9 +1978,7 @@
   visitPlan.setAttribute('aria-label', 'Plan de la pièce');
   q('#mw-pane-geometry').before(visitGrid);
   visitGrid.append(visitMain, visitPlan);
-  ['geometry', 'openings', 'surfaces', 'mobilier', 'notes', 'summary'].forEach((k) =>
-    visitMain.append(q('#mw-pane-' + k)),
-  );
+  ALL_TABS.forEach((k) => visitMain.append(q('#mw-pane-' + k)));
   const planColumn = q('.plan-box').parentElement;
   visitPlan.append(...planColumn.children);
   planColumn.remove();
@@ -1832,7 +2027,7 @@
   nextTabButton.className = 'primary cursor-interaction';
   q('#mw-next-room-bar').append(nextTabButton);
   nextTabButton.addEventListener('click', () =>
-    requestTab(TABS[Math.min(TABS.indexOf('notes'), TABS.indexOf(tab) + 1)]),
+    requestTab(tabsNow()[Math.min(tabsNow().indexOf('notes'), tabsNow().indexOf(tab) + 1)]),
   );
   // --- Tablette tenue en vertical (0.14.0) ---------------------------------------------
   // Écran étroit : les étapes de la mission montent dans la ligne du logo (une ligne de moins).
@@ -2856,6 +3051,10 @@
   }
   function renderPlan(r, m) {
     if (!r) return;
+    renderPlanShape(r, m);
+    if (isDde()) q('#mw-plan').insertAdjacentHTML('beforeend', humidityMarkup(r, q('#mw-plan')));
+  }
+  function renderPlanShape(r, m) {
     renderPlanBody(r, m);
     // Ouvertures sur le plan calculé (rectangle, L, murs saisis) ; le contour libre les dessine
     // sur son propre canevas.
@@ -4655,6 +4854,10 @@
           : 'À confirmer'
         : fmt(v) + ' <small>m³</small>';
     renderTabDots(r, m, t);
+    if (q('#mw-tab-humidite').hidden === isDde() || (tab === 'humidite' && !isDde())) setTab(tab);
+    renderHumidite(r);
+    const nh = (r.humidite || []).length;
+    dot('humidite', nh ? 'ok' : '', nh ? nh + ' relevé' + (nh > 1 ? 's' : '') : 'Aucun relevé');
     q('#mw-treatment-metrics').innerHTML = quantityTable(r);
     q('#mw-summary-piece').innerHTML = quantityTable(r);
     q('#mw-summary-project').innerHTML = quantityTable(ctx().p);
@@ -4812,12 +5015,14 @@
   const qtyText = (l) =>
     l.quantite === null || l.quantite === undefined
       ? 'à compléter'
-      : l.unite === 'm²'
-        ? area(l.quantite)
-        : esc(
-            (Number.isInteger(l.quantite) ? String(l.quantite) : fmt(l.quantite)) +
-              (l.unite ? ' ' + l.unite : ''),
-          );
+      : l.unite === '%'
+        ? esc(String(Math.round(l.quantite * 10) / 10).replace('.', ',') + ' %')
+        : l.unite === 'm²'
+          ? area(l.quantite)
+          : esc(
+              (Number.isInteger(l.quantite) ? String(l.quantite) : fmt(l.quantite)) +
+                (l.unite ? ' ' + l.unite : ''),
+            );
   // 0.21.0 (AvG) : au Bureau, un clic sur une quantité la copie (à coller dans Odoo).
   const copyAttr = (l) =>
     l && Number.isFinite(l.quantite)
@@ -4992,6 +5197,24 @@
             .join(' · ') +
           '</p>'
         : '';
+    // Relevés d'humidité (0.23.0) : « 1 Mur A 42 % · 2 Sol 35 % », jamais additionnés.
+    const humList = (ls) =>
+      ls.length
+        ? '<p class="room-extra"><span>Humidité</span> ' +
+          ls
+            .map(
+              (l, i) =>
+                '<i class="hum-item"><i class="hum-num">' +
+                (i + 1) +
+                '</i> ' +
+                esc(l.libelle) +
+                ' <b>' +
+                qtyText(l) +
+                '</b></i>',
+            )
+            .join(' · ') +
+          '</p>'
+        : '';
     const card = (x) => {
       const of = (test) => x.lines.filter((l) => test(l.categorie)),
         ref = of((c) => c === 'Mesure').filter((l) => l.quantite !== null),
@@ -5131,6 +5354,7 @@
           'Quantités',
           of((c) => c === 'Quantité'),
         ) +
+        humList(of((c) => c === 'Humidité')) +
         bureauPhotos(x.r) +
         '</section>'
       );
@@ -5771,11 +5995,13 @@
   const rpQty = (l) =>
     l.quantite === null || l.quantite === undefined
       ? '<span class="rp-todo">à confirmer</span>'
-      : esc(
-          (Number.isInteger(l.quantite) && l.unite !== 'm²' && l.unite !== 'ml'
-            ? String(l.quantite)
-            : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
-        );
+      : l.unite === '%'
+        ? esc(String(Math.round(l.quantite * 10) / 10).replace('.', ',') + ' %')
+        : esc(
+            (Number.isInteger(l.quantite) && l.unite !== 'm²' && l.unite !== 'ml'
+              ? String(l.quantite)
+              : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
+          );
   // Plan de la pièce : rendu par le même code que l'écran Visite, puis copié. Les murs sont
   // recolorés selon ce qui part au devis (orange = à déposer en tout ou partie, bleu = à nettoyer).
   function reportPlan(r, lines) {
@@ -5977,6 +6203,14 @@
         ['Origine', mission.origine],
         ['BPU', mission.bpu],
         ['Reçue le', rpDate(mission.recueLe)],
+        ...(mission.sinistres.includes('Dégât des eaux')
+          ? [
+              ['Origine de la fuite', mission.fuiteOrigine],
+              ['Recherche de fuite', mission.fuiteRecherche],
+              ['Cause réparée', mission.fuiteReparee],
+              ['Humidimètre', mission.humidimetre],
+            ]
+          : []),
       ]) +
       '</div><div class="rp-box"><h3>Appel client</h3>' +
       dl([
@@ -6041,6 +6275,25 @@
               .map(([k, ls]) => '<span>' + k + '</span><div>' + ls.map(item).join(' · ') + '</div>')
               .join('') +
             '</div>'
+        : '';
+    };
+    const humTable = (x) => {
+      const ls = x.lines.filter((l) => l.categorie === 'Humidité');
+      return ls.length
+        ? '<table class="rp-table rp-hum"><thead><tr><th>N°</th><th>Relevé d’humidité</th><th class="rp-num">Valeur</th></tr></thead><tbody>' +
+            ls
+              .map(
+                (l, i) =>
+                  '<tr><td><span class="rp-hum-num">' +
+                  (i + 1) +
+                  '</span></td><td>' +
+                  esc(l.libelle) +
+                  '</td><td class="rp-num"><b>' +
+                  rpQty(l) +
+                  '</b></td></tr>',
+              )
+              .join('') +
+            '</tbody></table>'
         : '';
     };
     const roomPage = (x) => {
@@ -6119,6 +6372,7 @@
         refBox +
         '</div>' +
         table +
+        humTable(x) +
         extras(x) +
         (note ? '<p class="rp-note"><b>Notes :</b> ' + esc(note.note) + '</p>' : '') +
         (photos.length
@@ -7264,14 +7518,17 @@
     q('#mw-zones-panel').hidden = true;
   });
   q('#mw-next').addEventListener('click', () => {
+    const TABS = tabsNow();
     requestTab(TABS[Math.min(TABS.length - 1, TABS.indexOf(tab) + 1)]);
   });
   q('#mw-back').addEventListener('click', () => {
+    const TABS = tabsNow();
     setTab(TABS[Math.max(0, TABS.indexOf(tab) - 1)]);
   });
   qa('[data-tab]').forEach((n) =>
     n.addEventListener('keydown', (e) => {
-      const i = TABS.indexOf(tab);
+      const TABS = tabsNow(),
+        i = TABS.indexOf(tab);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
@@ -7485,6 +7742,42 @@
         m.bpu,
       );
       q('#mw-sinistres').innerHTML = chipButtons('sinistres', C.SINISTRES, m.sinistres, true);
+      q('#mw-dde').hidden = !m.sinistres.includes('Dégât des eaux');
+      if (!q('#mw-dde').hidden) {
+        q('#mw-fuite-origine').innerHTML = chipButtons(
+          'fuiteOrigine',
+          C.FUITE_ORIGINES,
+          m.fuiteOrigine,
+        );
+        q('#mw-fuite-recherche').innerHTML = chipButtons(
+          'fuiteRecherche',
+          C.FUITE_RECHERCHE,
+          m.fuiteRecherche,
+        );
+        q('#mw-fuite-reparee').innerHTML = chipButtons('fuiteReparee', C.OUI_NON, m.fuiteReparee);
+        // Appareils des autres missions, proposés en un toucher (jamais préremplis).
+        const known = [
+          ...new Set(
+            projects
+              .filter((x) => x !== p)
+              .map((x) => C.missionOf(x).humidimetre.trim())
+              .filter(Boolean)
+              .reverse(),
+          ),
+        ]
+          .filter((x) => x !== m.humidimetre)
+          .slice(0, 3);
+        q('#mw-humidimetre-suggest').innerHTML = known
+          .map(
+            (x) =>
+              '<button type="button" class="chip cursor-interaction" data-chip="humidimetre" data-value="' +
+              esc(x) +
+              '">' +
+              esc(x) +
+              '</button>',
+          )
+          .join('');
+      }
       qa('[data-mission]').forEach((n) => fillField(n, m[n.dataset.mission]));
     }
     if (view === 'appel') {
@@ -7567,7 +7860,16 @@
           'sinistres',
           list.includes(value) ? list.filter((x) => x !== value) : [...list, value],
         );
-      } else if (['origine', 'bpu'].includes(field))
+      } else if (
+        [
+          'origine',
+          'bpu',
+          'fuiteOrigine',
+          'fuiteRecherche',
+          'fuiteReparee',
+          'humidimetre',
+        ].includes(field)
+      )
         setMission(field, C.missionOf(p)[field] === value ? '' : value);
       else setAppel(field, C.appelOf(p)[field] === value ? '' : value);
     }),

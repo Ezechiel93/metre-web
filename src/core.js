@@ -1108,6 +1108,7 @@ const MetreCore = (() => {
         : {}),
       ...(x.mission !== undefined ? { mission: parseMission(x.mission) } : {}),
       ...(x.appel !== undefined ? { appel: parseAppel(x.appel) } : {}),
+      ...(x.depart !== undefined ? { depart: parseDepart(x.depart) } : {}),
       updatedAt: new Date().toISOString(),
       buildings: x.buildings.map((b) => {
         if (!Array.isArray(b.floors) || b.floors.length > 100) throw Error('Étages invalides.');
@@ -1285,6 +1286,7 @@ const MetreCore = (() => {
                     withFronts(x, v.meubles[i]),
                   );
                 if (v.photos !== undefined) r.photos = parsePhotos(v.photos);
+                if (v.humidite !== undefined) r.humidite = parseHumidite(v.humidite);
                 if (v.enfumage !== undefined && v.enfumage !== null) {
                   if (!Number.isInteger(v.enfumage) || v.enfumage < 0 || v.enfumage > 4)
                     throw Error('Enfumage invalide.');
@@ -1478,7 +1480,60 @@ const MetreCore = (() => {
   const SINISTRES = ['Suies / incendie', 'Dégât des eaux', 'Plomb', 'Amiante'];
   const OCCUPANTS = ['Propriétaire', 'Locataire'];
   const OUI_NON = ['Oui', 'Non', 'À vérifier'];
-  const MISSION_TEXT = ['ref', 'origine', 'bpu', 'client', 'telephone', 'adresse', 'recueLe'];
+  // 0.23.0 (AvG) : dégât des eaux → origine de la fuite, recherche de fuite, cause réparée,
+  // humidimètre. Champs texte facultatifs, affichés seulement si le sinistre est DDE.
+  const MISSION_TEXT = [
+    'ref',
+    'origine',
+    'bpu',
+    'client',
+    'telephone',
+    'adresse',
+    'recueLe',
+    'fuiteOrigine',
+    'fuiteRecherche',
+    'fuiteReparee',
+    'humidimetre',
+  ];
+  const FUITE_ORIGINES = [
+    'Colonne',
+    'Canalisation',
+    'Joint / sanitaire',
+    'Voisin du dessus',
+    'Toiture',
+    'Infiltration',
+    'Inconnue',
+  ];
+  const FUITE_RECHERCHE = ['Faite', 'À faire', 'Je ne sais pas'];
+  // Relevés d'humidité d'une pièce (0.23.0) : un point = une surface (mur, sol, plafond) et la
+  // valeur en % lue sur l'humidimètre. Pas de seuil, rien d'obligatoire.
+  const MAX_HUMIDITE = 100;
+  const humiditeSurface = (k) => typeof k === 'string' && /^(wall[A-Z]|floor|ceiling)$/.test(k);
+  const humiditeLabel = (k) =>
+    k === 'floor' ? 'Sol' : k === 'ceiling' ? 'Plafond' : 'Mur ' + String(k).slice(4);
+  function parseHumidite(v) {
+    if (!Array.isArray(v) || v.length > MAX_HUMIDITE) throw Error('Relevés d’humidité invalides.');
+    return v.map((x) => {
+      if (!x || typeof x !== 'object' || !humiditeSurface(x.surface))
+        throw Error('Relevé d’humidité invalide.');
+      if (
+        typeof x.valeur !== 'number' ||
+        !Number.isFinite(x.valeur) ||
+        x.valeur < 0 ||
+        x.valeur > 1000
+      )
+        throw Error('Valeur d’humidité invalide.');
+      return { id: uid(), surface: x.surface, valeur: x.valeur };
+    });
+  }
+  // Rappel « Avant de quitter le chantier » (0.23.0) : cases cochées, jamais bloquantes.
+  const DEPART_ITEMS = ['photos', 'taux', 'materiel'];
+  function parseDepart(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Rappel de départ invalide.');
+    const r = {};
+    for (const k of DEPART_ITEMS) if (v[k] === true) r[k] = true;
+    return r;
+  }
   const APPEL_TEXT = ['occupant', 'embellissements', 'degats', 'rdv'];
   function shortText(v, max = 200) {
     if (v === undefined || v === null) return '';
@@ -1681,6 +1736,12 @@ const MetreCore = (() => {
               list: 'items',
               id: x.id,
             });
+          (r.humidite || []).forEach((x, i) =>
+            add('Humidité', humiditeLabel(x.surface), x.valeur, '%', 'Relevé n° ' + (i + 1), {
+              list: 'humidite',
+              id: x.id,
+            }),
+          );
           if (r.notes && r.notes.trim()) add('Note', 'Note de la pièce', null, '', r.notes.trim());
         }
     return lines;
@@ -1772,6 +1833,7 @@ const MetreCore = (() => {
             },
           ]),
       ...keep((c) => c === 'Constat'),
+      ...keep((c) => c === 'Humidité'),
       ...surfaceLines,
       ...[...menuiseries].map(([t, n]) => ({
         ...base,
@@ -2063,6 +2125,11 @@ const MetreCore = (() => {
     SINISTRES,
     OCCUPANTS,
     OUI_NON,
+    FUITE_ORIGINES,
+    FUITE_RECHERCHE,
+    MAX_HUMIDITE,
+    DEPART_ITEMS,
+    humiditeLabel,
     missionOf,
     appelOf,
     item,

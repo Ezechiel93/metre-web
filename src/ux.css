@@ -4455,3 +4455,173 @@ body {
 #mw-report .rp-lengths b {
   color: var(--rp-ink);
 }
+
+/* 0.23.0 : dégât des eaux (mission), relevés d'humidité (pièce), rappel de départ */
+#metre-workbench {
+  --wet: light-dark(#0e7490, #67d3e6);
+  --wet-soft: light-dark(#e0f4f8, #163039);
+}
+#metre-workbench .dde-block {
+  border: 1.5px solid var(--wet);
+  background: var(--wet-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 10px 0 4px;
+  display: grid;
+  gap: 8px;
+}
+#metre-workbench .dde-block h4 {
+  margin: 0;
+  color: var(--wet);
+  font-size: 14px;
+}
+#metre-workbench .dde-row {
+  display: grid;
+  gap: 4px;
+}
+#metre-workbench .dde-row > span {
+  font-size: 13px;
+  color: var(--sub);
+}
+#metre-workbench .dde-block .chips:empty {
+  display: none;
+}
+#metre-workbench .hum-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+#metre-workbench .hum-table th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 600;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .hum-table td {
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .hum-table .number {
+  text-align: right;
+}
+#metre-workbench .hum-num,
+#mw-report .rp-hum-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--wet, #0e7490);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#mw-report .rp-hum-num {
+  background: #0e7490;
+}
+#metre-workbench .hum-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 10px;
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px;
+}
+#metre-workbench .hum-add .chips {
+  flex: 1 1 100%;
+}
+#metre-workbench .hum-add .chip[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .hum-value {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#metre-workbench .hum-value span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+#metre-workbench .hum-value input {
+  width: 6em;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: right;
+}
+#metre-workbench .hum-pt,
+#mw-report .hum-pt {
+  pointer-events: none;
+}
+#metre-workbench .hum-pt circle,
+#mw-report .hum-pt circle {
+  fill: #0e7490;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+#metre-workbench .hum-pt text,
+#mw-report .hum-pt text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#metre-workbench .hum-pt.is-ceiling circle,
+#mw-report .hum-pt.is-ceiling circle {
+  fill: #fff;
+  stroke: #0e7490;
+  stroke-width: 2;
+}
+#metre-workbench .hum-pt.is-ceiling text,
+#mw-report .hum-pt.is-ceiling text {
+  fill: #0e7490;
+}
+#mw-report .rp-hum {
+  margin-top: 3mm;
+}
+#metre-workbench .leave-check {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px 10px;
+  margin: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+#metre-workbench .leave-check legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+#mw-report .rp-plan svg .hum-pt text,
+#metre-workbench svg#mw-plan .hum-pt text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#mw-report .rp-plan svg .hum-pt.is-ceiling text,
+#metre-workbench svg#mw-plan .hum-pt.is-ceiling text {
+  fill: #0e7490;
+}
+#metre-workbench[data-step='visite'] .steps:has(#mw-tab-humidite:not([hidden])) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#mw-report .rp-hum-num {
+  width: 20px;
+  padding: 0;
+}
+#mw-report .rp-hum th:first-child {
+  width: 12mm;
+}
+#metre-workbench .room-extra .hum-item {
+  font-style: normal;
+  white-space: nowrap;
+}
+#metre-workbench .room-extra .hum-num {
+  font-style: normal;
+}
