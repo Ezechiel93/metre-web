@@ -1392,8 +1392,36 @@ const MetreCore = (() => {
         tag,
         note: noteText(x.note ?? ''),
         at: typeof x.at === 'string' && x.at.length < 40 ? x.at : '',
+        ...(x.marks === undefined ? {} : { marks: parseMarks(x.marks) }),
       };
     });
+  }
+  // 0.21.0 : annotations d'une photo (cercle, flèche, texte), couche posée sur l'original, en
+  // pixels de l'image d'origine (w × h). L'image elle-même n'est jamais modifiée.
+  const MARK_TYPES = ['circle', 'arrow', 'text'],
+    MAX_MARKS = 30;
+  function parseMarks(v) {
+    const dim = (n) => Number.isInteger(n) && n > 0 && n <= 20000;
+    if (!v || typeof v !== 'object' || !dim(v.w) || !dim(v.h) || !Array.isArray(v.items))
+      throw Error('Annotations de photo invalides.');
+    if (v.items.length > MAX_MARKS) throw Error('Trop d’annotations sur une photo.');
+    const lim = 2 * Math.max(v.w, v.h),
+      num = (n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= lim;
+    return {
+      w: v.w,
+      h: v.h,
+      items: v.items.map((m) => {
+        if (!m || !MARK_TYPES.includes(m.t) || ![m.x1, m.y1, m.x2, m.y2].every(num))
+          throw Error('Annotation de photo invalide.');
+        const out = { t: m.t, x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2 };
+        if (m.t === 'text') {
+          if (typeof m.text !== 'string' || !m.text.trim() || m.text.length > 80)
+            throw Error('Texte d’annotation invalide.');
+          out.text = m.text;
+        }
+        return out;
+      }),
+    };
   }
   function parseItems(list, extra) {
     if (!Array.isArray(list) || list.length > MAX_ITEMS) throw Error('Quantités invalides.');
@@ -1982,6 +2010,8 @@ const MetreCore = (() => {
     openingFitIssue,
     openingInCm,
     devisLines,
+    parseMarks,
+    MAX_MARKS,
     devisRoomLines,
     parsePhotos,
     PHOTO_FILE,

@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.18.1';
+  const APP_VERSION = '0.21.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -374,7 +374,7 @@
   function setTab(value) {
     tab = value;
     root.dataset.tab = tab;
-    q('.total-treatment').hidden = tab === 'summary';
+    q('#mw-head-ceiling-tile').hidden = tab === 'summary';
     q('.side-total').hidden = tab === 'summary';
     const index = TABS.indexOf(tab);
     // Visite (0.9.0, demande AvG) : un onglet = une section, le plan reste à droite. Le long
@@ -716,12 +716,15 @@
         esc(label) +
         '</text>';
     });
-    if (data.closed)
+    if (data.closed) {
+      const pts = points.map((p) => [p.x, p.y]);
+      html += wallStateMarkup(r, C.measure(r), pts);
       html += openingMarks(
         r,
-        points.map((p) => [p.x, p.y]),
+        pts,
         points.map((p) => p.length),
       );
+    }
     points.forEach((p, i) => {
       html +=
         '<circle data-free-point="' +
@@ -1667,8 +1670,100 @@
       const main = q('main');
       if (main) main.scrollTop = 0;
       requestTab('geometry');
-    } else goStep('bureau');
+    } else openLeave();
   });
+  // ── 0.20.0 (AvG) : « Avant de quitter le chantier » ─────────────────────────────────────
+  // En fin de visite : ce qui manque, pièce par pièce, en liens qui mènent au champ, les pièces
+  // sans photo, et la sauvegarde au même endroit. Rien n'est bloquant.
+  const leave = document.createElement('dialog');
+  leave.id = 'mw-leave-dialog';
+  leave.className = 'delete-dialog leave-dialog';
+  leave.setAttribute('aria-labelledby', 'mw-leave-title');
+  root.append(leave);
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (leave.open && e.target.closest('#mw-leave-dialog [data-fix]')) leave.close();
+    },
+    true,
+  );
+  leave.addEventListener('click', (e) => {
+    if (e.target.closest('[data-leave-go]')) {
+      leave.close();
+      goStep('bureau');
+    } else if (e.target.closest('[data-leave-stay]')) leave.close();
+  });
+  function leaveRows(p) {
+    const rows = [];
+    for (const b of p.buildings)
+      for (const f of b.floors)
+        for (const r of f.rooms) {
+          const st = roomState(r),
+            asks = [];
+          if (!st.complete) asks.push([st.reason, null]);
+          else
+            for (const l of C.devisRoomLines(p, b, f, r))
+              if (/^À /.test(l.categorie) && l.cible?.manque === 'revetement')
+                asks.push([l.libelle + ' : revêtement ?', l.cible]);
+          if (smokeMissing(p, r)) asks.push(['enfumage ?', SMOKE_CIBLE]);
+          rows.push({ b, f, r, asks, photos: (r.photos || []).length });
+        }
+    return rows;
+  }
+  function openLeave() {
+    const { p } = ctx();
+    if (!p) return;
+    const rows = leaveRows(p),
+      backup = needsBackup(p);
+    if (!backup && rows.every((x) => !x.asks.length && x.photos)) return goStep('bureau');
+    const several = p.buildings.length > 1 || p.buildings.some((b) => b.floors.length > 1);
+    leave.innerHTML =
+      '<h3 id="mw-leave-title">Avant de quitter le chantier</h3><p class="muted">Ce qui manque encore, pièce par pièce. Touchez un lien pour y aller.</p><ul class="leave-list">' +
+      rows
+        .map(
+          (x) =>
+            '<li class="' +
+            (x.asks.length ? 'is-todo' : 'is-ok') +
+            '"><span class="leave-room"><span class="dot" aria-hidden="true"></span>' +
+            esc(x.r.name) +
+            (several && x.f.name ? ' <small>' + esc(x.f.name) + '</small>' : '') +
+            '</span><span class="leave-asks">' +
+            [
+              ...x.asks.map(
+                ([text, cible]) =>
+                  '<button type="button" class="link-action fix-link cursor-interaction"' +
+                  fixAttrs(x.b, x.f, x.r, cible) +
+                  '>' +
+                  esc(text) +
+                  '</button>',
+              ),
+              x.photos
+                ? '<span class="muted">' +
+                  x.photos +
+                  ' photo' +
+                  (x.photos > 1 ? 's' : '') +
+                  '</span>'
+                : '<button type="button" class="link-action fix-link cursor-interaction"' +
+                  fixAttrs(x.b, x.f, x.r, null) +
+                  '>aucune photo</button>',
+              x.asks.length ? '' : '<span class="leave-ok">complet</span>',
+            ]
+              .filter(Boolean)
+              .join(' · ') +
+            '</span></li>',
+        )
+        .join('') +
+      '</ul>' +
+      (backup
+        ? '<p class="leave-backup">Ce relevé n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder relevé + photos</button></p>'
+        : '') +
+      '<div class="delete-actions"><button type="button" data-leave-stay class="cursor-interaction">Rester sur la visite</button><button type="button" data-leave-go class="' +
+      (backup ? '' : 'primary ') +
+      'cursor-interaction">Aller au Bureau' +
+      (rows.some((x) => x.asks.length) ? ' quand même' : '') +
+      ' →</button></div>';
+    leave.showModal();
+  }
   // ── 0.8.0 : Visite en deux colonnes (validé par AvG sur maquette) ─────────────────────────
   // À gauche les quatre blocs de saisie, à droite le plan de la pièce toujours visible avec ce
   // qui part au Bureau. Le nom de la pièce devient le titre, l'enfumage passe dans la bande.
@@ -1688,14 +1783,20 @@
   const planColumn = q('.plan-box').parentElement;
   visitPlan.append(...planColumn.children);
   planColumn.remove();
-  const planPick = document.createElement('p');
+  const planPick = document.createElement('div');
   planPick.id = 'mw-plan-pick';
   planPick.className = 'plan-pick';
-  q('.plan-box').append(planPick);
+  q('#mw-plan').closest('.plan-box').append(planPick);
+  const planLegend = document.createElement('p');
+  planLegend.id = 'mw-plan-legend';
+  planLegend.className = 'plan-legend';
+  planLegend.innerHTML =
+    '<span class="is-nettoyer">nettoyer</span><span class="is-deposer">déposer</span><span class="is-mixte">déposer une partie</span><span class="is-rien">rien</span><span class="is-todo">revêtement à préciser</span>';
+  planPick.before(planLegend);
   const recap = document.createElement('div');
   recap.className = 'visit-recap';
   recap.innerHTML =
-    '<h3>Ce qui part au Bureau</h3><dl><div><dt>À nettoyer</dt><dd id="mw-recap-clean">—</dd></div><div><dt>À déposer</dt><dd id="mw-recap-remove">—</dd></div><div><dt>Plinthes (calculées)</dt><dd id="mw-recap-plinths">—</dd></div></dl>';
+    '<h3>Ce qui part au Bureau</h3><dl id="mw-recap-lines"></dl><dl><div><dt>Plinthes (calculées)</dt><dd id="mw-recap-plinths">—</dd></div></dl>';
   visitPlan.append(recap);
   q('.room-title').prepend(q('#mw-room-name'));
   q('#mw-room-name').setAttribute('aria-label', 'Nom de la pièce');
@@ -1740,6 +1841,15 @@
       if (journey.parentElement !== top) top.insertBefore(journey, q('.top-actions'));
     } else if (journey.parentElement === top) top.after(journey);
     root.classList.toggle('is-narrow', narrow.matches);
+    // 0.19.0 (AvG) : sur tablette, bâtiment et niveau se choisissent dans la pastille
+    // « Maison · RDC ▾ » (ils prenaient une ligne entière en plus de la pastille).
+    const place = q('.side-location'),
+      organize = q('.side-panel-content .organize');
+    if (place && organize) {
+      if (narrow.matches) {
+        if (place.parentElement !== organize) organize.querySelector('summary').after(place);
+      } else if (place.parentElement === organize) q('#mw-tree').before(place);
+    }
   }
   placeJourney();
   narrow.addEventListener?.('change', placeJourney);
@@ -1906,33 +2016,63 @@
       i = f.rooms.findIndex((x) => x.id === r.id);
     prevRoom.hidden = i <= 0;
     roomPosition.textContent = 'Pièce ' + (i + 1) + ' sur ' + f.rooms.length;
-    const lines = C.exportLines({
-        name: '',
-        buildings: [{ name: '', floors: [{ name: '', rooms: [r] }] }],
-      }),
-      sum = (cat) => {
-        const xs = lines.filter((x) => x.categorie === cat && x.unite === 'm²');
-        return xs.some((x) => x.quantite === null)
-          ? NaN
-          : xs.reduce((a, x) => a + (x.quantite || 0), 0);
-      };
-    q('#mw-recap-clean').innerHTML = area(sum('À nettoyer'));
-    q('#mw-recap-remove').innerHTML = area(sum('À déposer'));
+    // 0.19.0 (AvG) : une ligne par surface et par action, comme au Bureau ; plus de total
+    // « À nettoyer » qui additionnait sol, murs et plafond.
+    const { p: rp, b: rb } = ctx(),
+      recapLines = C.devisRoomLines(rp, rb, f, r).filter(
+        (l) => l.categorie === 'À nettoyer' || l.categorie === 'À déposer',
+      );
+    q('#mw-recap-lines').innerHTML = recapLines.length
+      ? recapLines
+          .map(
+            (l) =>
+              '<div class="' +
+              (l.categorie === 'À déposer' ? 'is-remove' : 'is-clean') +
+              '"><dt>' +
+              esc(l.libelle) +
+              ' · ' +
+              (l.categorie === 'À déposer' ? 'déposer' : 'nettoyer') +
+              '</dt><dd>' +
+              area(l.quantite === null ? NaN : l.quantite) +
+              '</dd></div>',
+          )
+          .join('')
+      : '<div class="is-empty"><dt>Rien à nettoyer ni à déposer pour l’instant</dt></div>';
     const pl = C.plinthes(r);
     q('#mw-recap-plinths').textContent = pl === null ? '—' : fmt(pl) + ' ml';
     if (pickedWall && !r.surfaces[pickedWall]) pickedWall = null;
     qa('[data-surface-key]').forEach((n) =>
       n.classList.toggle('is-picked', n.dataset.surfaceKey === pickedWall),
     );
-    q('#mw-plan-pick').innerHTML = pickedWall
-      ? '<strong>Mur ' +
-        pickedWall.slice(4) +
-        '</strong> : <button type="button" data-plan-new="Porte">+ porte</button> · <button type="button" data-plan-new="Fenêtre">+ fenêtre</button> · <button type="button" data-plan-surface>son traitement</button>'
-      : r.shape === 'free' || r.shape === 'facade'
+    // 0.20.0 (AvG) : toucher un mur ouvre sa fiche : action, revêtement, + porte, + fenêtre.
+    const pickedRow = pickedWall ? C.measure(r).rows?.find((x) => x.key === pickedWall) : null;
+    q('#mw-plan-pick').classList.toggle('is-open', !!pickedRow);
+    q('#mw-plan-pick').innerHTML = pickedRow
+      ? '<div class="wall-card-head"><strong>' +
+        esc(pickedRow.label) +
+        '</strong> <span>' +
+        area(pickedRow.zones.every((z) => z.valid) ? pickedRow.net : NaN) +
+        '</span><button type="button" class="wall-card-close" data-plan-close aria-label="Fermer la fiche du mur">×</button></div>' +
+        surfaceActionHtml(pickedRow).replace(/<div class="surface-parts"[\s\S]*$/, '') +
+        '<button type="button" class="wall-card-finish' +
+        (pickedRow.zones.some((z) => !z.finish) ? ' is-todo' : '') +
+        '" data-plan-finish>' +
+        esc(
+          pickedRow.zones
+            .map((z) => [z.support, z.finish].filter(Boolean).join(' · '))
+            .filter(Boolean)
+            .join(' / ') || 'Revêtement ?',
+        ) +
+        ' ›</button><div class="wall-card-add"><button type="button" data-plan-new="Porte">+ Porte</button><button type="button" data-plan-new="Fenêtre">+ Fenêtre</button></div>'
+      : r.shape === 'facade' || blankRoom(r) || (r.shape === 'free' && !r.free?.closed)
         ? ''
-        : 'Touchez un mur du plan pour y ajouter une ouverture ou régler son traitement.';
+        : 'Touchez un mur du plan pour régler son traitement ou y ajouter une porte ou une fenêtre.';
+    q('#mw-plan-legend').hidden =
+      r.shape === 'facade' || blankRoom(r) || (r.shape === 'free' && !r.free?.closed);
   }
-  q('#mw-plan').addEventListener('click', (e) => {
+  q('#mw-free-canvas').addEventListener('click', (e) => planPickClick(e));
+  q('#mw-plan').addEventListener('click', (e) => planPickClick(e));
+  function planPickClick(e) {
     const hit = e.target.closest('[data-plan-pick]');
     if (!hit) return;
     pickedWall = pickedWall === hit.dataset.planPick ? null : hit.dataset.planPick;
@@ -1943,8 +2083,20 @@
       previewOpening();
     }
     render();
-  });
+  }
   q('#mw-plan-pick').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-surface-action]');
+    if (act) return setSurfaceAction(act.dataset.surfaceAction, act.dataset.value);
+    if (e.target.closest('[data-plan-close]')) {
+      pickedWall = null;
+      return render();
+    }
+    if (e.target.closest('[data-plan-finish]')) {
+      const key = pickedWall;
+      requestTab('surfaces');
+      q('[data-edit-zones="' + key + '"]')?.click();
+      return;
+    }
     const add = e.target.closest('[data-plan-new]');
     if (add && pickedWall) {
       openOpening(add.dataset.planNew);
@@ -2150,8 +2302,6 @@
     ]
       .filter(Boolean)
       .join(' · ');
-    q('#mw-total-label').textContent =
-      (b?.floors || []).length > 1 ? 'À traiter sur ce niveau' : 'À traiter';
   }
   // Libellé affiché d'un bâtiment ou d'un étage sans nom (rien n'est enregistré).
   function placeLabel(list, x, kind) {
@@ -2230,12 +2380,9 @@
         .join('') +
       '</div>';
     const t = f ? C.totals(f) : null;
-    // Total des pièces déjà mesurées ; les pièces à saisir sont comptées à part (pas de « — »
-    // dès qu'une seule pièce reste à mesurer).
+    // 0.19.0 (AvG) : jamais d'addition entre pièces ; la colonne ne compte que les pièces.
     const measured = (f?.rooms || []).map(C.measure).filter((m) => !m.error && m.valid);
     const pending = (t?.count || 0) - measured.length;
-    q('#mw-floor-treatment').textContent =
-      fmt(measured.reduce((a, m) => a + (m.treated || 0), 0)) + ' m²';
     q('#mw-floor-count').textContent =
       (t?.count || 0) +
       (f?.rooms.some((room) => room.shape === 'facade') ? ' élément' : ' pièce') +
@@ -2656,6 +2803,51 @@
         ' m²'
       : '';
   }
+  // 0.20.0 (AvG) : le plan montre l'état de chaque mur (bleu nettoyer, orange déposer, gris
+  // rien, pointillé = revêtement à préciser), comme dans le rapport de visite. Chaque mur se
+  // touche pour ouvrir sa fiche (action, revêtement, + porte, + fenêtre).
+  function wallStateMarkup(r, m, pts) {
+    const rows = Object.fromEntries((m.rows || []).map((x) => [x.key, x])),
+      seg = (cls, a, b, extra = '') =>
+        '<line class="' +
+        cls +
+        '"' +
+        extra +
+        ' x1="' +
+        a[0] +
+        '" y1="' +
+        a[1] +
+        '" x2="' +
+        b[0] +
+        '" y2="' +
+        b[1] +
+        '"';
+    return pts
+      .map((a, i) => {
+        const b = pts[(i + 1) % pts.length],
+          key = C.wallKey(i),
+          row = rows[key];
+        let html = '';
+        if (row) {
+          const state = surfaceCurrent(row),
+            todo = state !== 'rien' && row.zones.some((z) => z.treat && !z.finish);
+          html += seg('plan-state is-' + state + (todo ? ' is-todo' : ''), a, b) + '/>';
+        }
+        return (
+          html +
+          seg(
+            'plan-pick' + (key === pickedWall ? ' is-picked' : ''),
+            a,
+            b,
+            ' data-plan-pick="' + key + '"',
+          ) +
+          '><title>Mur ' +
+          key.slice(4) +
+          '</title></line>'
+        );
+      })
+      .join('');
+  }
   function renderPlan(r, m) {
     if (!r) return;
     renderPlanBody(r, m);
@@ -2669,33 +2861,8 @@
     const pts = Array.from(outline.points, (p) => [p.x, p.y]);
     if (pts.length !== g.lengths.length) return;
     svg.insertAdjacentHTML('beforeend', openingMarks(r, pts, g.lengths));
-    // Murs cliquables : choisir un mur pour une ouverture ou son traitement.
-    svg.insertAdjacentHTML(
-      'beforeend',
-      pts
-        .map((a, i) => {
-          const b = pts[(i + 1) % pts.length],
-            key = C.wallKey(i);
-          return (
-            '<line class="plan-pick' +
-            (key === pickedWall ? ' is-picked' : '') +
-            '" data-plan-pick="' +
-            key +
-            '" x1="' +
-            a[0] +
-            '" y1="' +
-            a[1] +
-            '" x2="' +
-            b[0] +
-            '" y2="' +
-            b[1] +
-            '"><title>Mur ' +
-            key.slice(4) +
-            '</title></line>'
-          );
-        })
-        .join(''),
-    );
+    // Murs cliquables, colorés selon leur traitement (0.20.0).
+    svg.insertAdjacentHTML('beforeend', wallStateMarkup(r, m, pts));
   }
   function renderPlanBody(r, m) {
     renderWallHeights(r);
@@ -2797,9 +2964,11 @@
   function renderSurfaces(r, m) {
     renderBulk(m);
     let checked = 0;
+    const firstWall = m.rows.find((x) => /^wall/.test(x.key))?.key;
     q('#mw-surfaces').innerHTML =
       m.rows
         .map((s) => {
+          const before = s.key === firstWall ? allWallsHtml(m) : '';
           const n = s.zones.filter((z) => z.treat).length;
           if (n) checked++;
           const description =
@@ -2809,6 +2978,7 @@
                 ' revêtements · ' +
                 s.zones.map((z) => esc(z.finish || 'À renseigner')).join(' / ');
           return (
+            before +
             '<div class="surface-tile' +
             (n ? ' is-treated' : '') +
             '" data-surface-key="' +
@@ -3180,7 +3350,9 @@
       area(m.error ? NaN : m.ceilingArea) +
       (m.estimated && !r.ceiling?.enabled ? ' <small>estimés</small>' : '');
     q('#mw-stat-walls').innerHTML = area(m.valid ? m.wallNet : NaN);
-    q('#mw-stat-treated').innerHTML = area(m.valid ? m.treated : NaN);
+    // 0.19.0 (AvG) : plus de total « À traiter » mélangeant sol, murs et plafond.
+    q('#mw-stat-treated').innerHTML =
+      r.shape === 'facade' ? 'Sans objet' : area(m.error ? NaN : m.ceilingArea);
     renderTree();
     // Pièce vide puis longueur et largeur saisies : le plan calculé remplace la zone de dessin.
     if (r.shape !== 'free') renderFreeEditor(r);
@@ -3223,7 +3395,7 @@
     q('#mw-context-label').textContent =
       r.shape === 'facade' ? 'Relevé du mur isolé' : 'Relevé de la pièce';
     q('#mw-projects').disabled = false;
-    q('.total-treatment').hidden = false;
+    q('#mw-head-ceiling-tile').hidden = false;
     q('.room-tools').hidden = false;
     q('.steps').hidden = false;
     q('.next-bar').hidden = false;
@@ -3285,7 +3457,9 @@
       area(m.error ? NaN : m.ceilingArea) +
       (m.estimated && !r.ceiling?.enabled ? ' <small>estimés</small>' : '');
     q('#mw-stat-walls').innerHTML = area(m.valid ? m.wallNet : NaN);
-    q('#mw-stat-treated').innerHTML = area(m.valid ? m.treated : NaN);
+    // 0.19.0 (AvG) : plus de total « À traiter » mélangeant sol, murs et plafond.
+    q('#mw-stat-treated').innerHTML =
+      r.shape === 'facade' ? 'Sans objet' : area(m.error ? NaN : m.ceilingArea);
     renderTree();
     renderPlan(r, m);
     renderSurfaces(r, m);
@@ -3327,18 +3501,51 @@
     ['rien', 'Rien', ' is-none'],
     ['nettoyer', 'Nettoyer', ''],
     ['deposer', 'Déposer', ' is-remove'],
-    ['mixte', 'Les deux', ' is-mixed'],
+    // 0.19.0 : « Les deux » devient « Déposer une partie » (AvG : le reste est nettoyé).
+    ['mixte', 'Déposer une partie', ' is-mixed'],
   ];
-  function surfaceActionHtml(s) {
+  function surfaceCurrent(s) {
     const treated = s.zones.filter((z) => z.treat);
-    // 0.8.0 : une ligne par surface, « Rien » remplace la case à cocher.
-    const current = !treated.length
+    return !treated.length
       ? 'rien'
       : treated.every((z) => z.action === 'deposer')
         ? 'deposer'
         : treated.every((z) => z.action === 'mixte')
           ? 'mixte'
           : 'nettoyer';
+  }
+  // 0.19.0 (AvG) : « Tous les murs » règle les murs d'un toucher ; un mur se règle ensuite à part.
+  function allWallsHtml(m) {
+    const walls = m.rows.filter((x) => /^wall/.test(x.key));
+    if (walls.length < 2) return '';
+    const states = walls.map(surfaceCurrent),
+      same = states.every((x) => x === states[0]) ? states[0] : null;
+    return (
+      '<div class="surface-tile all-walls"><span class="all-walls-label">Tous les murs</span>' +
+      '<span class="surface-description">' +
+      (same ? '' : 'Murs réglés différemment') +
+      '</span><div class="surface-action" role="group" aria-label="Action sur tous les murs">' +
+      SURFACE_CHOICES.filter(([v]) => v !== 'mixte')
+        .map(
+          ([v, label, cls]) =>
+            '<button type="button" class="cursor-interaction' +
+            cls +
+            '" data-walls-action="' +
+            v +
+            '" aria-pressed="' +
+            (v === same) +
+            '">' +
+            label +
+            '</button>',
+        )
+        .join('') +
+      '</div></div>'
+    );
+  }
+  function surfaceActionHtml(s) {
+    const treated = s.zones.filter((z) => z.treat);
+    // 0.8.0 : une ligne par surface, « Rien » remplace la case à cocher.
+    const current = surfaceCurrent(s);
     let html =
       '<div class="surface-action" role="group" aria-label="Action sur ' +
       esc(s.label) +
@@ -3416,22 +3623,40 @@
     meubles: { labels: 'mw-meuble-labels', name: 'meuble', max: 100 },
   };
   q('#mw-surfaces').addEventListener('click', (e) => {
+    const all = e.target.closest('[data-walls-action]');
+    if (all)
+      return mutate(() => {
+        const v = all.dataset.wallsAction;
+        for (const [k, surf] of Object.entries(ctx().r.surfaces)) {
+          if (!/^wall/.test(k)) continue;
+          for (const z of surf.zones) {
+            z.treat = v !== 'rien';
+            if (v === 'rien' || v === 'nettoyer') delete z.action;
+            else z.action = v;
+          }
+        }
+      });
     const b = e.target.closest('[data-surface-action]');
     if (!b) return surfacePartsClick(e);
+    setSurfaceAction(b.dataset.surfaceAction, b.dataset.value);
+  });
+  function setSurfaceAction(key, value) {
     mutate(() => {
-      const surf = ctx().r.surfaces[b.dataset.surfaceAction];
+      const surf = ctx().r.surfaces[key];
       if (!surf) return;
       for (const z of surf.zones) {
-        z.treat = b.dataset.value !== 'rien';
-        if (b.dataset.value === 'nettoyer' || b.dataset.value === 'rien') delete z.action;
-        else z.action = b.dataset.value;
+        z.treat = value !== 'rien';
+        if (value === 'nettoyer' || value === 'rien') delete z.action;
+        else z.action = value;
       }
-      if (b.dataset.value === 'mixte' && !surf.parts?.length)
+      if (value === 'mixte' && !surf.parts?.length)
         surf.parts = [{ id: C.uid(), l: null, h: null }];
     });
-    if (b.dataset.value === 'mixte')
-      q('[data-parts="' + b.dataset.surfaceAction + '"] [data-part]')?.focus();
-  });
+    if (value !== 'mixte') return;
+    // Les portions se saisissent dans Surfaces (depuis le plan, on y emmène).
+    if (tab !== 'surfaces') requestTab('surfaces');
+    q('[data-parts="' + key + '"] [data-part]')?.focus();
+  }
   function surfacePartsClick(e) {
     const add = e.target.closest('[data-part-add]');
     const del = e.target.closest('[data-part-del]');
@@ -3531,9 +3756,91 @@
       '" class="icon-action trash-action cursor-interaction" aria-label="Supprimer cette quantité" data-tooltip="Supprimer cette quantité"><i data-lucide="trash-2" aria-hidden="true"></i></button></div>'
     );
   }
+  // 0.21.0 (AvG) : constats rapides selon le sinistre de la mission. Un toucher ajoute la
+  // phrase à la note de la pièce, un second toucher l'enlève. Liste à affiner avec AvG.
+  const CONSTATS = {
+    'Suies / incendie': [
+      'Suie grasse',
+      'Suie sèche',
+      'Odeur de fumée',
+      'Traces sur menuiseries',
+      'Dépôts noirs aux angles',
+      'Plastiques fondus',
+    ],
+    'Dégât des eaux': [
+      'Auréoles',
+      'Peinture cloquée',
+      'Papier peint décollé',
+      'Moisissures',
+      'Bois gonflé',
+      'Odeur d’humidité',
+    ],
+    Plomb: ['Peinture écaillée', 'Peintures anciennes', 'Enfants dans le logement'],
+    Amiante: ['Matériau suspect', 'Repérage à demander', 'Prélèvement fait'],
+  };
+  const noteHas = (notes, phrase) =>
+    new RegExp('(^|[\\n.] ?)' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.', 'i').test(
+      notes || '',
+    );
+  function renderConstats(r) {
+    let box = q('#mw-constats');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'mw-constats';
+      box.className = 'constats';
+      q('#mw-room-notes').closest('label').before(box);
+    }
+    const chosen = C.missionOf(ctx().p).sinistres,
+      groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]);
+    box.innerHTML =
+      '<span class="constats-title">Constats rapides</span>' +
+      groups
+        .map(
+          (k) =>
+            '<div class="constats-group"><span>' +
+            esc(k) +
+            '</span>' +
+            CONSTATS[k]
+              .map(
+                (c) =>
+                  '<button type="button" class="cursor-interaction" data-constat="' +
+                  esc(c) +
+                  '" aria-pressed="' +
+                  noteHas(r.notes, c) +
+                  '">' +
+                  esc(c) +
+                  '</button>',
+              )
+              .join('') +
+            '</div>',
+        )
+        .join('');
+  }
+  q('#mw-pane-notes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-constat]');
+    if (!b) return;
+    const phrase = b.dataset.constat;
+    mutate(() => {
+      const r = ctx().r,
+        notes = r.notes || '';
+      if (noteHas(notes, phrase)) {
+        const esc2 = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        r.notes = notes
+          .replace(new RegExp('(^|\\n| )' + esc2 + '\\.', 'i'), '$1')
+          .replace(/ {2,}/g, ' ')
+          .replace(/^ +| +$/gm, '')
+          .replace(/\n{2,}/g, '\n')
+          .trim();
+      } else {
+        const sep = !notes.trim() ? '' : /[\n]$/.test(notes) ? '' : ' ';
+        r.notes = (notes.replace(/\s+$/, '') + sep + phrase + '.').slice(0, 4000);
+      }
+    });
+  });
   function renderNotes(r, m) {
     const notes = q('#mw-room-notes');
     if (document.activeElement !== notes) notes.value = r.notes || '';
+    renderConstats(r);
     const items = r.items || [];
     renderVisitExtras(r);
     q('#mw-items').innerHTML = items.length
@@ -4236,6 +4543,59 @@
             (Number.isInteger(l.quantite) ? String(l.quantite) : fmt(l.quantite)) +
               (l.unite ? ' ' + l.unite : ''),
           );
+  // 0.21.0 (AvG) : au Bureau, un clic sur une quantité la copie (à coller dans Odoo).
+  const copyAttr = (l) =>
+    l && Number.isFinite(l.quantite)
+      ? ' data-copy="' +
+        esc(fmt(l.quantite)) +
+        '" title="Copier ' +
+        esc(fmt(l.quantite)) +
+        '" tabindex="0" role="button"'
+      : '';
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = text;
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.append(t);
+      t.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {}
+      t.remove();
+      return ok;
+    }
+  }
+  root.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) {
+      copyText(c.dataset.copy).then((ok) => {
+        if (!ok) return message('Copie impossible sur cet appareil.', true);
+        message(c.dataset.copy + ' copié : collez-le dans Odoo.');
+        qa('[data-copy].is-copied').forEach((n) => n.classList.remove('is-copied'));
+        c.classList.add('is-copied');
+      });
+      return;
+    }
+    const j = e.target.closest('[data-bureau-jump]');
+    if (j)
+      q('[data-room-card="' + j.dataset.bureauJump + '"]')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+  });
+  root.addEventListener('keydown', (e) => {
+    const c = e.target.closest?.('[data-copy]');
+    if (c && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      c.click();
+    }
+  });
   function renderBureau(p) {
     const rows = [];
     for (const b of p.buildings)
@@ -4379,7 +4739,9 @@
         wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
         wallTotal =
           wallLines > 1 && wallRef
-            ? '<div class="room-family"><b>Murs</b><span>total des murs de la pièce</span><strong>' +
+            ? '<div class="room-family"><b>Murs</b><span>total des murs de la pièce</span><strong' +
+              copyAttr(wallRef) +
+              '>' +
               qtyText(wallRef) +
               '</strong></div>'
             : '',
@@ -4402,7 +4764,9 @@
         '</header>';
       if (!x.complete)
         return (
-          '<section class="room-card is-todo">' +
+          '<section class="room-card is-todo" data-room-card="' +
+          x.r.id +
+          '">' +
           title +
           '<p class="todo-text">' +
           fix(x, esc(x.reason) + ' · compléter →') +
@@ -4411,12 +4775,14 @@
           '</section>'
         );
       return (
-        '<section class="room-card">' +
+        '<section class="room-card" data-room-card="' +
+        x.r.id +
+        '">' +
         title +
         (ref.length
           ? '<p class="room-ref">' +
             ref
-              .map((l) => esc(l.libelle) + ' <b>' + qtyText(l) + '</b>')
+              .map((l) => esc(l.libelle) + ' <b' + copyAttr(l) + '>' + qtyText(l) + '</b>')
               .join('<span aria-hidden="true"> · </span>') +
             '</p>'
           : '') +
@@ -4455,7 +4821,9 @@
                           ? ' ' + fix(x, '+ support', l.cible, ' is-quiet')
                           : '') +
                         '</span>') +
-                  '<strong>' +
+                  '<strong' +
+                  copyAttr(l) +
+                  '>' +
                   qtyText(l) +
                   '</strong></div>'
                 );
@@ -4492,8 +4860,27 @@
         '</section>'
       );
     };
+    // 0.21.0 (AvG) : sommaire des pièces (la colonne « Mes pièces » est masquée au Bureau).
+    const index =
+      rows.length > 1
+        ? '<nav class="bureau-index" aria-label="Pièces du relevé">' +
+          rows
+            .map(
+              (x) =>
+                '<button type="button" class="cursor-interaction' +
+                (x.complete ? '' : ' is-todo') +
+                '" data-bureau-jump="' +
+                x.r.id +
+                '">' +
+                esc(x.r.name) +
+                '</button>',
+            )
+            .join('') +
+          '</nav><p class="bureau-copy-help muted">Cliquez sur un chiffre en m² pour le copier, puis collez-le dans Odoo.</p>'
+        : '';
     bureau.innerHTML =
       head +
+      index +
       alert +
       '<div class="room-cards">' +
       (rows.map(card).join('') || '<p class="muted">Aucune pièce.</p>') +
@@ -4645,10 +5032,20 @@
     const ph = list[photoView.index],
       sug = suggestedTag(),
       tags = photoTags(hit.r).sort((a, b) => (b[0] === sug) - (a[0] === sug));
+    const tool = photoView.tool || '',
+      dims = ph.marks || photoView.dims;
     photoDialog.innerHTML =
-      '<div class="photo-view"><div class="photo-frame"><img alt="" src="' +
-      esc(PH.url(ph.file)) +
-      '"></div><div class="photo-side"><div class="photo-head"><b>' +
+      '<div class="photo-view"><div class="photo-frame' +
+      (tool ? ' is-annotating' : '') +
+      '">' +
+      (dims
+        ? marksSvg(
+            PH.url(ph.file),
+            { w: dims.w, h: dims.h, items: ph.marks?.items || [] },
+            'mw-photo-svg',
+          )
+        : '<img alt="" src="' + esc(PH.url(ph.file)) + '" data-photo-img>') +
+      '</div><div class="photo-side"><div class="photo-head"><b>' +
       esc(hit.r.name) +
       '</b><span class="muted">' +
       (photoView.index + 1) +
@@ -4671,6 +5068,40 @@
             '</button>',
         )
         .join('') +
+      '</div><div class="photo-annotate"><span class="muted">Annoter</span><div class="chips">' +
+      [
+        ['circle', 'Cercle'],
+        ['arrow', 'Flèche'],
+        ['text', 'Texte'],
+      ]
+        .map(
+          ([k, label]) =>
+            '<button type="button" class="chip cursor-interaction" data-photo-tool="' +
+            k +
+            '" aria-pressed="' +
+            (tool === k) +
+            '">' +
+            label +
+            '</button>',
+        )
+        .join('') +
+      '<button type="button" class="chip cursor-interaction" data-photo="undo-mark"' +
+      (ph.marks?.items.length ? '' : ' disabled') +
+      '>↶ Annuler</button></div>' +
+      (tool === 'text'
+        ? '<input id="mw-photo-mark-text" maxlength="80" placeholder="Texte, puis touchez la photo" value="' +
+          esc(photoView.markText || '') +
+          '">'
+        : '') +
+      (tool
+        ? '<p class="muted photo-tool-help">' +
+          (tool === 'text'
+            ? 'Touchez la photo là où placer le texte.'
+            : tool === 'circle'
+              ? 'Glissez du centre vers le bord de la zone.'
+              : 'Glissez de la pointe vers l’endroit du texte.') +
+          ' La photo d’origine est conservée.</p>'
+        : '') +
       '</div><label class="photo-note">Note (facultatif)<input id="mw-photo-note" maxlength="4000" placeholder="Ex. BA13 cloqué derrière le radiateur" value="' +
       esc(ph.note || '') +
       '"></label><div class="photo-actions">' +
@@ -4703,6 +5134,23 @@
       renderPhotoDialog();
       return;
     }
+    const toolBtn = e.target.closest('[data-photo-tool]');
+    if (toolBtn) {
+      photoView.tool =
+        photoView.tool === toolBtn.dataset.photoTool ? '' : toolBtn.dataset.photoTool;
+      renderPhotoDialog();
+      if (photoView.tool === 'text') photoDialog.querySelector('#mw-photo-mark-text')?.focus();
+      return;
+    }
+    if (act === 'undo-mark') {
+      mutate(() => {
+        const ph = findRoomById(rid).r.photos[at];
+        ph.marks?.items.pop();
+        if (ph.marks && !ph.marks.items.length) delete ph.marks;
+      });
+      renderPhotoDialog();
+      return;
+    }
     if (act === 'close') photoDialog.close();
     else if (act === 'next-shot') {
       photoDialog.close();
@@ -4710,6 +5158,7 @@
     } else if (act === 'prev' || act === 'next') {
       photoView.index += act === 'next' ? 1 : -1;
       photoView.confirmDelete = false;
+      photoView.dims = null;
       renderPhotoDialog();
     } else if (act === 'delete') {
       if (!photoView.confirmDelete) {
@@ -4724,8 +5173,156 @@
       }
       photoView.confirmDelete = false;
       photoView.fresh = false;
+      photoView.dims = null;
       renderPhotoDialog();
     }
+  });
+  // ── 0.21.0 (AvG) : annoter une photo d'un trait (cercle, flèche, texte) ────────────────
+  // Les annotations sont une couche en pixels de l'image d'origine, dessinée par-dessus en SVG
+  // (visionneuse, rapport PDF) ; le fichier photo n'est jamais modifié.
+  function marksSvg(url, marks, id = '') {
+    const { w, h } = marks,
+      sw = Math.max(3, Math.round(Math.max(w, h) / 220)),
+      fs = Math.max(14, Math.round(Math.max(w, h) / 32));
+    const items = marks.items
+      .map((m) => {
+        if (m.t === 'circle')
+          return (
+            '<circle cx="' +
+            m.x1 +
+            '" cy="' +
+            m.y1 +
+            '" r="' +
+            Math.max(sw * 3, Math.hypot(m.x2 - m.x1, m.y2 - m.y1)) +
+            '" fill="none" stroke="#e53935" stroke-width="' +
+            sw +
+            '"/>'
+          );
+        if (m.t === 'arrow') {
+          const a = Math.atan2(m.y1 - m.y2, m.x1 - m.x2),
+            L = sw * 5,
+            p = (d) => m.x1 - L * Math.cos(a + d) + ',' + (m.y1 - L * Math.sin(a + d));
+          return (
+            '<line x1="' +
+            m.x2 +
+            '" y1="' +
+            m.y2 +
+            '" x2="' +
+            m.x1 +
+            '" y2="' +
+            m.y1 +
+            '" stroke="#e53935" stroke-width="' +
+            sw +
+            '" stroke-linecap="round"/><polygon points="' +
+            m.x1 +
+            ',' +
+            m.y1 +
+            ' ' +
+            p(0.45) +
+            ' ' +
+            p(-0.45) +
+            '" fill="#e53935"/>'
+          );
+        }
+        return (
+          '<text x="' +
+          m.x1 +
+          '" y="' +
+          m.y1 +
+          '" font-size="' +
+          fs +
+          '" font-weight="700" fill="#fff" stroke="#e53935" stroke-width="' +
+          Math.round(fs / 4) +
+          '" paint-order="stroke" stroke-linejoin="round" font-family="system-ui, sans-serif">' +
+          esc(m.text) +
+          '</text>'
+        );
+      })
+      .join('');
+    return (
+      '<svg class="marks-svg"' +
+      (id ? ' id="' + id + '"' : '') +
+      ' viewBox="0 0 ' +
+      w +
+      ' ' +
+      h +
+      '" width="' +
+      w +
+      '" height="' +
+      h +
+      '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Photo annotée"><image href="' +
+      esc(url) +
+      '" x="0" y="0" width="' +
+      w +
+      '" height="' +
+      h +
+      '"/>' +
+      items +
+      '</svg>'
+    );
+  }
+  photoDialog.addEventListener(
+    'load',
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-photo-img') || !photoView)
+        return;
+      if (!img.naturalWidth) return;
+      photoView.dims = { w: img.naturalWidth, h: img.naturalHeight };
+      renderPhotoDialog();
+    },
+    true,
+  );
+  let markStart = null;
+  const svgPoint = (svg, e) => {
+    const m = svg.getScreenCTM();
+    if (!m) return null;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: Math.round(pt.x), y: Math.round(pt.y) };
+  };
+  photoDialog.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest('#mw-photo-svg');
+    if (!svg || !photoView?.tool) return;
+    e.preventDefault();
+    markStart = svgPoint(svg, e);
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+  photoDialog.addEventListener('pointerup', (e) => {
+    const svg = e.target.closest('#mw-photo-svg') || photoDialog.querySelector('#mw-photo-svg');
+    if (!svg || !markStart || !photoView?.tool) return (markStart = null);
+    const end = svgPoint(svg, e) || markStart,
+      start = markStart,
+      tool = photoView.tool,
+      text = (photoView.markText || '').trim();
+    markStart = null;
+    if (tool === 'text' && !text) {
+      message('Écrivez d’abord le texte, puis touchez la photo.', true);
+      photoDialog.querySelector('#mw-photo-mark-text')?.focus();
+      return;
+    }
+    const { rid, index } = photoView,
+      dims = photoView.dims;
+    const ok = mutate(() => {
+      const ph = findRoomById(rid).r.photos[index];
+      const marks = ph.marks || { w: dims.w, h: dims.h, items: [] };
+      if (marks.items.length >= C.MAX_MARKS) throw Error('30 annotations au plus par photo.');
+      marks.items.push({
+        t: tool,
+        x1: start.x,
+        y1: start.y,
+        x2: end.x,
+        y2: end.y,
+        ...(tool === 'text' ? { text: text.slice(0, 80) } : {}),
+      });
+      ph.marks = marks;
+    });
+    if (ok && tool === 'text') photoView.markText = '';
+    renderPhotoDialog();
+  });
+  photoDialog.addEventListener('input', (e) => {
+    if (e.target.id === 'mw-photo-mark-text' && photoView) photoView.markText = e.target.value;
   });
   photoDialog.addEventListener('change', (e) => {
     if (e.target.id !== 'mw-photo-note' || !photoView) return;
@@ -4751,6 +5348,7 @@
     esc(PH.url(ph.file, true)) +
     '">' +
     (ph.tag ? '<span>' + esc(photoTagLabel(r, ph.tag)) + '</span>' : '') +
+    (ph.marks?.items.length ? '<i class="photo-marked" title="Photo annotée">✎</i>' : '') +
     '</button>';
   function renderVisitPhotos(r) {
     const list = r?.photos || [];
@@ -5180,9 +5778,11 @@
               .map(
                 (ph, i) =>
                   '<figure><div class="rp-img">' +
-                  (PH.url(ph.file)
-                    ? '<img alt="" src="' + esc(PH.url(ph.file)) + '">'
-                    : '<span>photo absente sur cet appareil</span>') +
+                  (PH.url(ph.file) && ph.marks
+                    ? marksSvg(PH.url(ph.file), ph.marks)
+                    : PH.url(ph.file)
+                      ? '<img alt="" src="' + esc(PH.url(ph.file)) + '">'
+                      : '<span>photo absente sur cet appareil</span>') +
                   '</div><figcaption><b>' +
                   (i + 1) +
                   (ph.tag ? ' · ' + esc(photoTagLabel(x.r, ph.tag)) : '') +
@@ -6386,47 +6986,111 @@
     if (m.ref || m.client || m.sinistres.length || m.origine) at = 1;
     if (a.occupant || a.notes || a.rdv) at = 2;
     if (measured) at = 2;
-    return { m, a, rooms: rooms.length, measured, at };
+    const office = rooms.length > 0 && measured === rooms.length;
+    return { m, a, rooms: rooms.length, measured, at, office, step: office ? 3 : at };
+  }
+  // 0.21.0 (AvG) : Mes missions comme liste du jour. Couleur du sinistre, étape, date du
+  // rendez-vous, rangées en Aujourd'hui / À venir / En cours / Au bureau.
+  const SINISTRE_CLASS = {
+    'Suies / incendie': 'is-suies',
+    'Dégât des eaux': 'is-dde',
+    Plomb: 'is-plomb',
+    Amiante: 'is-amiante',
+  };
+  const localDay = (d) =>
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0');
+  function rdvText(rdv, today) {
+    const d = new Date(rdv);
+    if (!rdv || Number.isNaN(+d)) return '';
+    const time = /T\d/.test(rdv)
+      ? ' ' +
+        d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')
+      : '';
+    if (localDay(d) === today) return 'RDV aujourd’hui' + time;
+    return (
+      'RDV ' +
+      d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) +
+      time
+    );
+  }
+  function missionCard(pr, i, today) {
+    const s = journeySummary(pr);
+    const tags = s.m.sinistres.map((x) => '<span class="tag">' + esc(x) + '</span>').join('');
+    const meta = [s.m.origine, s.m.bpu && 'BPU ' + s.m.bpu].filter(Boolean).join(' · ');
+    const stage = s.office
+        ? 'Visite faite · au bureau'
+        : s.measured
+          ? 'Visite · ' + s.measured + ' / ' + s.rooms + ' pièce' + (s.rooms > 1 ? 's' : '')
+          : s.a.occupant || s.a.notes || s.a.rdv
+            ? 'Appel fait'
+            : s.m.ref || s.m.client || s.m.sinistres.length || s.m.origine
+              ? 'Mission reçue'
+              : 'À commencer',
+      bars = [0, 1, 2, 3]
+        .map(
+          (k) =>
+            '<i class="' + (k < s.step ? 'is-done' : k === s.step ? 'is-current' : '') + '"></i>',
+        )
+        .join('');
+    return (
+      '<button type="button" class="mission-card cursor-interaction ' +
+      (SINISTRE_CLASS[s.m.sinistres[0]] || '') +
+      '" data-open-project="' +
+      i +
+      '"' +
+      (i === active ? ' aria-current="true"' : '') +
+      '><span class="mission-tags">' +
+      (needsBackup(pr) ? '<span class="tag backup-tag">À sauvegarder</span>' : '') +
+      tags +
+      (meta ? '<span class="tag quiet-tag">' + esc(meta) + '</span>' : '') +
+      '</span><span class="mission-title"><strong>' +
+      esc(pr.name) +
+      '</strong>' +
+      (s.a.rdv ? '<span class="mission-rdv">' + esc(rdvText(s.a.rdv, today)) + '</span>' : '') +
+      '</span>' +
+      ([s.m.client, s.m.adresse].filter(Boolean).length
+        ? '<span class="muted">' +
+          esc([s.m.client, s.m.adresse].filter(Boolean).join(' · ')) +
+          '</span>'
+        : '<span role="link" class="fix-link is-todo" data-fix-mission="client">Client et adresse à renseigner →</span>') +
+      '<span class="mission-meta"><span>' +
+      esc(s.m.ref || 'Sans n° de mission') +
+      '</span><span>' +
+      esc(stage) +
+      '</span></span><span class="mission-steps" aria-hidden="true">' +
+      bars +
+      '</span></button>'
+    );
   }
   function renderHome() {
+    const today = localDay(new Date()),
+      groups = [
+        ['Aujourd’hui', []],
+        ['À venir', []],
+        ['En cours', []],
+        ['Au bureau', []],
+      ];
+    projects.forEach((pr, i) => {
+      const s = journeySummary(pr),
+        d = s.a.rdv ? new Date(s.a.rdv) : null,
+        day = d && !Number.isNaN(+d) ? localDay(d) : '';
+      const g = s.office ? 3 : day === today ? 0 : day > today ? 1 : 2;
+      groups[g][1].push({ pr, i, key: day ? s.a.rdv : '~' });
+    });
+    for (const [, list] of groups)
+      list.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    const shown = groups.filter(([, list]) => list.length);
     q('#mw-home-list').innerHTML = projects.length
-      ? projects
-          .map((pr, i) => {
-            const s = journeySummary(pr);
-            const tags = s.m.sinistres
-              .map((x) => '<span class="tag">' + esc(x) + '</span>')
-              .join('');
-            const meta = [s.m.origine, s.m.bpu && 'BPU ' + s.m.bpu].filter(Boolean).join(' · ');
-            return (
-              '<button type="button" class="mission-card cursor-interaction" data-open-project="' +
-              i +
-              '"' +
-              (i === active ? ' aria-current="true"' : '') +
-              '><span class="mission-tags">' +
-              (needsBackup(pr) ? '<span class="tag backup-tag">À sauvegarder</span>' : '') +
-              tags +
-              (meta ? '<span class="tag quiet-tag">' + esc(meta) + '</span>' : '') +
-              '</span><strong>' +
-              esc(pr.name) +
-              '</strong>' +
-              ([s.m.client, s.m.adresse].filter(Boolean).length
-                ? '<span class="muted">' +
-                  esc([s.m.client, s.m.adresse].filter(Boolean).join(' · ')) +
-                  '</span>'
-                : '<span role="link" class="fix-link is-todo" data-fix-mission="client">Client et adresse à renseigner →</span>') +
-              '<span class="mission-meta"><span>' +
-              esc(s.m.ref || 'Sans n° de mission') +
-              '</span><span>' +
-              s.measured +
-              ' / ' +
-              s.rooms +
-              ' pièce' +
-              (s.rooms > 1 ? 's' : '') +
-              ' mesurée' +
-              (s.measured > 1 ? 's' : '') +
-              '</span></span></button>'
-            );
-          })
+      ? shown
+          .map(
+            ([title, list]) =>
+              (shown.length > 1 ? '<h3 class="mission-group">' + title + '</h3>' : '') +
+              list.map((x) => missionCard(x.pr, x.i, today)).join(''),
+          )
           .join('')
       : '<p class="muted">Aucune mission pour l’instant.</p>';
   }
@@ -6832,7 +7496,7 @@
     q('#mw-breadcrumb').textContent = [b?.name, f?.name].filter(Boolean).join(' / ');
     q('#mw-building-name').value = b?.name || '';
     q('#mw-floor-name').value = f?.name || '';
-    q('.total-treatment').hidden = true;
+    q('#mw-head-ceiling-tile').hidden = true;
     q('.room-tools').hidden = true;
     q('.steps').hidden = true;
     q('.next-bar').hidden = true;

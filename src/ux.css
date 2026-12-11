@@ -1841,8 +1841,19 @@ body {
   margin: 0;
   font-weight: 600;
 }
-#metre-workbench .visit-recap div:nth-child(2) dd {
+#metre-workbench .visit-recap .is-clean dd {
+  color: var(--brand);
+}
+#metre-workbench .visit-recap .is-remove dd {
   color: var(--warn);
+}
+#metre-workbench .visit-recap .is-empty dt {
+  color: var(--sub);
+}
+#metre-workbench .visit-recap dl + dl {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
 }
 
 /* Surfaces : une ligne par surface. */
@@ -3785,4 +3796,468 @@ body {
 }
 #mw-report figcaption span {
   color: var(--rp-muted);
+}
+
+/* 0.19.0 : « Tous les murs » en un toucher, au-dessus du détail mur par mur. */
+#metre-workbench .surface-tile.all-walls {
+  background: var(--sel-soft);
+  border-radius: 8px;
+}
+#metre-workbench .surface-tile.all-walls .all-walls-label {
+  grid-area: name;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#metre-workbench[data-step='visite'] .surface-tile.all-walls .surface-description {
+  display: block;
+  grid-area: mat;
+  color: var(--sub);
+  font-size: 12px;
+}
+
+/* 0.19.0 : tablette, la pièce prend l'écran. Bâtiment et niveau passent dans la pastille, les
+   chiffres de la pièce (déjà sur le plan, les surfaces et « Ce qui part au Bureau ») se cachent. */
+@media (max-width: 900px) {
+  #metre-workbench .organize .side-location {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    margin: 0 0 10px;
+  }
+  #metre-workbench .organize .side-location[hidden] {
+    display: none;
+  }
+  #metre-workbench .organize .side-location select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #metre-workbench[data-step='visite'] .workspace-context .room-metrics {
+    display: none;
+  }
+}
+#metre-workbench[data-step='visite'] .surface-tile > [data-edit-zones] {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 0.20.0 : le plan, télécommande de la pièce. État de chaque mur en couleur + fiche du mur. */
+#metre-workbench #mw-free-canvas .plan-pick {
+  stroke: transparent;
+  stroke-width: 22;
+  cursor: pointer;
+}
+#metre-workbench #mw-free-canvas .plan-pick:hover,
+#metre-workbench #mw-free-canvas .plan-pick.is-picked {
+  stroke: var(--brand);
+  stroke-opacity: 0.3;
+}
+#metre-workbench #mw-free-canvas .plan-state {
+  stroke-width: 7;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+#metre-workbench #mw-free-canvas .plan-state.is-nettoyer {
+  stroke: var(--brand);
+}
+#metre-workbench #mw-free-canvas .plan-state.is-deposer,
+#metre-workbench #mw-free-canvas .plan-state.is-mixte {
+  stroke: var(--warn);
+}
+#metre-workbench #mw-free-canvas .plan-state.is-mixte {
+  stroke-dasharray: 14 6;
+}
+#metre-workbench #mw-free-canvas .plan-state.is-rien {
+  stroke: light-dark(#9aa3ad, #6b737c);
+}
+#metre-workbench #mw-free-canvas .plan-state.is-todo {
+  stroke-dasharray: 3 8;
+}
+#metre-workbench #mw-plan .plan-state {
+  stroke-width: 8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+#metre-workbench #mw-plan .plan-state.is-nettoyer {
+  stroke: var(--brand);
+}
+#metre-workbench #mw-plan .plan-state.is-deposer {
+  stroke: var(--warn);
+}
+#metre-workbench #mw-plan .plan-state.is-mixte {
+  stroke: var(--warn);
+  stroke-dasharray: 14 6;
+}
+#metre-workbench #mw-plan .plan-state.is-rien {
+  stroke: light-dark(#9aa3ad, #6b737c);
+}
+#metre-workbench #mw-plan .plan-state.is-todo {
+  stroke-dasharray: 3 7;
+}
+#metre-workbench .plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .plan-legend[hidden] {
+  display: none;
+}
+#metre-workbench .plan-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 4px solid var(--brand);
+}
+#metre-workbench .plan-legend .is-deposer::before {
+  border-top-color: var(--warn);
+}
+#metre-workbench .plan-legend .is-mixte::before {
+  border-top: 4px dashed var(--warn);
+}
+#metre-workbench .plan-legend .is-rien::before {
+  border-top-color: light-dark(#9aa3ad, #6b737c);
+}
+#metre-workbench .plan-legend .is-todo::before {
+  border-top: 4px dotted var(--sub);
+}
+#metre-workbench .plan-pick.is-open {
+  padding: 10px 12px;
+  border: 1px solid var(--brand);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+#metre-workbench .plan-pick .wall-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#metre-workbench .plan-pick .wall-card-head strong {
+  font-size: 15px;
+}
+#metre-workbench .plan-pick .wall-card-head span {
+  color: var(--sub);
+}
+#metre-workbench .plan-pick button.wall-card-close {
+  margin-left: auto;
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--sub);
+  font-size: 18px;
+  text-decoration: none;
+}
+#metre-workbench .plan-pick .surface-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+#metre-workbench .plan-pick .surface-action button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+#metre-workbench .plan-pick .surface-action button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .plan-pick .surface-action button.is-remove[aria-pressed='true'],
+#metre-workbench .plan-pick .surface-action button.is-mixed[aria-pressed='true'] {
+  border-color: var(--warn);
+  background: var(--warn);
+  color: #fff;
+}
+#metre-workbench .plan-pick .wall-card-finish {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-align: left;
+}
+#metre-workbench .plan-pick .wall-card-finish.is-todo {
+  color: var(--warn);
+}
+#metre-workbench .plan-pick .wall-card-add {
+  display: flex;
+  gap: 6px;
+}
+#metre-workbench .plan-pick .wall-card-add button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px dashed var(--brand);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* 0.20.0 : « Avant de quitter le chantier ». */
+#metre-workbench .leave-dialog {
+  width: min(640px, calc(100vw - 24px));
+}
+#metre-workbench .leave-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+#metre-workbench .leave-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+#metre-workbench .leave-room {
+  font-weight: 600;
+}
+#metre-workbench .leave-room small {
+  font-weight: 400;
+  color: var(--sub);
+}
+#metre-workbench .leave-list .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+#metre-workbench .leave-list .is-todo .dot {
+  background: var(--warn);
+}
+#metre-workbench .leave-asks {
+  text-align: right;
+}
+#metre-workbench .leave-asks .fix-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--warn);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+#metre-workbench .leave-ok {
+  color: var(--ok);
+}
+#metre-workbench .leave-backup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  font-size: 14px;
+}
+
+/* 0.21.0 : Bureau pleine largeur, sommaire des pièces, chiffres à copier pour Odoo. */
+@media (min-width: 901px) {
+  #metre-workbench[data-step='bureau'] .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #metre-workbench[data-step='bureau'] .shell > aside {
+    display: none;
+  }
+}
+#metre-workbench .bureau-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+#metre-workbench .bureau-index button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+#metre-workbench .bureau-index button.is-todo {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#metre-workbench .bureau-copy-help {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+#metre-workbench [data-copy] {
+  cursor: copy;
+  border-radius: 6px;
+}
+#metre-workbench [data-copy]:hover,
+#metre-workbench [data-copy]:focus-visible {
+  outline: 2px dashed var(--brand);
+  outline-offset: 2px;
+}
+#metre-workbench [data-copy].is-copied {
+  outline: 2px solid var(--ok);
+  outline-offset: 2px;
+}
+#metre-workbench .room-card {
+  scroll-margin-top: 12px;
+}
+
+/* 0.21.0 : Mes missions, liste du jour. */
+#metre-workbench .mission-group {
+  grid-column: 1 / -1;
+  margin: 10px 0 -4px;
+  font-size: 14px;
+  color: var(--sub);
+}
+#metre-workbench .mission-card {
+  border-left-width: 6px;
+}
+#metre-workbench .mission-card.is-suies {
+  border-left-color: #5a3b22;
+}
+#metre-workbench .mission-card.is-dde {
+  border-left-color: #1f78c8;
+}
+#metre-workbench .mission-card.is-plomb {
+  border-left-color: #6b7280;
+}
+#metre-workbench .mission-card.is-amiante {
+  border-left-color: #8a6d00;
+}
+#metre-workbench .mission-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+#metre-workbench .mission-rdv {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand);
+  white-space: nowrap;
+}
+#metre-workbench .mission-steps {
+  display: flex;
+  gap: 4px;
+}
+#metre-workbench .mission-steps i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--soft);
+}
+#metre-workbench .mission-steps i.is-done {
+  background: var(--ok);
+}
+#metre-workbench .mission-steps i.is-current {
+  background: var(--brand);
+}
+
+/* 0.21.0 : constats rapides (onglet Notes). */
+#metre-workbench .constats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+#metre-workbench .constats-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+#metre-workbench .constats-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#metre-workbench .constats-group > span {
+  min-width: 120px;
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench .constats-group button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+#metre-workbench .constats-group button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* 0.21.0 : photos annotées (couche SVG sur l'original). */
+#mw-report .rp-img .marks-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#metre-workbench .photo-frame .marks-svg {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 88vh;
+  touch-action: none;
+}
+#metre-workbench .photo-frame.is-annotating .marks-svg {
+  cursor: crosshair;
+  outline: 2px dashed #e53935;
+  outline-offset: -2px;
+}
+#metre-workbench .photo-annotate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#metre-workbench .photo-annotate .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#metre-workbench .photo-annotate input {
+  min-height: 40px;
+  font-size: 16px;
+}
+#metre-workbench .photo-tool-help {
+  margin: 0;
+  font-size: 12px;
+}
+#metre-workbench .photo-thumb {
+  position: relative;
+}
+#metre-workbench .photo-thumb .photo-marked {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #e53935;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
 }
