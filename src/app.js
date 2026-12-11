@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.22.0';
+  const APP_VERSION = '0.22.1';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -1097,7 +1097,7 @@
           p[0] +
           '" y="' +
           (p[1] - 8) +
-          '" text-anchor="middle">' +
+          '" class="plan-corner" text-anchor="middle">' +
           (i + 1) +
           '</text>';
       const b = points[(i + 1) % points.length];
@@ -4743,9 +4743,10 @@
     const facade = ctx().r?.shape === 'facade';
     q('#mw-bulk-mode option[value="floor"]').disabled = facade;
     q('#mw-bulk-mode option[value="ceiling"]').disabled = facade;
+    // Pas d'événement « change » ici : son écouteur rappelle renderBulk (boucle sans fin,
+    // corrigée en 0.22.1).
     if (facade && ['floor', 'ceiling'].includes(q('#mw-bulk-mode').value))
       q('#mw-bulk-mode').value = 'all';
-    q('#mw-bulk-mode').dispatchEvent(new Event('change', { bubbles: true }));
     const walls = (m.rows || []).filter((s) => s.wall),
       mode = q('#mw-bulk-mode').value;
     const valid = new Set(walls.map((s) => s.key));
@@ -5756,6 +5757,12 @@
   reportBox.id = 'mw-report';
   reportBox.hidden = true;
   document.body.append(reportBox);
+  // Dates lisibles : « 07/12/2026 », « 11/12/2026 à 12 h 39 » (0.22.1, retour terrain).
+  const rpDate = (v) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(v || ''));
+    if (!m) return v || '';
+    return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' à ' + m[4] + ' h ' + m[5] : '');
+  };
   const RP_FAMILY = { floor: 'Sol', walls: 'Murs', ceiling: 'Plafond' };
   const rpFamily = (l) => {
     const k = l.surfaces?.[0] || '';
@@ -5781,6 +5788,9 @@
         if (/^(data-|tabindex|role$)/.test(a.name)) n.removeAttribute(a.name);
     });
     svg.setAttribute('aria-label', 'Plan de ' + (r.name || 'la pièce'));
+    // Numéros d'angles : utiles pour saisir les diagonales, pas dans un rapport (0.22.1).
+    svg.querySelectorAll('.plan-corner').forEach((n) => n.remove());
+    const spread = spreadWallLabels(svg);
     const outline = svg.querySelector('polygon.outline'),
       g = C.geometry({ ...r, h: 1 }),
       action = {};
@@ -5818,7 +5828,66 @@
           .join(''),
       );
     }
-    return svg.outerHTML;
+    return (
+      svg.outerHTML +
+      (spread.length
+        ? '<p class="rp-lengths">' +
+          spread.map(([k, v]) => '<b>' + esc(k) + '</b> ' + esc(v)).join(' · ') +
+          '</p>'
+        : '')
+    );
+  }
+  // Étiquettes « E · 0,90 m » des murs courts : sur un petit mur elles se chevauchent. Celles
+  // qui se gênent ne gardent que la lettre (longueurs listées sous le plan), puis s'écartent
+  // du centre du plan jusqu'à ne plus se toucher. Renvoie les longueurs à lister.
+  function spreadWallLabels(svg) {
+    const labels = [...svg.querySelectorAll('text')]
+      .map((t) => ({ t, m: /^([A-Z])(?: · (.+))?$/.exec(t.textContent.trim()) }))
+      .filter((x) => x.m);
+    if (labels.length < 2) return [];
+    const shape = svg.querySelector('.outline');
+    const pts = shape?.points ? Array.from(shape.points, (p) => [p.x, p.y]) : [];
+    const cx = pts.length ? pts.reduce((a, p) => a + p[0], 0) / pts.length : 0,
+      cy = pts.length ? pts.reduce((a, p) => a + p[1], 0) / pts.length : 0;
+    const box = ({ t }) => {
+      const x = +t.getAttribute('x'),
+        y = +t.getAttribute('y'),
+        w = t.textContent.length * 6.6 + 4,
+        h = 15,
+        anchor = t.getAttribute('text-anchor') || 'start',
+        rotated = /rotate/.test(t.getAttribute('transform') || ''),
+        middle = t.getAttribute('dominant-baseline') === 'middle';
+      if (rotated) return [x - h / 2, y - w / 2, x + h / 2, y + w / 2];
+      const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x,
+        y0 = middle ? y - h / 2 : y - 11;
+      return [x0, y0, x0 + w, y0 + h];
+    };
+    const hit = (a, b) => {
+      const p = box(a),
+        q2 = box(b);
+      return p[0] < q2[2] && q2[0] < p[2] && p[1] < q2[3] && q2[1] < p[3];
+    };
+    const clash = () => {
+      const out = new Set();
+      for (let i = 0; i < labels.length; i++)
+        for (let j = i + 1; j < labels.length; j++)
+          if (hit(labels[i], labels[j])) out.add(labels[i]).add(labels[j]);
+      return [...out];
+    };
+    let crowded = clash();
+    if (!crowded.length) return [];
+    const short = new Set(crowded);
+    for (const x of crowded) x.t.textContent = x.m[1];
+    for (let step = 0; step < 8 && (crowded = clash()).length; step++)
+      for (const x of crowded.slice(1)) {
+        const tx = +x.t.getAttribute('x'),
+          ty = +x.t.getAttribute('y'),
+          d = Math.hypot(tx - cx, ty - cy) || 1;
+        x.t.setAttribute('x', tx + ((tx - cx) / d) * 7);
+        x.t.setAttribute('y', ty + ((ty - cy) / d) * 7);
+        x.t.removeAttribute('transform');
+      }
+    return labels.filter((x) => short.has(x) && x.m[2]).map((x) => [x.m[1], x.m[2]]);
   }
   function reportHtml(p) {
     const mission = C.missionOf(p),
@@ -5887,11 +5956,16 @@
     };
     const title =
       [mission.client, mission.adresse].filter(Boolean).join(', ') || p.name || 'Relevé';
+    // Titre de la page de garde : l'adresse du chantier (retour terrain 0.22.1).
+    const heading = mission.adresse || mission.client || p.name || 'Rapport de visite',
+      withPhotos = rooms.some((x) => (x.r.photos || []).length);
     const cover =
       '<section class="rp-page rp-cover">' +
-      '<header class="rp-top"><div><h1>Rapport de visite</h1><div class="rp-sub">Relevé de surfaces · document sans prix</div></div><div class="rp-ref">' +
+      '<header class="rp-top"><div><h1>' +
+      esc(heading) +
+      '</h1><div class="rp-sub">Rapport de visite · relevé de surfaces, document sans prix</div></div><div class="rp-ref">' +
       (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
-      (appel.rdv ? 'Visite : ' + esc(appel.rdv) + '<br>' : '') +
+      (appel.rdv ? 'Visite le ' + esc(rpDate(appel.rdv)) + '<br>' : '') +
       'Établi le ' +
       esc(today) +
       '</div></header>' +
@@ -5902,7 +5976,7 @@
         ['Sinistre', mission.sinistres.join(', ')],
         ['Origine', mission.origine],
         ['BPU', mission.bpu],
-        ['Reçue le', mission.recueLe],
+        ['Reçue le', rpDate(mission.recueLe)],
       ]) +
       '</div><div class="rp-box"><h3>Appel client</h3>' +
       dl([
@@ -5913,7 +5987,9 @@
       '</div></div>' +
       '<h2>Pièces visitées · ce qui est à faire</h2>' +
       (rooms.length
-        ? '<table class="rp-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th><th class="rp-num">Photos</th></tr></thead><tbody>' +
+        ? '<table class="rp-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th>' +
+          (withPhotos ? '<th class="rp-num">Photos</th>' : '') +
+          '</tr></thead><tbody>' +
           rooms
             .map(
               (x) =>
@@ -5928,9 +6004,10 @@
                 cell(x, 'floor') +
                 cell(x, 'walls') +
                 cell(x, 'ceiling') +
-                '<td class="rp-num">' +
-                ((x.r.photos || []).length || '') +
-                '</td></tr>',
+                (withPhotos
+                  ? '<td class="rp-num">' + ((x.r.photos || []).length || '') + '</td>'
+                  : '') +
+                '</tr>',
             )
             .join('') +
           '</tbody></table><p class="rp-fine">Quantités par pièce et par surface, jamais additionnées entre pièces ni entre sol, murs et plafond. Détail, plan et photos de chaque pièce dans les pages suivantes.</p>'

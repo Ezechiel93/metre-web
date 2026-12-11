@@ -4444,3 +4444,14 @@ body {
   color: var(--sub);
   font-size: 12px;
 }
+
+/* 0.22.1 : longueurs des murs courts listées sous le plan du rapport */
+#mw-report .rp-lengths {
+  margin: 1.5mm 0 0;
+  color: var(--rp-muted);
+  font-size: 8.5pt;
+  text-align: center;
+}
+#mw-report .rp-lengths b {
+  color: var(--rp-ink);
+}
