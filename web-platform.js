@@ -84,8 +84,11 @@
   }
 
   // Photos : adresses blob: préparées au lancement (les vignettes s'affichent sans réseau).
+  // Coffre actif : photo et vignette chiffrées dans IndexedDB, déchiffrées en mémoire seulement.
   const urls = new Map();
   const blobOf = (bytes) => new Blob([bytes], { type: 'image/jpeg' });
+  const bytesOf = async (v) =>
+    v instanceof Blob ? new Uint8Array(await v.arrayBuffer()) : new Uint8Array(v);
   function remember(name, full, thumb) {
     forget(name);
     urls.set(name, [URL.createObjectURL(full), URL.createObjectURL(thumb)]);
@@ -97,9 +100,15 @@
   const photos = {
     async save(name, full, thumb) {
       if (!PHOTO_FILE.test(name)) throw Error('Photo refusée.');
-      const entry = { full: blobOf(full), thumb: blobOf(thumb) };
+      if (vault.configured && !vault.keys) throw Error('Métré est verrouillé.');
+      const entry = vault.keys
+        ? {
+            full: await V.sealBytes(vault.keys, full),
+            thumb: await V.sealBytes(vault.keys, thumb),
+          }
+        : { full: blobOf(full), thumb: blobOf(thumb) };
       await put('photos', name, entry);
-      remember(name, entry.full, entry.thumb);
+      remember(name, blobOf(full), blobOf(thumb));
       return true;
     },
     async remove(name) {
@@ -109,26 +118,206 @@
     },
     async read(name) {
       const entry = PHOTO_FILE.test(name) ? await get('photos', name) : null;
-      return entry ? new Uint8Array(await entry.full.arrayBuffer()) : null;
+      if (!entry) return null;
+      const bytes = await bytesOf(entry.full);
+      if (!V?.isSealedBytes(bytes)) return bytes;
+      if (!vault.keys) throw Error('Métré est verrouillé.');
+      return V.openBytes(vault.keys, bytes);
     },
     url: (name, thumb) => urls.get(name)?.[thumb ? 1 : 0] || '',
   };
   async function preparePhotos() {
-    const d = await db();
-    await new Promise((resolve, reject) => {
-      const t = d.transaction('photos', 'readonly');
-      t.objectStore('photos').openCursor().onsuccess = (e) => {
-        const c = e.target.result;
-        if (!c) return;
-        if (PHOTO_FILE.test(c.key) && c.value?.full && c.value?.thumb)
-          remember(c.key, c.value.full, c.value.thumb);
-        c.continue();
-      };
-      t.oncomplete = resolve;
-      t.onerror = () => reject(t.error);
-    });
+    const names = (await keys('photos')).filter((k) => PHOTO_FILE.test(k));
+    for (const name of names) {
+      const e = await get('photos', name);
+      if (!e?.full || !e?.thumb) continue;
+      let full = await bytesOf(e.full),
+        thumb = await bytesOf(e.thumb);
+      if (V?.isSealedBytes(full)) {
+        if (!vault.keys) continue;
+        full = await V.openBytes(vault.keys, full);
+        thumb = await V.openBytes(vault.keys, thumb);
+      }
+      remember(name, blobOf(full), blobOf(thumb));
+    }
     window.dispatchEvent(new Event('metre-photos-ready'));
   }
+
+  // ── Coffre (0.24.0) : verrou par code et chiffrement sur la tablette ────────────────────
+  // Coffre dans IndexedDB (donnees/metre-coffre), clés en mémoire de la page seulement.
+  // Une fois déverrouillé, les relevés sont lus en mémoire (storage ci-dessous) et chaque
+  // écriture est chiffrée puis copiée dans IndexedDB. Plus rien en clair dans localStorage.
+  const V = typeof MetreVault !== 'undefined' ? MetreVault : null;
+  const RECORD = 'metre-coffre',
+    TRIES = 'metre-coffre-essais';
+  const vault = { configured: false, keys: null, record: null, ready: null, memory: new Map() };
+  const savedAt = (raw) => {
+    try {
+      return Number(JSON.parse(raw).savedAt) || 0;
+    } catch {
+      return -1;
+    }
+  };
+  const triesNow = async () =>
+    (await get('donnees', TRIES).catch(() => null)) || { failures: 0, until: 0 };
+  const waitFor = (n) => (n < 5 ? 0 : Math.min(15 * 60 * 1000, 30000 * 2 ** (n - 5)));
+  async function checkPin(pin) {
+    const t = await triesNow(),
+      wait = t.until - Date.now();
+    if (wait > 0)
+      throw Object.assign(Error('Trop de codes faux. Réessaie dans un moment.'), { wait });
+    try {
+      const k = await V.unlockWithPin(vault.record, pin);
+      await put('donnees', TRIES, { failures: 0, until: 0 });
+      return k;
+    } catch (error) {
+      if (!error.wrongSecret) throw error;
+      const failures = t.failures + 1,
+        w = waitFor(failures);
+      await put('donnees', TRIES, { failures, until: w ? Date.now() + w : 0 });
+      throw Object.assign(Error('Code incorrect.'), { wrongSecret: true, wait: w });
+    }
+  }
+  // Chiffre tout ce qui est encore en clair (localStorage, IndexedDB, photos). Chaque élément
+  // est relu et vérifié avant que la version en clair soit remplacée ou effacée.
+  async function migrate() {
+    const k = vault.keys;
+    let done = 0;
+    const names = new Set((await keys('donnees')).filter((n) => KEY.test(n)));
+    for (let i = 0; i < localStorage.length; i++)
+      if (KEY.test(localStorage.key(i))) names.add(localStorage.key(i));
+    for (const name of names) {
+      const stored = await get('donnees', name).catch(() => null);
+      let best = typeof stored === 'string' ? await V.openText(k, stored) : null;
+      const local = localStorage.getItem(name);
+      if (
+        local !== null &&
+        !V.isSealedText(local) &&
+        (best === null || savedAt(local) > savedAt(best))
+      )
+        best = local;
+      if (
+        best !== null &&
+        (typeof stored !== 'string' || !V.isSealedText(stored) || best === local)
+      ) {
+        const sealed = await V.sealText(k, best);
+        if ((await V.openText(k, sealed)) !== best) throw Error('Vérification du chiffrement.');
+        await put('donnees', name, sealed);
+        done++;
+      }
+    }
+    // Copies horodatées et photos : vérifiées une fois pour toutes (ensuite toujours chiffrées).
+    const firstTime = !(await get('donnees', RECORD + '-migre').catch(() => null));
+    for (const name of firstTime ? await keys('sauvegardes') : []) {
+      const v = await get('sauvegardes', name);
+      if (typeof v === 'string' && !V.isSealedText(v)) {
+        await put('sauvegardes', name, await V.sealText(k, v));
+        done++;
+      }
+    }
+    for (const name of firstTime ? await keys('photos') : []) {
+      const e = await get('photos', name);
+      if (!e?.full || !e?.thumb) continue;
+      const full = await bytesOf(e.full),
+        thumb = await bytesOf(e.thumb);
+      if (V.isSealedBytes(full) && V.isSealedBytes(thumb)) continue;
+      await put('photos', name, {
+        full: V.isSealedBytes(full) ? full : await V.sealBytes(k, full),
+        thumb: V.isSealedBytes(thumb) ? thumb : await V.sealBytes(k, thumb),
+      });
+      done++;
+    }
+    if (firstTime) await put('donnees', RECORD + '-migre', true);
+    // Tout est chiffré dans IndexedDB : les copies en clair du navigateur sont effacées.
+    for (const name of names) localStorage.removeItem(name);
+    return done;
+  }
+  async function open(k) {
+    vault.keys = k;
+    const migrated = await migrate();
+    for (const name of (await keys('donnees')).filter((n) => KEY.test(n))) {
+      const v = await get('donnees', name);
+      if (typeof v === 'string') vault.memory.set(name, await V.openText(k, v));
+    }
+    window.MetrePlatform.storage = sealedStorage;
+    preparePhotos().catch((error) => console.error('Photos indisponibles', error));
+    return { migrated };
+  }
+  // Même interface synchrone que localStorage, pour app.js.
+  const sealedStorage = {
+    getItem: (key) => (vault.memory.has(key) ? vault.memory.get(key) : null),
+    setItem(key, value) {
+      if (!KEY.test(key) || typeof value !== 'string') throw Error('Clé de stockage refusée.');
+      vault.memory.set(key, value);
+      queue = queue
+        .then(async () => {
+          const sealed = await V.sealText(vault.keys, value);
+          await put('donnees', key, sealed);
+          if (key === MAIN) await snapshot(sealed);
+        })
+        .catch((error) => console.error('Enregistrement chiffré impossible', error));
+    },
+    removeItem(key) {
+      vault.memory.delete(key);
+      queue = queue.then(() => del('donnees', key)).catch(() => {});
+    },
+  };
+  const ops = {
+    async status() {
+      await vault.ready;
+      const t = await triesNow();
+      return {
+        configured: vault.configured,
+        unlocked: !!vault.keys,
+        wait: Math.max(0, t.until - Date.now()),
+      };
+    },
+    async setup({ pin, recoveryKey }) {
+      await vault.ready;
+      if (vault.configured) throw Error('Métré est déjà protégé par un code.');
+      const made = await V.create(pin, recoveryKey);
+      await put('donnees', RECORD, made.record);
+      vault.record = made.record;
+      vault.configured = true;
+      return open(made.keys);
+    },
+    async unlock({ pin }) {
+      return open(await checkPin(pin));
+    },
+    close() {
+      vault.keys = null;
+      return true;
+    },
+    async verify({ pin }) {
+      await checkPin(pin);
+      return true;
+    },
+    async recover({ recoveryKey, pin }) {
+      const k = await V.unlockWithRecovery(vault.record, recoveryKey);
+      vault.record = await V.changePin(vault.record, k, pin);
+      await put('donnees', RECORD, vault.record);
+      await put('donnees', TRIES, { failures: 0, until: 0 });
+      return vault.keys ? { migrated: 0 } : open(k);
+    },
+    async changePin({ pin, newPin }) {
+      const k = await checkPin(pin);
+      vault.record = await V.changePin(vault.record, k, newPin);
+      await put('donnees', RECORD, vault.record);
+      return true;
+    },
+    async showRecovery({ pin }) {
+      return V.recoveryKeyOf(vault.record, await checkPin(pin));
+    },
+    async sealBackup({ bytes }) {
+      if (!vault.keys) throw Error('Métré est verrouillé.');
+      return V.sealBackup(vault.keys, bytes);
+    },
+    async openBackup({ bytes, recoveryKey }) {
+      const k = recoveryKey ? await V.backupKeysFromRecovery(recoveryKey) : vault.keys;
+      if (!k) throw Object.assign(Error('Clé de secours nécessaire.'), { wrongSecret: true });
+      return V.openBackup(k, bytes);
+    },
+  };
 
   // Exports : menu de partage de l'appareil si possible, sinon téléchargement.
   async function deliver(name, blob) {
@@ -155,6 +344,7 @@
     name: 'web',
     mirror,
     photos,
+    vault: V && window.crypto?.subtle ? { call: (op, args = {}) => ops[op](args) } : undefined,
     saveZip: (name, bytes) => deliver(name, new Blob([bytes], { type: 'application/zip' })),
     saveFile: (name, content) =>
       deliver(
@@ -165,8 +355,18 @@
       ),
   };
   navigator.storage?.persist?.().catch(() => {});
-  if (startedEmpty) queue = restoreIfEmpty().catch(() => {});
-  preparePhotos().catch((error) => console.error('Photos indisponibles', error));
+  vault.ready = get('donnees', RECORD)
+    .then((record) => {
+      vault.record = record || null;
+      vault.configured = !!record;
+    })
+    .catch(() => {});
+  // Sans coffre : comme avant. Avec coffre : rien n'est lu avant le bon code.
+  vault.ready.then(() => {
+    if (vault.configured) return;
+    if (startedEmpty) queue = restoreIfEmpty().catch(() => {});
+    preparePhotos().catch((error) => console.error('Photos indisponibles', error));
+  });
   if (
     'serviceWorker' in navigator &&
     (location.protocol === 'https:' || location.hostname === 'localhost')

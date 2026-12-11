@@ -1,5 +1,6 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
-(() => {
+// 0.24.0 : démarre seulement une fois Métré déverrouillé (src/lock.js).
+(typeof MetreLock !== 'undefined' ? MetreLock.run : (fn) => fn())(() => {
   const C = MetreCore,
     U = MetreUX,
     T = MetreTransfer,
@@ -8,7 +9,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.23.2';
+  const APP_VERSION = '0.24.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -167,6 +168,9 @@
   // l'application de bureau) ET dans le navigateur, qui reste la copie de repli et permet de
   // revenir à une ancienne version. Au chargement, la copie la plus récente gagne ; un premier
   // lancement reprend les relevés du navigateur sans perte (migration).
+  // 0.24.0 : Métré protégé par un code → seul le stockage chiffré est utilisé ; plus aucune
+  // copie en clair dans la mémoire du navigateur.
+  const sealed = typeof MetreLock !== 'undefined' && MetreLock.active;
   const fileStore = window.MetrePlatform?.storage || null,
     savedAtOf = (raw) => {
       try {
@@ -178,6 +182,7 @@
   const persistence = MetreStorage.create(
       {
         getItem: (key) => {
+          if (sealed) return fileStore.getItem(key);
           const local = localStorage.getItem(key);
           if (!fileStore) return local;
           const disk = fileStore.getItem(key);
@@ -185,6 +190,7 @@
           return savedAtOf(local) > savedAtOf(disk) ? local : disk;
         },
         setItem: (key, value) => {
+          if (sealed) return fileStore.setItem(key, value);
           localStorage.setItem(key, value);
           if (fileStore) fileStore.setItem(key, value);
           else window.MetrePlatform?.mirror?.(key, value);
@@ -6544,9 +6550,15 @@
     const { p } = ctx();
     if (!p) return;
     message('Préparation de la sauvegarde…');
-    const out = await T.exportDossier(p, photoBytes, APP_VERSION),
-      name = fileSafe(p.name || 'releve').slice(0, 60) + '-metre.zip',
-      saved = await saveZipFile(name, out.bytes, 'dossier');
+    const out = await T.exportDossier(p, photoBytes, APP_VERSION);
+    // 0.24.0 : Métré protégé → sauvegarde chiffrée (.metre), lisible seulement avec la clé.
+    let name = fileSafe(p.name || 'releve').slice(0, 60) + '-metre.zip',
+      bytes = out.bytes;
+    if (sealed) {
+      bytes = await MetreLock.sealBackup(bytes);
+      name = name.replace(/\.zip$/, '.metre');
+    }
+    const saved = await saveZipFile(name, bytes, 'dossier');
     if (!saved) {
       message('Sauvegarde annulée.');
       return;
@@ -6643,7 +6655,13 @@
     return { added, missing };
   }
   async function importBackup(file) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bytes = new Uint8Array(await file.arrayBuffer());
+    // 0.24.0 : sauvegarde chiffrée (.metre) → déchiffrée en mémoire, puis lue comme un ZIP.
+    if (typeof MetreVault !== 'undefined' && MetreVault.isBackup(bytes)) {
+      if (typeof MetreLock === 'undefined' || !MetreLock.available)
+        throw Error('sauvegarde chiffrée : à ouvrir avec Métré sur le PC ou la tablette.');
+      bytes = await MetreLock.openBackup(bytes);
+    }
     let raw,
       photos = new Map();
     if (T.isZip(bytes)) ({ project: raw, photos } = await T.readDossier(bytes));
@@ -7478,6 +7496,13 @@
   }
   q('#mw-export').addEventListener('click', () => download('csv'));
   q('#mw-import').addEventListener('click', () => q('#mw-file').click());
+  if (typeof MetreLock !== 'undefined' && MetreLock.available) {
+    q('#mw-security').hidden = false;
+    q('#mw-security').addEventListener('click', () => {
+      q('.file-menu')?.removeAttribute('open');
+      MetreLock.openSettings();
+    });
+  }
   q('#mw-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -8254,4 +8279,4 @@
         true,
       );
   }
-})();
+});
