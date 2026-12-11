@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* UX policy only. All geometry, deductions and quantities come from MetreCore. */
 const MetreUX = (() => {
   const policy = 'neutral-v2';

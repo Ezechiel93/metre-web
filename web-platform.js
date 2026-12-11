@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Version web hors ligne (0.13.0) : pour les appareils où l'APK ne peut pas être installé
 // (tablette gérée par l'entreprise). Aucune donnée ne quitte l'appareil : la page est servie
 // une fois, puis tout fonctionne sans réseau (service worker).

@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* Persistence only: calculations and schema 2 projects stay in MetreCore. */
 const MetreStorage = (() => {
   const key = 'metre-workbench-v2';

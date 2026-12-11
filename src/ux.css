@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* UX V2 lot 1: existing screens and controls, neutral workstation layout. */
 /* Thèmes : clair (chantier, sans blanc éblouissant en fond), sombre (bureau) ou automatique,
    selon html[data-theme]. Toutes les couleurs passent par light-dark() et les variables ci-dessous. */
@@ -4624,4 +4625,18 @@ body {
 }
 #metre-workbench .room-extra .hum-num {
   font-style: normal;
+}
+
+/* À propos (0.23.2) : auteur et droits. */
+#metre-workbench .top .app-version {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+#metre-workbench .about-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

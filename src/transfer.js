@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* Transfert d'un relevé entre appareils (0.16.0) : tablette → PC sans rien perdre.
  *
  * Un « dossier Métré » est un fichier ZIP qui contient :

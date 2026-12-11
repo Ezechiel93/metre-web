@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Thème d'affichage : chargé de façon bloquante dans <head> pour éviter un flash de couleurs.
 // Valeurs : 'auto' (suit le système, par défaut), 'light', 'dark'. Stocké hors des relevés.
 (function () {

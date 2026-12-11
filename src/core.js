@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 const MetreCore = (() => {
   const uid = () =>
     globalThis.crypto?.randomUUID?.() ||

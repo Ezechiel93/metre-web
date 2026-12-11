@@ -1,3 +1,4 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 (() => {
   const C = MetreCore,
     U = MetreUX,
@@ -7,7 +8,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.23.1';
+  const APP_VERSION = '0.23.2';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -8223,6 +8224,16 @@
   render();
   // Version visible dans l'en-tête : permet de vérifier d'un coup d'œil ce qui est installé.
   q('#mw-version').textContent = 'v' + APP_VERSION;
+  // À propos : auteur et droits (demande AvG 2026-12-11 : montrer que Métré est son projet).
+  q('#mw-about-version').textContent = APP_VERSION;
+  const aboutDialog = q('#mw-about-dialog'),
+    openAbout = () => {
+      q('.file-menu')?.removeAttribute('open');
+      if (!aboutDialog.open) aboutDialog.showModal();
+    };
+  q('#mw-version').addEventListener('click', openAbout);
+  q('#mw-about').addEventListener('click', openAbout);
+  q('#mw-about-close').addEventListener('click', () => aboutDialog.close());
   if (!storageAvailable) {
     q('#mw-save-state').textContent = 'Sauvegarde locale indisponible';
     message(
