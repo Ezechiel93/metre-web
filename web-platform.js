@@ -161,9 +161,15 @@
   const triesNow = async () =>
     (await get('donnees', TRIES).catch(() => null)) || { failures: 0, until: 0 };
   const waitFor = (n) => (n < 5 ? 0 : Math.min(15 * 60 * 1000, 30000 * 2 ** (n - 5)));
+  // 0.25.0 : après 10 codes faux de suite, clé de secours obligatoire.
+  const blockedError = () =>
+    Object.assign(Error('10 codes faux : ouvre Métré avec ta clé de secours.'), {
+      needRecovery: true,
+    });
   async function checkPin(pin) {
     const t = await triesNow(),
       wait = t.until - Date.now();
+    if (t.failures >= 10) throw blockedError();
     if (wait > 0)
       throw Object.assign(Error('Trop de codes faux. Réessaie dans un moment.'), { wait });
     try {
@@ -173,8 +179,9 @@
     } catch (error) {
       if (!error.wrongSecret) throw error;
       const failures = t.failures + 1,
-        w = waitFor(failures);
+        w = failures >= 10 ? 0 : waitFor(failures);
       await put('donnees', TRIES, { failures, until: w ? Date.now() + w : 0 });
+      if (failures >= 10) throw blockedError();
       throw Object.assign(Error('Code incorrect.'), { wrongSecret: true, wait: w });
     }
   }
@@ -270,6 +277,7 @@
         configured: vault.configured,
         unlocked: !!vault.keys,
         wait: Math.max(0, t.until - Date.now()),
+        needRecovery: t.failures >= 10,
       };
     },
     async setup({ pin, recoveryKey }) {

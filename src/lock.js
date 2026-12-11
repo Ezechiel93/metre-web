@@ -405,13 +405,20 @@ const MetreLock = (() => {
 
   // ── Déverrouillage ───────────────────────────────────────────────────────────────────
   // op = 'unlock' au lancement (déchiffre), 'verify' quand l'appli est déjà ouverte.
-  function unlockScreen(op) {
+  function unlockScreen(op, blocked = false) {
     return new Promise((resolve) => {
-      const forgot = async () => {
-        const key = await askRecoveryKey({
-          title: 'Code oublié',
-          text: 'Tape ta clé de secours (20 caractères), puis choisis un nouveau code.',
-        });
+      const forgot = async (needed = false) => {
+        const key = await askRecoveryKey(
+          needed === true
+            ? {
+                title: 'Clé de secours nécessaire',
+                text: 'Après 10 codes faux, ou sur un autre PC, le code ne suffit plus. Tape ta clé de secours (20 caractères), puis choisis un nouveau code.',
+              }
+            : {
+                title: 'Code oublié',
+                text: 'Tape ta clé de secours (20 caractères), puis choisis un nouveau code.',
+              },
+        );
         if (!key) return show(pad());
         const pin = await choosePin({
           title: 'Nouveau code',
@@ -432,13 +439,20 @@ const MetreLock = (() => {
           icon: true,
           title: 'Métré est verrouillé',
           text: 'Tape ton code.',
-          links: [link('Code oublié ? Utiliser la clé de secours', forgot)],
+          links: [link('Code oublié ? Utiliser la clé de secours', () => forgot())],
           onPin: async (pin) => {
-            await call(op, { pin });
+            try {
+              await call(op, { pin });
+            } catch (error) {
+              // 10 codes faux : on passe directement à la clé de secours.
+              if (error.needRecovery) setTimeout(() => forgot(true), 1500);
+              throw error;
+            }
             resolve();
           },
         });
       show(pad());
+      if (blocked) setTimeout(() => forgot(true), 0);
     });
   }
   async function lockNow() {
@@ -494,7 +508,7 @@ const MetreLock = (() => {
   async function decide(status) {
     state.configured = status.configured;
     if (status.configured && !status.unlocked) {
-      await unlockScreen('unlock');
+      await unlockScreen('unlock', !!status.needRecovery);
       state.active = true;
     } else if (status.configured) state.active = true;
     else if (status.offer !== false && !sessionStorage.getItem(LATER)) {

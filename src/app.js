@@ -9,7 +9,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.24.0';
+  const APP_VERSION = '0.25.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -7741,6 +7741,135 @@
           .join('')
       : '<p class="muted">Aucune mission pour l’instant.</p>';
   }
+  // ── 0.25.0 : dossiers anciens (RGPD, durée de conservation) ─────────────────────────────
+  // Un dossier non modifié depuis OLD_MONTHS mois est signalé dans Mes missions. Rien n'est
+  // supprimé sans confirmation, rien ne bloque ; « Plus tard » masque le rappel 30 jours.
+  // Une suppression ici est définitive (relevé + photos) : c'est le but, et c'est annoncé.
+  const OLD_MONTHS = 12,
+    OLD_LATER = 'metre-anciens-plus-tard';
+  const oldLabel =
+    OLD_MONTHS % 12 ? OLD_MONTHS + ' mois' : OLD_MONTHS === 12 ? '1 an' : OLD_MONTHS / 12 + ' ans';
+  function oldProjects() {
+    const limit = new Date();
+    limit.setMonth(limit.getMonth() - OLD_MONTHS);
+    return projects.filter((pr) => {
+      const t = Date.parse(pr.updatedAt || '');
+      return Number.isFinite(t) && t < +limit;
+    });
+  }
+  function renderOldBanner() {
+    let bar = q('#mw-old-banner');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'mw-old-banner';
+      bar.className = 'old-banner';
+      bar.setAttribute('role', 'status');
+      q('#mw-home-list').before(bar);
+    }
+    const list = oldProjects(),
+      later = Number(localStorage.getItem(OLD_LATER)) || 0;
+    bar.hidden = !list.length || Date.now() < later;
+    if (bar.hidden) return;
+    bar.innerHTML =
+      '<span>' +
+      (list.length > 1
+        ? list.length + ' dossiers n’ont pas été modifiés depuis plus de ' + oldLabel + '.'
+        : '1 dossier n’a pas été modifié depuis plus de ' + oldLabel + '.') +
+      ' Les données clients ne doivent pas être gardées plus que nécessaire.</span>' +
+      '<button type="button" data-old-review class="cursor-interaction">Faire le tri</button>' +
+      '<button type="button" data-old-later class="icon-action cursor-interaction" aria-label="Plus tard" data-tooltip="Plus tard (30 jours)">×</button>';
+  }
+  const oldDialog = document.createElement('dialog');
+  oldDialog.id = 'mw-old-dialog';
+  oldDialog.className = 'delete-dialog old-dialog';
+  oldDialog.setAttribute('aria-labelledby', 'mw-old-title');
+  root.append(oldDialog);
+  function openOldReview() {
+    const list = oldProjects();
+    if (!list.length) return;
+    const day = (iso) => new Date(iso).toLocaleDateString('fr-FR');
+    oldDialog.innerHTML =
+      '<h3 id="mw-old-title">Dossiers anciens</h3>' +
+      '<p class="muted">Non modifiés depuis plus de ' +
+      oldLabel +
+      '. Coche ceux à supprimer. Pense à garder ce qui est utile dans Odoo, ou à faire une sauvegarde avant.</p>' +
+      '<div class="old-list">' +
+      list
+        .map(
+          (pr) =>
+            '<label class="old-row"><input type="checkbox" data-old-id="' +
+            esc(pr.id) +
+            '"><span><strong>' +
+            esc(pr.name || 'Relevé sans nom') +
+            '</strong><small>Modifié le ' +
+            esc(day(pr.updatedAt)) +
+            ' · ' +
+            T.photoFiles(pr).length +
+            ' photo' +
+            (T.photoFiles(pr).length > 1 ? 's' : '') +
+            '</small></span></label>',
+        )
+        .join('') +
+      '</div><p class="fineprint" id="mw-old-warn" hidden>Suppression définitive : le relevé et ses photos ne pourront pas être récupérés.</p>' +
+      '<div class="delete-actions"><button type="button" data-old-close class="cursor-interaction" autofocus>Fermer</button>' +
+      '<button type="button" data-old-delete class="danger-fill cursor-interaction" disabled>Supprimer la sélection</button></div>';
+    oldDialog.showModal();
+  }
+  function selectedOld() {
+    return [...oldDialog.querySelectorAll('[data-old-id]:checked')].map((n) => n.dataset.oldId);
+  }
+  oldDialog.addEventListener('change', () => {
+    const n = selectedOld().length,
+      btn = oldDialog.querySelector('[data-old-delete]');
+    btn.disabled = !n;
+    btn.textContent = n
+      ? 'Supprimer ' + n + ' dossier' + (n > 1 ? 's' : '')
+      : 'Supprimer la sélection';
+    btn.dataset.confirm = '';
+    oldDialog.querySelector('#mw-old-warn').hidden = true;
+  });
+  oldDialog.addEventListener('click', (e) => {
+    if (e.target.closest('[data-old-close]')) return oldDialog.close();
+    const btn = e.target.closest('[data-old-delete]');
+    if (!btn) return;
+    const ids = new Set(selectedOld());
+    if (!ids.size) return;
+    // Deux appuis : le premier affiche l'avertissement, le second supprime.
+    if (!btn.dataset.confirm) {
+      btn.dataset.confirm = '1';
+      btn.textContent = 'Confirmer la suppression définitive';
+      oldDialog.querySelector('#mw-old-warn').hidden = false;
+      return;
+    }
+    const gone = projects.filter((pr) => ids.has(pr.id)),
+      files = gone.flatMap((pr) => T.photoFiles(pr));
+    const keep = projects[active];
+    if (
+      !mutate(() => {
+        projects = projects.filter((pr) => !ids.has(pr.id));
+        if (!projects.length) projects = [U.project(C)];
+        if (lastDeleted?.kind === 'project' && ids.has(lastDeleted.item?.id)) lastDeleted = null;
+        active = Math.max(0, projects.indexOf(keep));
+        selectedB = selectedF = selectedR = null;
+      })
+    )
+      return;
+    for (const f of files) PH.remove(f).catch(() => {});
+    oldDialog.close();
+    message(
+      gone.length +
+        ' dossier' +
+        (gone.length > 1 ? 's supprimés' : ' supprimé') +
+        ' définitivement.',
+    );
+  });
+  q('#mw-home').addEventListener('click', (e) => {
+    if (e.target.closest('[data-old-review]')) openOldReview();
+    else if (e.target.closest('[data-old-later]')) {
+      localStorage.setItem(OLD_LATER, String(Date.now() + 30 * 24 * 3600 * 1000));
+      renderOldBanner();
+    }
+  });
   function renderJourney() {
     const p = ctx().p;
     const home = view === 'home' || !p;
@@ -7753,6 +7882,7 @@
     root.dataset.step = home ? '' : currentStep();
     if (home) {
       renderHome();
+      renderOldBanner();
       return;
     }
     const step = currentStep(),

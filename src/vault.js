@@ -144,7 +144,7 @@ const MetreVault = (() => {
     if (
       !record ||
       record.format !== FORMAT ||
-      !record.pin?.wrap ||
+      !(record.pin?.wrap || record.pin?.os) || // os : enveloppe liée au PC (desktop/vault-host.cjs)
       !record.recovery?.wrap ||
       !record.recovery?.copy ||
       !record.backup ||

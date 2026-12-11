@@ -154,6 +154,43 @@ const MetreTransfer = (() => {
   }
 
   const isJpeg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  // 0.25.0 : métadonnées retirées des photos reprises (position GPS, appareil, date EXIF…).
+  // Les segments APP1 à APP13 et APP15 (EXIF, XMP, IPTC…) et les commentaires sont enlevés ;
+  // APP0 (JFIF), le profil couleur ICC et APP14 (Adobe) sont gardés, l'image elle-même n'est pas touchée.
+  // Les photos prises dans Métré n'en ont déjà pas (réduites et réencodées avant d'être gardées).
+  function stripJpegMeta(b) {
+    if (!isJpeg(b)) return b;
+    const keep = [b.subarray(0, 2)];
+    let i = 2;
+    while (i + 4 <= b.length) {
+      if (b[i] !== 0xff) return b; // structure inattendue : photo laissée telle quelle
+      const marker = b[i + 1];
+      if (marker === 0xda) break; // début de l'image : la suite est recopiée sans changement
+      if (marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+        keep.push(b.subarray(i, i + 2));
+        i += 2;
+        continue;
+      }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (len < 2 || i + 2 + len > b.length) return b;
+      // APP2 « ICC_PROFILE » (couleurs) gardé ; tout autre APP2 (MPF, aperçus) retiré.
+      const icc =
+        marker === 0xe2 && String.fromCharCode(...b.subarray(i + 4, i + 15)) === 'ICC_PROFILE';
+      const meta =
+        ((marker >= 0xe1 && marker <= 0xed) || marker === 0xef || marker === 0xfe) && !icc;
+      if (!meta) keep.push(b.subarray(i, i + 2 + len));
+      i += 2 + len;
+    }
+    if (i >= b.length) return b;
+    keep.push(b.subarray(i));
+    const out = new Uint8Array(keep.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of keep) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  }
   const photoFiles = (project) => {
     const files = new Set();
     for (const b of project.buildings || [])
@@ -207,7 +244,7 @@ const MetreTransfer = (() => {
     const photos = new Map();
     for (const [name, b] of files) {
       const m = PHOTO_ENTRY.exec(name);
-      if (m && isJpeg(b)) photos.set(m[1], b);
+      if (m && isJpeg(b)) photos.set(m[1], stripJpegMeta(b));
     }
     return {
       project: data.project,
@@ -223,6 +260,17 @@ const MetreTransfer = (() => {
     bytes[2] === 0x03 &&
     bytes[3] === 0x04;
 
-  return { FORMAT, MANIFEST, zip, unzip, crc32, exportDossier, readDossier, photoFiles, isZip };
+  return {
+    FORMAT,
+    MANIFEST,
+    zip,
+    unzip,
+    crc32,
+    exportDossier,
+    readDossier,
+    photoFiles,
+    isZip,
+    stripJpegMeta,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = MetreTransfer;
