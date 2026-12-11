@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.23.0';
+  const APP_VERSION = '0.23.1';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -2187,7 +2187,7 @@
       : '';
     const sFrom =
       r.enfumage === undefined ? previousWith((x) => Number.isInteger(x.enfumage)) : null;
-    smokeSuggest.hidden = !sFrom;
+    smokeSuggest.hidden = !sFrom || !smokeShown(ctx().p, r);
     smokeSuggest.innerHTML = sFrom
       ? suggestButton('smoke', sFrom.enfumage, esc(C.ENFUMAGE[sFrom.enfumage]), sFrom)
       : '';
@@ -2343,6 +2343,14 @@
     return true;
   }
 
+  function smokeShown(p, r) {
+    const s = C.missionOf(p).sinistres;
+    return (
+      !s.includes('Dégât des eaux') ||
+      s.includes('Suies / incendie') ||
+      Number.isInteger(r?.enfumage)
+    );
+  }
   // 0.18.0 (AvG) : sinistre classé incendie → rappel pour chaque pièce sans niveau d'enfumage,
   // en lien qui mène aux boutons du niveau. Jamais bloquant pour l'export.
   const SMOKE_CIBLE = { smoke: true },
@@ -4372,6 +4380,7 @@
     Rattaché: [
       'Meuble haut de cuisine',
       'Meuble bas de cuisine',
+      'Meuble colonne',
       'Plan de travail',
       'Bloc WC',
       'Meuble vasque',
@@ -4405,11 +4414,12 @@
     'Hotte',
     'Lave-vaisselle',
     'Lave-linge',
+    'Sèche-linge',
     'Petit électroménager',
   ];
   const isAppareil = (x) => APPAREILS.includes(x.label) || x.label === 'Électroménager';
   // Meubles à façades : on demande tout de suite portes et tiroirs (cuisine haute ou basse).
-  const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$/.test(label);
+  const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$|^Meuble colonne$/.test(label);
   const MEUBLE_LABELS = [...MOBILIER.Rattaché, ...MOBILIER.Libre, ...APPAREILS];
   let mobEdit = null;
   function mobPill(x) {
@@ -4551,6 +4561,9 @@
         '</button>',
     ).join('');
     const todo = smokeMissing(ctx().p, r);
+    // 0.23.1 (AvG) : pas d'enfumage en dégât des eaux seul. Gardé si « Suies / incendie » est
+    // aussi coché, ou si la pièce a déjà un niveau (pour pouvoir le voir et le changer).
+    q('.smoke-block').hidden = !smokeShown(ctx().p, r);
     q('.smoke-block').classList.toggle('is-todo', todo);
     q('.smoke-block .question').textContent = todo ? 'Enfumage à renseigner' : 'Niveau d’enfumage';
   }
