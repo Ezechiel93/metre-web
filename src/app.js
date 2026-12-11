@@ -7,7 +7,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.21.0';
+  const APP_VERSION = '0.22.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -28,6 +28,10 @@
     tab = 'geometry',
     zoneWall = 'wallA',
     editorOpen = false,
+    // 0.22.0 : murs dépliés (choix par pièce, sinon dépliés seulement s'ils diffèrent) ;
+    // surface dont la liste « Définir le support » est ouverte.
+    wallsOpen = {},
+    supportPick = null,
     bulkWalls = new Set(),
     editingOpening = null,
     storageAvailable = true,
@@ -2094,7 +2098,9 @@
     if (e.target.closest('[data-plan-finish]')) {
       const key = pickedWall;
       requestTab('surfaces');
-      q('[data-edit-zones="' + key + '"]')?.click();
+      supportPick = key;
+      render();
+      q('#mw-surfaces [data-support-pick="' + key + '"]')?.scrollIntoView({ block: 'nearest' });
       return;
     }
     const add = e.target.closest('[data-plan-new]');
@@ -2961,14 +2967,22 @@
     svg.innerHTML = markup;
     q('#mw-perimeter').textContent = 'Périmètre : ' + fmt(m.perimeter) + ' m';
   }
+  let supportRoom = null;
   function renderSurfaces(r, m) {
+    if (r?.id !== supportRoom) supportPick = null;
+    supportRoom = r?.id;
     renderBulk(m);
     let checked = 0;
     const firstWall = m.rows.find((x) => /^wall/.test(x.key))?.key;
+    const wallRows = m.rows.filter((x) => /^wall/.test(x.key));
+    const grouped = wallRows.length > 1;
+    const unfold = grouped && wallsUnfolded(r, wallRows);
+    if (grouped && !unfold && /^wall/.test(supportPick || '')) supportPick = null;
     q('#mw-surfaces').innerHTML =
       m.rows
         .map((s) => {
-          const before = s.key === firstWall ? allWallsHtml(m) : '';
+          const isWall = grouped && /^wall/.test(s.key);
+          const before = s.key === firstWall && grouped ? allWallsHtml(m, wallRows, unfold) : '';
           const n = s.zones.filter((z) => z.treat).length;
           if (n) checked++;
           const description =
@@ -2981,9 +2995,12 @@
             before +
             '<div class="surface-tile' +
             (n ? ' is-treated' : '') +
+            (isWall ? ' is-wall-detail' : '') +
             '" data-surface-key="' +
             s.key +
-            '"><label class="check cursor-interaction"><input type="checkbox" data-surface-treat="' +
+            '"' +
+            (isWall && !unfold ? ' hidden' : '') +
+            '><label class="check cursor-interaction"><input type="checkbox" data-surface-treat="' +
             s.key +
             '" aria-label="Traiter ' +
             s.label +
@@ -2998,14 +3015,12 @@
             (n > 0 && n < s.zones.length ? '<br>Partiellement à traiter' : '') +
             '</div>' +
             surfaceActionHtml(s) +
-            '<button data-edit-zones="' +
-            s.key +
-            '" class="cursor-interaction">' +
-            (description || '+ revêtement') +
-            '</button></div>'
+            supportButtonHtml(s) +
+            '</div>'
           );
         })
         .join('') || '<div class="muted">Renseignez les dimensions de la pièce.</div>';
+    renderSupportPop(r, m);
     qa('[data-surface-treat]').forEach((n) => {
       const zones = r.surfaces[n.dataset.surfaceTreat].zones;
       n.indeterminate = zones.some((z) => z.treat) && !zones.every((z) => z.treat);
@@ -3514,33 +3529,194 @@
           ? 'mixte'
           : 'nettoyer';
   }
-  // 0.19.0 (AvG) : « Tous les murs » règle les murs d'un toucher ; un mur se règle ensuite à part.
-  function allWallsHtml(m) {
-    const walls = m.rows.filter((x) => /^wall/.test(x.key));
-    if (walls.length < 2) return '';
+  // 0.22.0 (AvG) : une seule ligne « Murs » par défaut ; le détail mur par mur sur demande.
+  // Les murs restent dépliés d'office quand ils sont réglés différemment (rien de caché).
+  const zoneKey = (z) => (z.support || '') + '\u0001' + (z.finish || '');
+  function wallsDiffer(r, wallRows) {
+    const surfs = wallRows.map((w) => r.surfaces[w.key]);
+    if (surfs.some((x) => !x || x.zones.length !== 1)) return true;
+    const states = wallRows.map(surfaceCurrent);
+    if (states.some((x) => x !== states[0]) || states[0] === 'mixte') return true;
+    return surfs.some((x) => zoneKey(x.zones[0]) !== zoneKey(surfs[0].zones[0]));
+  }
+  function wallsUnfolded(r, wallRows) {
+    if (editorOpen && /^wall/.test(zoneWall)) return true;
+    if (/^wall/.test(supportPick || '')) return true;
+    if (r.id in wallsOpen) return wallsOpen[r.id];
+    return wallsDiffer(r, wallRows);
+  }
+  const PEN =
+    '<svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5l2 2L5 11H3V9z"/></svg>';
+  const CHEVRON =
+    '<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
+  // Bouton « Définir le support » : orange tant que le revêtement manque, puis affiche le choix.
+  function supportLabel(zone) {
+    if (!zone.finish)
+      return {
+        todo: true,
+        html: PEN + (zone.support ? esc(zone.support) + ' · ' : '') + 'Définir le support',
+      };
+    return {
+      html:
+        (zone.support ? '<span>' + esc(zone.support) + ' · </span>' : '') +
+        '<b>' +
+        esc(zone.finish) +
+        '</b>' +
+        CHEVRON,
+    };
+  }
+  function supportButtonHtml(s, key = s.key, label) {
+    let l;
+    if (label) l = label;
+    else if (s.zones.length > 1)
+      l = {
+        todo: s.zones.some((z) => !z.finish),
+        html:
+          '<span>' +
+          s.zones.length +
+          ' revêtements · </span><b>' +
+          s.zones.map((z) => esc(z.finish || 'À renseigner')).join(' / ') +
+          '</b>' +
+          CHEVRON,
+      };
+    else l = supportLabel(s.zones[0] || {});
+    return (
+      '<button type="button" class="support-btn cursor-interaction' +
+      (l.todo ? ' is-todo' : '') +
+      (supportPick === key ? ' is-open' : '') +
+      '" data-support-pick="' +
+      key +
+      '" aria-expanded="' +
+      (supportPick === key) +
+      '" aria-label="Support et revêtement : ' +
+      esc(s.label) +
+      '">' +
+      l.html +
+      '</button>'
+    );
+  }
+  function allWallsHtml(m, walls, unfold) {
+    const r = ctx().r;
     const states = walls.map(surfaceCurrent),
       same = states.every((x) => x === states[0]) ? states[0] : null;
+    const surfs = walls.map((w) => r.surfaces[w.key]);
+    const single = surfs.every((x) => x?.zones.length === 1);
+    const sameZone =
+      single && surfs.every((x) => zoneKey(x.zones[0]) === zoneKey(surfs[0].zones[0]));
+    const label = sameZone
+      ? supportLabel(surfs[0].zones[0])
+      : {
+          todo: walls.some((w) => w.zones.some((z) => !z.finish)),
+          html: '<span>Différent selon les murs</span>' + CHEVRON,
+        };
+    const ok = walls.every((w) => w.zones.every((z) => z.valid));
     return (
-      '<div class="surface-tile all-walls"><span class="all-walls-label">Tous les murs</span>' +
-      '<span class="surface-description">' +
-      (same ? '' : 'Murs réglés différemment') +
-      '</span><div class="surface-action" role="group" aria-label="Action sur tous les murs">' +
-      SURFACE_CHOICES.filter(([v]) => v !== 'mixte')
+      '<div class="surface-tile all-walls' +
+      (unfold ? ' is-unfolded' : '') +
+      '"><span class="all-walls-label">Murs<button type="button" class="walls-toggle cursor-interaction" data-walls-toggle aria-expanded="' +
+      unfold +
+      '">' +
+      (unfold ? 'Regrouper ▴' : walls.length + ' murs ▾') +
+      '</button></span><strong class="surface-area">' +
+      area(ok ? m.wallNet : NaN) +
+      '</strong><div class="surface-action" role="group" aria-label="Action sur tous les murs">' +
+      SURFACE_CHOICES.map(
+        ([v, text, cls]) =>
+          '<button type="button" class="cursor-interaction' +
+          cls +
+          '" data-walls-action="' +
+          v +
+          '" aria-pressed="' +
+          (v === same) +
+          '">' +
+          text +
+          '</button>',
+      ).join('') +
+      '</div>' +
+      supportButtonHtml({ label: 'tous les murs', zones: [] }, 'walls', label) +
+      '</div>'
+    );
+  }
+  // Petite liste sous le bouton : revêtements puis supports courants de la surface.
+  function renderSupportPop(r, m) {
+    let pop = q('#mw-support-pop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'mw-support-pop';
+      pop.className = 'support-pop';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', 'Support et revêtement');
+      q('#mw-pane-surfaces').appendChild(pop);
+    }
+    const key = supportPick;
+    const btn = key && q('#mw-surfaces [data-support-pick="' + key + '"]');
+    const keys =
+      key === 'walls' ? m.rows.filter((x) => /^wall/.test(x.key)).map((x) => x.key) : [key];
+    // Un mur à plusieurs revêtements garde les siens : il se règle dans son éditeur.
+    const skipped = keys.filter((k) => r?.surfaces[k] && r.surfaces[k].zones.length !== 1);
+    const surfs = keys
+      .filter((k) => !skipped.includes(k))
+      .map((k) => r?.surfaces[k])
+      .filter(Boolean);
+    if (!btn || !surfs.length) {
+      pop.hidden = true;
+      pop.innerHTML = '';
+      return;
+    }
+    const fam = surfaceFamily(keys[0], r);
+    const zone = surfs.every((x) => zoneKey(x.zones[0]) === zoneKey(surfs[0].zones[0]))
+      ? surfs[0].zones[0]
+      : {};
+    const title =
+      key === 'walls'
+        ? 'des murs'
+        : fam === 'sol'
+          ? 'du sol'
+          : fam === 'plafond'
+            ? 'du plafond'
+            : fam === 'facade'
+              ? 'de la façade'
+              : 'du ' + (m.rows.find((x) => x.key === key)?.label || 'mur').toLowerCase();
+    const chips = (list, field, cur) =>
+      [...new Set([...list, ...(cur && !list.includes(cur) ? [cur] : [])])]
         .map(
-          ([v, label, cls]) =>
-            '<button type="button" class="cursor-interaction' +
-            cls +
-            '" data-walls-action="' +
-            v +
+          (v) =>
+            '<button type="button" class="cursor-interaction" data-pick-' +
+            field +
+            '="' +
+            esc(v) +
             '" aria-pressed="' +
-            (v === same) +
+            (v === cur) +
             '">' +
-            label +
+            esc(v) +
             '</button>',
         )
-        .join('') +
-      '</div></div>'
-    );
+        .join('');
+    pop.innerHTML =
+      '<div class="support-pop-head"><span>Revêtement ' +
+      title +
+      '</span><button type="button" class="icon cursor-interaction" data-pick-close aria-label="Fermer">×</button></div>' +
+      '<div class="support-pop-chips">' +
+      chips([...FINISH_BY[fam], ...finishes], 'finish', zone.finish) +
+      '</div><div class="support-pop-sub">Support <small>(facultatif)</small></div><div class="support-pop-chips">' +
+      chips([...SUPPORT_BY[fam], ...supports], 'support', zone.support) +
+      '</div>' +
+      (skipped.length
+        ? '<p class="support-pop-note">' +
+          skipped.map((k) => esc(m.rows.find((x) => x.key === k)?.label || k)).join(', ') +
+          ' : plusieurs revêtements, non modifié ici.</p>'
+        : '') +
+      '<div class="support-pop-foot"><button type="button" class="quiet cursor-interaction" data-pick-other>Autre…</button>' +
+      (key !== 'walls' && /^wall/.test(key)
+        ? '<button type="button" class="quiet cursor-interaction" data-pick-bands>Plusieurs revêtements</button>'
+        : '') +
+      '<button type="button" class="primary cursor-interaction" data-pick-close>OK</button></div>';
+    pop.hidden = false;
+    // Sous le bouton, aligné à droite (PC) ; en bas de l'écran sur tablette (CSS).
+    const pane = q('#mw-pane-surfaces').getBoundingClientRect(),
+      b = btn.getBoundingClientRect();
+    pop.style.top = Math.round(b.bottom - pane.top + 6) + 'px';
+    pop.style.right = Math.max(0, Math.round(pane.right - b.right)) + 'px';
   }
   function surfaceActionHtml(s) {
     const treated = s.zones.filter((z) => z.treat);
@@ -3622,23 +3798,120 @@
     elements: { labels: 'mw-element-labels', name: 'élément', max: 100 },
     meubles: { labels: 'mw-meuble-labels', name: 'meuble', max: 100 },
   };
+  const wallKeys = () =>
+    C.measure(ctx().r)
+      .rows.filter((x) => /^wall/.test(x.key))
+      .map((x) => x.key);
   q('#mw-surfaces').addEventListener('click', (e) => {
+    if (e.target.closest('[data-walls-toggle]')) {
+      const r = ctx().r;
+      const rows = C.measure(r).rows.filter((x) => /^wall/.test(x.key));
+      wallsOpen[r.id] = !wallsUnfolded(r, rows);
+      if (!wallsOpen[r.id]) {
+        if (/^wall/.test(supportPick || '')) supportPick = null;
+        if (/^wall/.test(zoneWall)) editorOpen = false;
+      }
+      return render();
+    }
+    const pick = e.target.closest('[data-support-pick]');
+    if (pick) {
+      const key = pick.dataset.supportPick,
+        r = ctx().r;
+      const keys = key === 'walls' ? wallKeys() : [key];
+      // Plusieurs revêtements sur un mur : on ouvre l'éditeur détaillé, comme avant.
+      if (keys.every((k) => r.surfaces[k]?.zones.length !== 1)) {
+        supportPick = null;
+        if (key === 'walls') wallsOpen[r.id] = true;
+        else {
+          zoneWall = key;
+          editorOpen = true;
+        }
+        return render();
+      }
+      supportPick = supportPick === key ? null : key;
+      return render();
+    }
     const all = e.target.closest('[data-walls-action]');
-    if (all)
-      return mutate(() => {
-        const v = all.dataset.wallsAction;
-        for (const [k, surf] of Object.entries(ctx().r.surfaces)) {
-          if (!/^wall/.test(k)) continue;
+    if (all) {
+      const v = all.dataset.wallsAction;
+      mutate(() => {
+        for (const k of wallKeys()) {
+          const surf = ctx().r.surfaces[k];
           for (const z of surf.zones) {
             z.treat = v !== 'rien';
             if (v === 'rien' || v === 'nettoyer') delete z.action;
             else z.action = v;
           }
+          if (v === 'mixte' && !surf.parts?.length)
+            surf.parts = [{ id: C.uid(), l: null, h: null }];
         }
       });
+      // Les portions se saisissent mur par mur : on déplie et on va sur le premier.
+      if (v === 'mixte') {
+        wallsOpen[ctx().r.id] = true;
+        render();
+        q('#mw-surfaces [data-parts^="wall"] [data-part]')?.focus();
+      }
+      return;
+    }
     const b = e.target.closest('[data-surface-action]');
     if (!b) return surfacePartsClick(e);
     setSurfaceAction(b.dataset.surfaceAction, b.dataset.value);
+  });
+  // Choix dans la liste « Définir le support » : s'applique à la surface, ou à tous les murs.
+  function applySupportPick(field, value) {
+    const key = supportPick;
+    if (!key) return;
+    mutate(() => {
+      const r = ctx().r;
+      for (const k of key === 'walls' ? wallKeys() : [key]) {
+        const zones = r.surfaces[k]?.zones;
+        if (zones?.length === 1) zones[0][field] = value;
+      }
+    });
+  }
+  q('#mw-pane-surfaces').addEventListener('click', (e) => {
+    const pop = e.target.closest('#mw-support-pop');
+    if (!pop) return;
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.pickFinish !== undefined) return applySupportPick('finish', d.pickFinish);
+    if (d.pickSupport !== undefined) return applySupportPick('support', d.pickSupport);
+    const key = supportPick;
+    supportPick = null;
+    if (d.pickOther !== undefined && key === 'walls') {
+      render();
+      const bulk = q('#mw-bulk-details');
+      bulk.open = true;
+      q('#mw-bulk-mode').value = 'all';
+      q('#mw-bulk-mode').dispatchEvent(new Event('change', { bubbles: true }));
+      q('#mw-bulk-finish').focus();
+      return;
+    }
+    if (d.pickOther !== undefined || d.pickBands !== undefined) {
+      zoneWall = key;
+      editorOpen = true;
+      render();
+      if (d.pickBands !== undefined) q('#mw-zone-add')?.click();
+      q('[data-zone-field="finish"][data-zone-index="0"]')?.focus();
+      return;
+    }
+    render();
+  });
+  // Clic ailleurs ou Échap : la liste se ferme.
+  document.addEventListener('click', (e) => {
+    if (!supportPick || !document.contains(e.target)) return;
+    if (e.target.closest('#mw-support-pop, [data-support-pick], [data-plan-finish]')) return;
+    supportPick = null;
+    render();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !supportPick) return;
+    const key = supportPick;
+    supportPick = null;
+    render();
+    q('#mw-surfaces [data-support-pick="' + key + '"]')?.focus();
   });
   function setSurfaceAction(key, value) {
     mutate(() => {
@@ -4472,6 +4745,7 @@
     q('#mw-bulk-mode option[value="ceiling"]').disabled = facade;
     if (facade && ['floor', 'ceiling'].includes(q('#mw-bulk-mode').value))
       q('#mw-bulk-mode').value = 'all';
+    q('#mw-bulk-mode').dispatchEvent(new Event('change', { bubbles: true }));
     const walls = (m.rows || []).filter((s) => s.wall),
       mode = q('#mw-bulk-mode').value;
     const valid = new Set(walls.map((s) => s.key));

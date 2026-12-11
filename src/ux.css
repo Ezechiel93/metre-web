@@ -4261,3 +4261,186 @@ body {
   font-size: 12px;
   font-style: normal;
 }
+
+/* 0.22.0 (AvG) : une ligne « Murs » (détail mur par mur sur demande) et un vrai bouton
+   « Définir le support » qui ouvre une petite liste de choix. */
+#metre-workbench .surface-tile[hidden] {
+  display: none;
+}
+#metre-workbench .surface-tile.all-walls .all-walls-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+#metre-workbench .surface-tile .walls-toggle {
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#metre-workbench[data-step='visite'] .surface-tile.is-wall-detail {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--brand);
+  border-top-style: dashed;
+}
+#metre-workbench[data-step='visite'] .surface-tile.is-wall-detail > label {
+  font-weight: 500;
+}
+#metre-workbench .surface-tile .support-btn,
+#metre-workbench[data-step='visite'] .surface-tile > .support-btn {
+  grid-area: mat;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#metre-workbench .surface-tile .support-btn b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  font-weight: 600;
+}
+#metre-workbench .surface-tile .support-btn svg {
+  flex: none;
+}
+#metre-workbench .surface-tile .support-btn:hover {
+  border-color: var(--brand);
+}
+#metre-workbench .surface-tile .support-btn.is-todo {
+  border-color: var(--warn);
+  background: var(--paper);
+  color: var(--warn);
+  font-weight: 600;
+}
+#metre-workbench .surface-tile .support-btn.is-open {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--sel-soft);
+}
+#metre-workbench #mw-pane-surfaces {
+  position: relative;
+}
+#metre-workbench .support-pop {
+  position: absolute;
+  z-index: 20;
+  width: min(330px, calc(100% - 16px));
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.16);
+}
+#metre-workbench .support-pop[hidden] {
+  display: none;
+}
+#metre-workbench .support-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+}
+#metre-workbench .support-pop-head .icon {
+  min-height: 0;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--sub);
+}
+#metre-workbench .support-pop-sub {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+}
+#metre-workbench .support-pop-sub small {
+  font-weight: 400;
+}
+#metre-workbench .support-pop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+#metre-workbench .support-pop-chips button {
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+#metre-workbench .support-pop-chips button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .support-pop-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+#metre-workbench .support-pop-foot .quiet {
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+#metre-workbench .support-pop-foot .primary {
+  margin-left: auto;
+  min-height: 30px;
+  padding: 4px 16px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  #metre-workbench[data-step='visite'] .surface-tile > .support-btn {
+    justify-self: start;
+  }
+  #metre-workbench .support-pop {
+    position: fixed;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 70vh;
+    overflow: auto;
+    border-radius: 16px 16px 0 0;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  #metre-workbench .support-pop-chips button {
+    min-height: 38px;
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+}
+#metre-workbench .support-pop-note {
+  margin: 10px 0 0;
+  color: var(--sub);
+  font-size: 12px;
+}
