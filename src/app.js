@@ -9,7 +9,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.25.0';
+  const APP_VERSION = '0.26.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -1958,13 +1958,259 @@
       })
       .join('');
   }
+  // ── 0.26.0 (AvG) : suspicion plomb ou amiante, sur n'importe quel dossier ───────────────
+  // Une suspicion = plomb ou amiante, sur une surface ou toute la pièce, avec la suite à donner
+  // (rapport déjà reçu, diagnostic à demander, labo à envoyer). Rien d'obligatoire.
+  let suspEdit = null,
+    suspPhotoTag = '';
+  function pollutionHint(construction) {
+    if (construction === 'Avant 1949')
+      return 'Bâtiment d’avant 1949 : <b>pense au plomb</b> (peintures) et <b>à l’amiante</b> avant de déposer.';
+    if (construction === '1949 à 1997')
+      return 'Bâtiment d’avant juillet 1997 : <b>pense à l’amiante</b> avant de déposer (colles, dalles, enduits, conduits).';
+    return '';
+  }
+  const suspTag = (x) =>
+    '<span class="susp-tag is-' +
+    (x.polluant === 'Plomb' ? 'plomb' : 'amiante') +
+    '">' +
+    esc(x.polluant) +
+    '</span>';
+  const suspValeur = (x) =>
+    x.valeur === null || x.valeur === undefined
+      ? ''
+      : x.valeur.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f/g, ' ') +
+        (x.polluant === 'Plomb' ? ' µg/m²' : '');
+  // Texte court : « Dalles + colle · Labo à envoyer », « Rapport déjà reçu · Positif 2 400 µg/m² ».
+  const suspText = (x) =>
+    [x.materiau, x.suite, [x.resultat, suspValeur(x)].filter(Boolean).join(' ')]
+      .filter(Boolean)
+      .map(esc)
+      .join(' · ');
+  // Pastilles sous la ligne d'une surface (Surfaces) : la suspicion reste visible.
+  // Murs repliés : toutes les suspicions posées sur un mur remontent sur la ligne « Murs ».
+  const suspRow = (r, key, anyWall = false) => {
+    const html = suspBadges(r, key, anyWall);
+    return html ? '<div class="surface-susp">' + html + '</div>' : '';
+  };
+  const suspBadges = (r, key, anyWall = false) =>
+    (r.suspicions || [])
+      .filter(
+        (x) =>
+          x.ou === key ||
+          (x.ou === 'walls' && /^wall/.test(key)) ||
+          (anyWall && /^wall/.test(x.ou)),
+      )
+      .map(
+        (x) =>
+          '<span class="susp-tag is-' +
+          (x.polluant === 'Plomb' ? 'plomb' : 'amiante') +
+          '">' +
+          esc(x.polluant) +
+          ' suspecté' +
+          (anyWall && /^wall[A-Z]$/.test(x.ou) ? ' · mur ' + x.ou.slice(4) : '') +
+          (x.suite && !x.resultat ? ' · ' + esc(x.suite.toLowerCase()) : '') +
+          (x.resultat ? ' · ' + esc(x.resultat.toLowerCase()) : '') +
+          '</span> ',
+      )
+      .join('');
+  function suspPlaces(r) {
+    const m = C.measure(r),
+      walls = (m.error ? [] : m.rows).filter((x) => /^wall/.test(x.key)).map((x) => x.key);
+    return [
+      'piece',
+      ...(r.shape === 'facade' ? [] : ['floor']),
+      ...(walls.length > 1 ? ['walls'] : []),
+      ...(walls.length
+        ? walls
+        : r.shape === 'facade'
+          ? ['wallA']
+          : ['wallA', 'wallB', 'wallC', 'wallD']),
+      ...(r.shape === 'facade' ? [] : ['ceiling']),
+    ];
+  }
+  const suspChips = (field, values, current, label = (v) => v) =>
+    values
+      .map(
+        (v) =>
+          '<button type="button" class="chip cursor-interaction" data-susp-set="' +
+          field +
+          '" data-value="' +
+          esc(v) +
+          '" aria-pressed="' +
+          (v === current) +
+          '">' +
+          esc(label(v)) +
+          '</button>',
+      )
+      .join('');
+  function renderSusp(r) {
+    const box = q('#mw-susp');
+    if (!box || !r) return;
+    const list = r.suspicions || [],
+      hint = pollutionHint(C.missionOf(ctx().p).construction);
+    if (suspEdit && !list.some((x) => x.id === suspEdit)) suspEdit = null;
+    const x = list.find((y) => y.id === suspEdit);
+    box.innerHTML =
+      '<div class="susp-head"><h4>Suspicion plomb / amiante</h4><span class="susp-add">' +
+      C.POLLUANTS.map(
+        (v) =>
+          '<button type="button" class="quiet cursor-interaction" data-susp-new="' +
+          v +
+          '"' +
+          (list.length >= C.MAX_SUSPICIONS ? ' disabled' : '') +
+          '>+ ' +
+          v +
+          '</button>',
+      ).join('') +
+      '</span></div>' +
+      (hint ? '<p class="pollution-hint">' + hint + '</p>' : '') +
+      (list.length
+        ? '<ul class="susp-list">' +
+          list
+            .map(
+              (y) =>
+                '<li' +
+                (y.id === suspEdit ? ' class="is-open"' : '') +
+                '><button type="button" class="susp-line cursor-interaction" data-susp-open="' +
+                esc(y.id) +
+                '" aria-expanded="' +
+                (y.id === suspEdit) +
+                '">' +
+                suspTag(y) +
+                ' <b>' +
+                esc(C.suspicionOuLabel(y.ou)) +
+                '</b> <span>' +
+                (suspText(y) || '<i>suite à préciser</i>') +
+                '</span></button><button type="button" class="link-action cursor-interaction" data-susp-remove="' +
+                esc(y.id) +
+                '" aria-label="Retirer la suspicion">✕</button></li>',
+            )
+            .join('') +
+          '</ul>'
+        : '') +
+      (x
+        ? '<div class="susp-edit is-' +
+          (x.polluant === 'Plomb' ? 'plomb' : 'amiante') +
+          '" id="mw-susp-edit"><div class="dde-row"><span>Quoi</span><div class="chips">' +
+          suspChips('polluant', C.POLLUANTS, x.polluant) +
+          '</div></div><div class="dde-row"><span>Où</span><div class="chips">' +
+          suspChips('ou', suspPlaces(r), x.ou, (k) =>
+            /^wall[A-Z]$/.test(k) ? k.slice(4) : C.suspicionOuLabel(k),
+          ) +
+          '</div></div><label>Matériau (facultatif)<input data-susp-field="materiau" maxlength="120" value="' +
+          esc(x.materiau) +
+          '" placeholder="Ex. : dalles + colle, peinture des huisseries" autocomplete="off"></label><div class="dde-row"><span>Suite</span><div class="chips">' +
+          suspChips('suite', C.SUSPICION_SUITES, x.suite) +
+          '</div></div>' +
+          (x.suite === 'Rapport déjà reçu' || x.resultat || x.valeur !== null
+            ? '<div class="dde-row"><span>Résultat</span><div class="chips">' +
+              suspChips('resultat', C.SUSPICION_RESULTATS, x.resultat) +
+              '</div></div>' +
+              (x.polluant === 'Plomb' || x.valeur !== null
+                ? '<label class="hum-value">Valeur du labo (facultatif)<span><input data-susp-field="valeur" type="number" min="0" step="any" inputmode="decimal" value="' +
+                  (x.valeur === null ? '' : x.valeur) +
+                  '" autocomplete="off"> ' +
+                  (x.polluant === 'Plomb' ? 'µg/m²' : '') +
+                  '</span></label>'
+                : '')
+            : '') +
+          '<div class="susp-actions"><button type="button" class="cursor-interaction" data-susp-photo>📷 Photo du matériau</button><button type="button" class="primary cursor-interaction" data-susp-close>OK</button></div></div>'
+        : '');
+  }
+  q('#mw-susp').addEventListener('click', (e) => {
+    const r = ctx().r;
+    if (!r) return;
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.suspNew) {
+      const id = C.item().id;
+      mutate(() => {
+        if ((r.suspicions || []).length >= C.MAX_SUSPICIONS)
+          throw Error('50 suspicions au plus par pièce.');
+        r.suspicions = [
+          ...(r.suspicions || []),
+          {
+            id,
+            polluant: d.suspNew,
+            ou: 'piece',
+            materiau: '',
+            suite: '',
+            resultat: '',
+            valeur: null,
+          },
+        ];
+        suspEdit = id;
+      });
+      return;
+    }
+    if (d.suspOpen) {
+      suspEdit = suspEdit === d.suspOpen ? null : d.suspOpen;
+      renderSusp(r);
+      return;
+    }
+    if (d.suspRemove) {
+      mutate(() => (r.suspicions = (r.suspicions || []).filter((x) => x.id !== d.suspRemove)));
+      return;
+    }
+    if (d.suspClose !== undefined) {
+      suspEdit = null;
+      renderSusp(r);
+      return;
+    }
+    const x = (r.suspicions || []).find((y) => y.id === suspEdit);
+    if (!x) return;
+    if (d.suspPhoto !== undefined) {
+      suspPhotoTag = /^(floor|ceiling|wall[A-Z])$/.test(x.ou) ? x.ou : '';
+      photoBtn.click();
+      return;
+    }
+    if (d.suspSet) {
+      const field = d.suspSet,
+        value = field === 'polluant' || field === 'ou' || x[field] !== d.value ? d.value : '';
+      mutate(() => {
+        x[field] = value;
+        if (field === 'polluant' && value !== 'Plomb' && x.suite !== 'Rapport déjà reçu')
+          x.valeur = null;
+      });
+    }
+  });
+  q('#mw-susp').addEventListener('change', (e) => {
+    const input = e.target.closest('[data-susp-field]'),
+      r = ctx().r,
+      x = (r?.suspicions || []).find((y) => y.id === suspEdit);
+    if (!input || !x) return;
+    if (input.dataset.suspField === 'materiau')
+      mutate(() => (x.materiau = input.value.trim().slice(0, 120)));
+    else {
+      const raw = input.value.trim().replace(',', '.'),
+        v = Number(raw);
+      if (raw && (!Number.isFinite(v) || v < 0)) {
+        message('Tapez le chiffre du rapport du labo.', true);
+        return;
+      }
+      mutate(() => (x.valeur = raw ? v : null));
+    }
+  });
+  // Toutes les suspicions du relevé, pour le Bureau et le départ du chantier.
+  function allSuspicions(p) {
+    const out = [];
+    for (const b of p.buildings)
+      for (const f of b.floors)
+        for (const r of f.rooms) for (const x of r.suspicions || []) out.push({ b, f, r, x });
+    return out;
+  }
   // Départ du chantier (0.23.0, AvG) : rappel à cocher, jamais bloquant.
   const departItems = (p) =>
     [
       ['photos', 'Photos du sinistre prises'],
       ['taux', 'Relevés de taux d’humidité pris'],
       ['materiel', 'Tout le matériel récupéré'],
-    ].filter(([k]) => k !== 'taux' || isDde(p));
+      ['suspicions', 'Suspicions plomb / amiante : photos prises et demande notée'],
+    ].filter(
+      ([k]) => (k !== 'taux' || isDde(p)) && (k !== 'suspicions' || allSuspicions(p).length),
+    );
   const departDone = (p) => departItems(p).every(([k]) => p.depart?.[k]);
   leave.addEventListener('change', (e) => {
     const box = e.target.closest('[data-depart]');
@@ -2390,6 +2636,8 @@
         zoneField: !String(z.finish || '').trim() ? 'finish' : 'support',
       };
     }
+    if (c.list === 'suspicions')
+      return { step: 'surfaces', susp: c.id, field: '#mw-susp-edit [data-susp-set="suite"]' };
     if (c.list === 'meubles')
       return { step: 'mobilier', mob: c.id, field: '#mw-meubles [data-item-field="qty"]' };
     if (c.list)
@@ -2419,6 +2667,10 @@
     if (issue.mob) {
       mobEdit = issue.mob;
       renderMobilier(r);
+    }
+    if (issue.susp) {
+      suspEdit = issue.susp;
+      renderSusp(r);
     }
     flashField(revealIssue(issue));
   }
@@ -3196,7 +3448,13 @@
       m.rows
         .map((s) => {
           const isWall = grouped && /^wall/.test(s.key);
-          const before = s.key === firstWall && grouped ? allWallsHtml(m, wallRows, unfold) : '';
+          const before =
+            s.key === firstWall && grouped
+              ? allWallsHtml(m, wallRows, unfold).replace(
+                  /<\/div>$/,
+                  unfold ? '</div>' : suspRow(r, 'walls', true) + '</div>',
+                )
+              : '';
           const n = s.zones.filter((z) => z.treat).length;
           if (n) checked++;
           const description =
@@ -3230,11 +3488,13 @@
             '</div>' +
             surfaceActionHtml(s) +
             supportButtonHtml(s) +
+            suspRow(r, s.key) +
             '</div>'
           );
         })
         .join('') || '<div class="muted">Renseignez les dimensions de la pièce.</div>';
     renderSupportPop(r, m);
+    renderSusp(r);
     qa('[data-surface-treat]').forEach((n) => {
       const zones = r.surfaces[n.dataset.surfaceTreat].zones;
       n.indeterminate = zones.some((z) => z.treat) && !zones.every((z) => z.treat);
@@ -5375,6 +5635,21 @@
           of((c) => c === 'Quantité'),
         ) +
         humList(of((c) => c === 'Humidité')) +
+        ((x.r.suspicions || []).length
+          ? '<p class="room-extra"><span>Suspicion</span> ' +
+            x.r.suspicions
+              .map(
+                (y) =>
+                  suspTag(y)
+                    .replace(/^<span/, '<i')
+                    .replace(/<\/span>$/, '</i>') +
+                  ' ' +
+                  fix(x, esc(C.suspicionOuLabel(y.ou)), { list: 'suspicions', id: y.id }) +
+                  (suspText(y) ? ' <small>(' + suspText(y) + ')</small>' : ''),
+              )
+              .join(' · ') +
+            '</p>'
+          : '') +
         bureauPhotos(x.r) +
         '</section>'
       );
@@ -5397,10 +5672,41 @@
             .join('') +
           '</nav><p class="bureau-copy-help muted">Cliquez sur un chiffre en m² pour le copier, puis collez-le dans Odoo.</p>'
         : '';
+    // 0.26.0 (AvG) : suspicions plomb / amiante encore ouvertes = ce qu'il reste à demander.
+    // Un toucher sur la ligne mène à la suspicion pour noter le résultat du labo.
+    const susp = allSuspicions(p),
+      openSusp = susp.filter(({ x }) => !x.resultat),
+      doneSusp = susp.filter(({ x }) => x.resultat),
+      suspLi = ({ b, f, r, x }) =>
+        '<li>' +
+        suspTag(x) +
+        ' ' +
+        fix(
+          { b, f, r },
+          '<b>' +
+            esc(r.name) +
+            '</b> · ' +
+            esc(C.suspicionOuLabel(x.ou)) +
+            (x.materiau ? ' · ' + esc(x.materiau) : ''),
+          { list: 'suspicions', id: x.id },
+        ) +
+        ' <span class="susp-state">' +
+        (x.resultat
+          ? '<b>' + esc(x.resultat) + '</b>' + (suspValeur(x) ? ' ' + esc(suspValeur(x)) : '')
+          : esc(x.suite || 'Suite à préciser')) +
+        '</span></li>',
+      suspBox = susp.length
+        ? '<section class="bureau-susp" aria-label="Plomb et amiante"><h4>Plomb / amiante' +
+          (openSusp.length ? ' · à demander' : '') +
+          '</h4><ul>' +
+          [...openSusp, ...doneSusp].map(suspLi).join('') +
+          '</ul></section>'
+        : '';
     bureau.innerHTML =
       head +
       index +
       alert +
+      suspBox +
       '<div class="room-cards">' +
       (rows.map(card).join('') || '<p class="muted">Aucune pièce.</p>') +
       '</div>';
@@ -5534,7 +5840,8 @@
     openPhoto(rid, hit.r.photos.length - added, true);
   });
   // Mur ou surface en cours : proposé en premier, jamais choisi d'office.
-  const suggestedTag = () => pickedWall || (tab === 'surfaces' && editorOpen ? zoneWall : '') || '';
+  const suggestedTag = () =>
+    suspPhotoTag || pickedWall || (tab === 'surfaces' && editorOpen ? zoneWall : '') || '';
   function openPhoto(rid, index, fresh = false) {
     photoView = { rid, index, fresh, confirmDelete: false };
     renderPhotoDialog();
@@ -5850,6 +6157,7 @@
     mutate(() => (findRoomById(rid).r.photos[index].note = v));
   });
   photoDialog.addEventListener('close', () => {
+    suspPhotoTag = '';
     photoView = null;
     render();
   });
@@ -6223,6 +6531,7 @@
         ['Origine', mission.origine],
         ['BPU', mission.bpu],
         ['Reçue le', rpDate(mission.recueLe)],
+        ['Construction', mission.construction],
         ...(mission.sinistres.includes('Dégât des eaux')
           ? [
               ['Origine de la fuite', mission.fuiteOrigine],
@@ -6316,6 +6625,32 @@
             '</tbody></table>'
         : '';
     };
+    // 0.26.0 : suspicions plomb / amiante de la pièce.
+    const suspTable = (x) => {
+      const ls = x.r.suspicions || [];
+      return ls.length
+        ? '<table class="rp-table rp-susp"><thead><tr><th>Suspicion</th><th>Où</th><th>Matériau</th><th>Suite / résultat</th></tr></thead><tbody>' +
+            ls
+              .map(
+                (y) =>
+                  '<tr><td><b>' +
+                  esc(y.polluant) +
+                  '</b></td><td>' +
+                  esc(C.suspicionOuLabel(y.ou)) +
+                  '</td><td>' +
+                  esc(y.materiau) +
+                  '</td><td>' +
+                  esc(
+                    [y.suite, [y.resultat, suspValeur(y)].filter(Boolean).join(' ')]
+                      .filter(Boolean)
+                      .join(' · '),
+                  ) +
+                  '</td></tr>',
+              )
+              .join('') +
+            '</tbody></table>'
+        : '';
+    };
     const roomPage = (x) => {
       const ref = x.lines.filter((l) => l.categorie === 'Mesure' && l.quantite !== null),
         surfaces = surfaceLines(x)
@@ -6393,6 +6728,7 @@
         '</div>' +
         table +
         humTable(x) +
+        suspTable(x) +
         extras(x) +
         (note ? '<p class="rp-note"><b>Notes :</b> ' + esc(note.note) + '</p>' : '') +
         (photos.length
@@ -7947,6 +8283,10 @@
           )
           .join('');
       }
+      q('#mw-construction').innerHTML = chipButtons('construction', C.CONSTRUCTION, m.construction);
+      const hint = pollutionHint(m.construction);
+      q('#mw-construction-hint').hidden = !hint;
+      q('#mw-construction-hint').innerHTML = hint;
       qa('[data-mission]').forEach((n) => fillField(n, m[n.dataset.mission]));
     }
     if (view === 'appel') {
@@ -8037,6 +8377,7 @@
           'fuiteRecherche',
           'fuiteReparee',
           'humidimetre',
+          'construction',
         ].includes(field)
       )
         setMission(field, C.missionOf(p)[field] === value ? '' : value);

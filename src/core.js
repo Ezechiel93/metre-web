@@ -1288,6 +1288,7 @@ const MetreCore = (() => {
                   );
                 if (v.photos !== undefined) r.photos = parsePhotos(v.photos);
                 if (v.humidite !== undefined) r.humidite = parseHumidite(v.humidite);
+                if (v.suspicions !== undefined) r.suspicions = parseSuspicions(v.suspicions);
                 if (v.enfumage !== undefined && v.enfumage !== null) {
                   if (!Number.isInteger(v.enfumage) || v.enfumage < 0 || v.enfumage > 4)
                     throw Error('Enfumage invalide.');
@@ -1495,6 +1496,7 @@ const MetreCore = (() => {
     'fuiteRecherche',
     'fuiteReparee',
     'humidimetre',
+    'construction',
   ];
   const FUITE_ORIGINES = [
     'Colonne',
@@ -1527,8 +1529,53 @@ const MetreCore = (() => {
       return { id: uid(), surface: x.surface, valeur: x.valeur };
     });
   }
+  // 0.26.0 (AvG) : suspicion plomb ou amiante, sur n'importe quel dossier (DDE, incendie…).
+  // Posée sur une surface ou sur toute la pièce, avec la suite à donner. Les prélèvements sont
+  // faits par un labo mandaté : on note la demande, puis le résultat quand il arrive.
+  const CONSTRUCTION = ['Avant 1949', '1949 à 1997', 'Après juillet 1997', 'Je ne sais pas'];
+  const POLLUANTS = ['Plomb', 'Amiante'];
+  const SUSPICION_SUITES = ['Rapport déjà reçu', 'Diagnostic à demander', 'Labo à envoyer'];
+  const SUSPICION_RESULTATS = ['Positif', 'Négatif'];
+  const MAX_SUSPICIONS = 50;
+  const suspicionOu = (k) =>
+    typeof k === 'string' && /^(piece|walls|wall[A-Z]|floor|ceiling)$/.test(k);
+  const suspicionOuLabel = (k) =>
+    k === 'piece'
+      ? 'Toute la pièce'
+      : k === 'walls'
+        ? 'Murs'
+        : k === 'floor'
+          ? 'Sol'
+          : k === 'ceiling'
+            ? 'Plafond'
+            : 'Mur ' + String(k).slice(4);
+  const pick = (list, v) => (list.includes(v) ? v : '');
+  function parseSuspicions(v) {
+    if (!Array.isArray(v) || v.length > MAX_SUSPICIONS) throw Error('Suspicions invalides.');
+    return v.map((x) => {
+      if (!x || typeof x !== 'object' || !POLLUANTS.includes(x.polluant) || !suspicionOu(x.ou))
+        throw Error('Suspicion invalide.');
+      const valeur =
+        typeof x.valeur === 'number' && Number.isFinite(x.valeur) && x.valeur >= 0
+          ? Math.min(x.valeur, 1e9)
+          : null;
+      return {
+        id: uid(),
+        polluant: x.polluant,
+        ou: x.ou,
+        materiau: shortText(x.materiau, 120),
+        suite: pick(SUSPICION_SUITES, x.suite),
+        resultat: pick(SUSPICION_RESULTATS, x.resultat),
+        valeur,
+      };
+    });
+  }
+  // Texte d'une suspicion pour le Bureau, le rapport et les CSV.
+  function suspicionNote(x) {
+    return [x.materiau, x.suite, x.resultat].filter(Boolean).join(' · ');
+  }
   // Rappel « Avant de quitter le chantier » (0.23.0) : cases cochées, jamais bloquantes.
-  const DEPART_ITEMS = ['photos', 'taux', 'materiel'];
+  const DEPART_ITEMS = ['photos', 'taux', 'materiel', 'suspicions'];
   function parseDepart(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Rappel de départ invalide.');
     const r = {};
@@ -1743,6 +1790,15 @@ const MetreCore = (() => {
               id: x.id,
             }),
           );
+          for (const x of r.suspicions || [])
+            add(
+              'Suspicion',
+              x.polluant + ' · ' + suspicionOuLabel(x.ou),
+              x.valeur,
+              x.valeur === null ? '' : x.polluant === 'Plomb' ? 'µg/m²' : '',
+              suspicionNote(x),
+              { list: 'suspicions', id: x.id },
+            );
           if (r.notes && r.notes.trim()) add('Note', 'Note de la pièce', null, '', r.notes.trim());
         }
     return lines;
@@ -1835,6 +1891,7 @@ const MetreCore = (() => {
           ]),
       ...keep((c) => c === 'Constat'),
       ...keep((c) => c === 'Humidité'),
+      ...keep((c) => c === 'Suspicion'),
       ...surfaceLines,
       ...[...menuiseries].map(([t, n]) => ({
         ...base,
@@ -2131,6 +2188,13 @@ const MetreCore = (() => {
     MAX_HUMIDITE,
     DEPART_ITEMS,
     humiditeLabel,
+    CONSTRUCTION,
+    POLLUANTS,
+    SUSPICION_SUITES,
+    SUSPICION_RESULTATS,
+    MAX_SUSPICIONS,
+    suspicionOuLabel,
+    suspicionNote,
     missionOf,
     appelOf,
     item,

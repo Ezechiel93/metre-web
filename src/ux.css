@@ -4969,3 +4969,153 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .old-row small {
   color: var(--sub);
 }
+
+/* 0.26.0 : suspicion plomb / amiante (pièce, Bureau, rapport), rappel année de construction */
+#metre-workbench {
+  --pb: light-dark(#4b5563, #c3c9d2);
+  --pb-soft: light-dark(#eef0f3, #262a30);
+  --am: light-dark(#7a6000, #e3c65c);
+  --am-soft: light-dark(#fbf5dc, #2e2914);
+}
+#metre-workbench .pollution-hint {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: 6px;
+  font-size: 13px;
+}
+#metre-workbench .susp-block {
+  margin: 14px 0 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+#metre-workbench .susp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#metre-workbench .susp-head h4 {
+  margin: 0;
+  font-size: 14px;
+}
+#metre-workbench .susp-add {
+  display: flex;
+  gap: 6px;
+}
+#metre-workbench .susp-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+#metre-workbench .susp-tag.is-plomb {
+  color: var(--pb);
+  background: var(--pb-soft);
+}
+#metre-workbench .susp-tag.is-amiante {
+  color: var(--am);
+  background: var(--am-soft);
+}
+#metre-workbench .susp-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+#metre-workbench .susp-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .susp-line {
+  flex: 1;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 2px;
+  color: var(--ink);
+  font: inherit;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+#metre-workbench .susp-line span {
+  color: var(--sub);
+  font-size: 13px;
+}
+#metre-workbench .susp-edit {
+  --c: var(--am);
+  --cs: var(--am-soft);
+  border: 1.5px solid var(--c);
+  background: var(--cs);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0 4px;
+  display: grid;
+  gap: 8px;
+}
+#metre-workbench .susp-edit.is-plomb {
+  --c: var(--pb);
+  --cs: var(--pb-soft);
+}
+#metre-workbench .susp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+#metre-workbench .bureau-susp {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--am);
+  background: var(--panel);
+  border-radius: 10px;
+}
+#metre-workbench .bureau-susp h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+#metre-workbench .bureau-susp ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#metre-workbench .bureau-susp li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .bureau-susp li:last-child {
+  border-bottom: 0;
+}
+#metre-workbench .susp-state {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 13px;
+}
+#mw-report .rp-susp td:first-child {
+  white-space: nowrap;
+}
+#metre-workbench .surface-tile .surface-susp {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#metre-workbench .susp-line {
+  justify-content: flex-start;
+}
+#metre-workbench i.susp-tag {
+  font-style: normal;
+}
