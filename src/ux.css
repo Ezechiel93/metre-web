@@ -5119,3 +5119,64 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench i.susp-tag {
   font-style: normal;
 }
+
+/* --- 0.27.0 : dossier en cours à côté du logo (à la place de « Métré ») --- */
+#metre-workbench .brand-name {
+  max-width: 22ch;
+  letter-spacing: -0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  /* Le nom prend la place libre de la ligne et se coupe par « … » s'il est trop long. */
+  #metre-workbench .top .brand .brand-name {
+    font-size: 15px;
+    letter-spacing: 0;
+    max-width: 24ch;
+  }
+  #metre-workbench .top .brand {
+    gap: 7px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #metre-workbench .top .brandgroup {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  #metre-workbench .top > .journey {
+    flex: 0 0 auto;
+  }
+  #metre-workbench .top {
+    flex-wrap: nowrap;
+  }
+  #metre-workbench .top-actions {
+    flex: none;
+  }
+}
+/* Tablette : la ligne du logo (avec le nom du dossier) reste en haut quand la page défile.
+   Clavier ouvert : elle défile avec le reste, pour garder la place de saisie. */
+@media (max-width: 900px) {
+  #metre-workbench .top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  #metre-workbench.kb-open .top {
+    position: static;
+  }
+}
+/* Tablette en vertical (~600 px) : tout sur une ligne. Le numéro de version reste dans
+   Fichier > À propos ; le nom du dossier est coupé plus tôt. */
+@media (max-width: 700px) {
+  #metre-workbench .top .app-version {
+    display: none;
+  }
+}
+/* Téléphone : le haut peut repasser sur plusieurs lignes, comme avant, et défile alors avec la page. */
+@media (max-width: 520px) {
+  #metre-workbench .top {
+    flex-wrap: wrap;
+    position: static;
+  }
+}

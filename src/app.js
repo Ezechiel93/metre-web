@@ -9,7 +9,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.26.0';
+  const APP_VERSION = '0.27.0';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -8216,6 +8216,10 @@
     q('.shell').hidden = home || view !== 'work';
     root.dataset.view = home ? 'home' : view;
     root.dataset.step = home ? '' : currentStep();
+    // Dossier en cours : son nom remplace « Métré » à côté du logo (rien n'est ajouté à l'écran).
+    const brandName = home ? 'Métré' : p.name || 'Relevé sans nom';
+    q('#mw-brand-name').textContent = brandName;
+    q('#mw-home-button').title = home ? 'Mes missions' : brandName + ' · retour à Mes missions';
     if (home) {
       renderHome();
       renderOldBanner();
