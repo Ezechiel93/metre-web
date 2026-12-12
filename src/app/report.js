@@ -551,6 +551,7 @@ async function exportReport(kind = 'report') {
     render(); // remet le plan de la pièce en cours
   }
   reportBox.innerHTML = built.html;
+  const note = kind === 'photos' || /class="rp-photos/.test(built.html) ? CLEAR_PHOTOS_NOTE : '';
   reportBox.hidden = false;
   document.documentElement.classList.add('is-printing-report');
   const clear = () => {
@@ -572,7 +573,7 @@ async function exportReport(kind = 'report') {
   if (window.MetrePlatform?.savePdf) {
     try {
       const saved = await window.MetrePlatform.savePdf(name, label + ' · ' + built.title);
-      message(saved ? label + ' enregistré.' : 'Export annulé.');
+      message(saved ? label + ' enregistré.' + note : 'Export annulé.');
     } finally {
       clear();
     }
@@ -588,6 +589,7 @@ async function exportReport(kind = 'report') {
     () => {
       document.title = before;
       clear();
+      if (note) message(label + ' prêt.' + note);
     },
     { once: true },
   );

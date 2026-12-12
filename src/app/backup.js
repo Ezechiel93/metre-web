@@ -94,7 +94,8 @@ async function exportDossier() {
       (out.missing
         ? ' (' + out.missing + ' absente' + (out.missing > 1 ? 's' : '') + ' sur cet appareil)'
         : '') +
-      '. Sur le PC : Fichier → Reprendre une sauvegarde.',
+      '. Sur le PC : Fichier → Reprendre une sauvegarde.' +
+      (!sealed && out.photos ? CLEAR_PHOTOS_NOTE : ''),
     out.missing > 0,
   );
 }

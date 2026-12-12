@@ -11,7 +11,7 @@ const C = MetreCore,
   qa = (s) => [...root.querySelectorAll(s)],
   storageKey = 'metre-workbench-v2';
 // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-const APP_VERSION = '0.28.0';
+const APP_VERSION = '0.28.2';
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -197,6 +197,9 @@ function refreshIcons() {
   if (typeof lucide !== 'undefined')
     lucide.createIcons({ attrs: { width: 16, height: 16, 'stroke-width': 1.7 } });
 }
+// 0.28.1 (AvG) : rappel non bloquant quand des photos sortent de Métré sans chiffrement.
+const CLEAR_PHOTOS_NOTE =
+  ' Ces photos ne sont plus chiffrées : envoie-les par un canal pro et supprime le fichier après l’envoi.';
 function message(text, error = false) {
   q('#mw-message').textContent = text;
   q('#mw-message').style.color = error ? 'var(--danger)' : 'var(--sub)';

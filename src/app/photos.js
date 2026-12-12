@@ -144,8 +144,6 @@ function renderCamera() {
     last = list[list.length - 1],
     tags = photoTags(hit.r);
   camDialog.querySelector('.cam-room').textContent = hit.r.name;
-  camDialog.querySelector('.cam-count').textContent =
-    list.length + ' photo' + (list.length > 1 ? 's' : '');
   camDialog.querySelector('.cam-tags').innerHTML = tags
     .map(
       ([k, label]) =>
@@ -162,7 +160,7 @@ function renderCamera() {
   lab.textContent = cam.tag ? photoTagLabel(hit.r, cam.tag) : '';
   lab.hidden = !cam.tag;
   const lastBtn = camDialog.querySelector('[data-cam="last"]');
-  lastBtn.hidden = !last;
+  lastBtn.classList.toggle('is-empty', !last);
   lastBtn.innerHTML = last
     ? '<img alt="" src="' +
       esc(PH.url(last.file, true) || PH.url(last.file)) +
@@ -176,7 +174,6 @@ async function openCamera() {
   if (!r) return;
   cam.rid = r.id;
   cam.tag = suggestedTag();
-  camDialog.querySelector('.cam-error').hidden = true;
   renderCamera();
   if (!camDialog.open) camDialog.showModal();
   try {
@@ -228,18 +225,16 @@ function shoot() {
 function setupCamera() {
   camDialog.id = 'mw-camera';
   camDialog.className = 'cam-dialog';
+  // 0.28.2 (retour AvG) : aperçu plein écran, commandes posées dessus comme un appareil photo.
   camDialog.innerHTML =
-    '<div class="cam"><div class="cam-top"><b class="cam-room"></b><span class="cam-count"></span>' +
+    '<div class="cam"><div class="cam-view"><video playsinline muted autoplay></video><div class="cam-flash"></div></div>' +
+    '<div class="cam-top"><b class="cam-room"></b><span class="cam-label" hidden></span>' +
     '<button type="button" class="cam-x" data-cam="close" aria-label="Fermer">✕</button></div>' +
-    '<div class="cam-view"><video playsinline muted autoplay></video><div class="cam-flash"></div>' +
-    '<span class="cam-label" hidden></span><p class="cam-error" hidden></p></div>' +
-    '<div class="cam-tags" role="group" aria-label="Repère (facultatif)"></div>' +
-    '<p class="cam-hint">Repère facultatif : il reste choisi pour les photos suivantes.</p>' +
-    '<div class="cam-bar"><button type="button" class="cam-last" data-cam="last" aria-label="Voir la dernière photo" hidden></button>' +
+    '<div class="cam-bottom"><div class="cam-tags" role="group" aria-label="Repère (facultatif)"></div>' +
+    '<div class="cam-bar"><button type="button" class="cam-last is-empty" data-cam="last" aria-label="Voir la dernière photo"></button>' +
     '<button type="button" class="cam-shutter" data-cam="shoot" aria-label="Prendre la photo"><i></i></button>' +
     '<button type="button" class="cam-done" data-cam="close">Terminé</button></div>' +
-    '<p class="cam-safe">🔒 Reste dans Métré : pas dans la galerie, chiffrée, sans position GPS</p>' +
-    '<button type="button" class="cam-alt" data-cam="gallery">Prendre depuis la galerie</button></div>';
+    '<p class="cam-safe">🔒 Reste dans Métré : pas dans la galerie, chiffrée, sans GPS · <button type="button" class="cam-alt" data-cam="gallery">Galerie</button></p></div></div>';
   root.append(camDialog);
   camSheet.id = 'mw-camera-sheet';
   camSheet.className = 'cam-sheet';
@@ -615,7 +610,8 @@ async function exportPhotos() {
           (missing
             ? ' (' + missing + ' absente' + (missing > 1 ? 's' : '') + ' sur cet appareil)'
             : '') +
-          '.'
+          '.' +
+          CLEAR_PHOTOS_NOTE
       : 'Export annulé.',
   );
 }
