@@ -439,11 +439,7 @@ function reportHtml(p) {
             .map(
               (ph, i) =>
                 '<figure><div class="rp-img">' +
-                (PH.url(ph.file) && ph.marks
-                  ? marksSvg(PH.url(ph.file), ph.marks)
-                  : PH.url(ph.file)
-                    ? '<img alt="" src="' + esc(PH.url(ph.file)) + '">'
-                    : '<span>photo absente sur cet appareil</span>') +
+                photoPdfImg(ph) +
                 '</div><figcaption><b>' +
                 (i + 1) +
                 (ph.tag ? ' · ' + esc(photoTagLabel(x.r, ph.tag)) : '') +
@@ -523,11 +519,7 @@ function photoDossierHtml(p) {
       .map(
         (ph, n) =>
           '<figure><div class="rp-img">' +
-          (PH.url(ph.file) && ph.marks
-            ? marksSvg(PH.url(ph.file), ph.marks)
-            : PH.url(ph.file)
-              ? '<img alt="" src="' + esc(PH.url(ph.file)) + '">'
-              : '<span>photo absente sur cet appareil</span>') +
+          photoPdfImg(ph) +
           '</div><figcaption><b>' +
           esc(x.r.name || 'Pièce') +
           ' · ' +

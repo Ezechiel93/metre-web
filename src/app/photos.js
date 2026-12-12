@@ -322,7 +322,7 @@ function renderPhotoDialog() {
     (dims
       ? marksSvg(
           PH.url(ph.file),
-          { w: dims.w, h: dims.h, items: ph.marks?.items || [] },
+          { w: dims.w, h: dims.h, items: !tool && photoView.orig ? [] : ph.marks?.items || [] },
           'mw-photo-svg',
         )
       : '<img alt="" src="' + esc(PH.url(ph.file)) + '" data-photo-img>') +
@@ -349,40 +349,7 @@ function renderPhotoDialog() {
           '</button>',
       )
       .join('') +
-    '</div><div class="photo-annotate"><span class="muted">Annoter</span><div class="chips">' +
-    [
-      ['circle', 'Cercle'],
-      ['arrow', 'Flèche'],
-      ['text', 'Texte'],
-    ]
-      .map(
-        ([k, label]) =>
-          '<button type="button" class="chip cursor-interaction" data-photo-tool="' +
-          k +
-          '" aria-pressed="' +
-          (tool === k) +
-          '">' +
-          label +
-          '</button>',
-      )
-      .join('') +
-    '<button type="button" class="chip cursor-interaction" data-photo="undo-mark"' +
-    (ph.marks?.items.length ? '' : ' disabled') +
-    '>↶ Annuler</button></div>' +
-    (tool === 'text'
-      ? '<input id="mw-photo-mark-text" maxlength="80" placeholder="Texte, puis touchez la photo" value="' +
-        esc(photoView.markText || '') +
-        '">'
-      : '') +
-    (tool
-      ? '<p class="muted photo-tool-help">' +
-        (tool === 'text'
-          ? 'Touchez la photo là où placer le texte.'
-          : tool === 'circle'
-            ? 'Glissez du centre vers le bord de la zone.'
-            : 'Glissez de la pointe vers l’endroit du texte.') +
-        ' La photo d’origine est conservée.</p>'
-      : '') +
+    annotateHtml(ph, tool) +
     '</div><label class="photo-note">Note (facultatif)<input id="mw-photo-note" maxlength="4000" placeholder="Ex. BA13 cloqué derrière le radiateur" value="' +
     esc(ph.note || '') +
     '"></label><div class="photo-actions">' +
@@ -402,30 +369,82 @@ function renderPhotoDialog() {
 // ── 0.21.0 (AvG) : annoter une photo d'un trait (cercle, flèche, texte) ────────────────
 // Les annotations sont une couche en pixels de l'image d'origine, dessinée par-dessus en SVG
 // (visionneuse, rapport PDF) ; le fichier photo n'est jamais modifié.
-function marksSvg(url, marks, id = '') {
-  const { w, h } = marks,
-    sw = Math.max(3, Math.round(Math.max(w, h) / 220)),
-    fs = Math.max(14, Math.round(Math.max(w, h) / 32));
-  const items = marks.items
-    .map((m) => {
-      if (m.t === 'circle')
-        return (
-          '<circle cx="' +
-          m.x1 +
-          '" cy="' +
-          m.y1 +
-          '" r="' +
-          Math.max(sw * 3, Math.hypot(m.x2 - m.x1, m.y2 - m.y1)) +
-          '" fill="none" stroke="#e53935" stroke-width="' +
-          sw +
-          '"/>'
-        );
-      if (m.t === 'arrow') {
-        const a = Math.atan2(m.y1 - m.y2, m.x1 - m.x2),
-          L = sw * 5,
-          p = (d) => m.x1 - L * Math.cos(a + d) + ',' + (m.y1 - L * Math.sin(a + d));
-        return (
-          '<line x1="' +
+// 0.29.0 : + cadre, 5 couleurs (rouge par défaut), gomme, aperçu en direct, texte en étiquette,
+// « voir l'originale » et choix de la version mise dans les PDF.
+const MARK_HEX = {
+  red: '#e53935',
+  yellow: '#fdd835',
+  blue: '#1e88e5',
+  white: '#ffffff',
+  black: '#212121',
+};
+const MARK_COLOR_LABEL = {
+  red: 'Rouge',
+  yellow: 'Jaune',
+  blue: 'Bleu',
+  white: 'Blanc',
+  black: 'Noir',
+};
+const MARK_TOOLS = [
+  ['arrow', '↗', 'Flèche'],
+  ['circle', '◯', 'Cercle'],
+  ['rect', '▭', 'Cadre'],
+  ['text', 'T', 'Texte'],
+  ['erase', '⌫', 'Gomme'],
+];
+let markColor = 'red';
+const markSizes = (w, h) => ({
+  sw: Math.max(3, Math.round(Math.max(w, h) / 220)),
+  fs: Math.max(14, Math.round(Math.max(w, h) / 32)),
+});
+// Étiquette de texte : boîte colorée, texte blanc (noir sur jaune/blanc).
+const textBox = (m, fs) => {
+  const pad = Math.round(fs * 0.3);
+  return {
+    x: m.x1 - pad,
+    y: m.y1 - Math.round(fs * 0.95),
+    w: Math.round(fs * 0.58 * m.text.length) + 2 * pad,
+    h: Math.round(fs * 1.3),
+  };
+};
+function markItemSvg(m, sw, fs) {
+  const col = MARK_HEX[m.c] || MARK_HEX.red,
+    halo = 'rgba(0,0,0,.35)';
+  // Un liseré sombre sous chaque trait : lisible même en blanc ou jaune sur un mur clair.
+  const both = (shape) =>
+    shape.replace('STROKE', halo).replace('SW', sw + 2) +
+    shape.replace('STROKE', col).replace('SW', sw);
+  if (m.t === 'circle')
+    return both(
+      '<circle cx="' +
+        m.x1 +
+        '" cy="' +
+        m.y1 +
+        '" r="' +
+        Math.max(sw * 3, Math.hypot(m.x2 - m.x1, m.y2 - m.y1)) +
+        '" fill="none" stroke="STROKE" stroke-width="SW"/>',
+    );
+  if (m.t === 'rect')
+    return both(
+      '<rect x="' +
+        Math.min(m.x1, m.x2) +
+        '" y="' +
+        Math.min(m.y1, m.y2) +
+        '" width="' +
+        Math.max(sw * 2, Math.abs(m.x2 - m.x1)) +
+        '" height="' +
+        Math.max(sw * 2, Math.abs(m.y2 - m.y1)) +
+        '" rx="' +
+        sw +
+        '" fill="none" stroke="STROKE" stroke-width="SW"/>',
+    );
+  if (m.t === 'arrow') {
+    const a = Math.atan2(m.y1 - m.y2, m.x1 - m.x2),
+      L = sw * 5,
+      p = (d) => m.x1 - L * Math.cos(a + d) + ',' + (m.y1 - L * Math.sin(a + d));
+    return (
+      both(
+        '<line x1="' +
           m.x2 +
           '" y1="' +
           m.y2 +
@@ -433,34 +452,57 @@ function marksSvg(url, marks, id = '') {
           m.x1 +
           '" y2="' +
           m.y1 +
-          '" stroke="#e53935" stroke-width="' +
-          sw +
-          '" stroke-linecap="round"/><polygon points="' +
-          m.x1 +
-          ',' +
-          m.y1 +
-          ' ' +
-          p(0.45) +
-          ' ' +
-          p(-0.45) +
-          '" fill="#e53935"/>'
-        );
-      }
-      return (
-        '<text x="' +
-        m.x1 +
-        '" y="' +
-        m.y1 +
-        '" font-size="' +
-        fs +
-        '" font-weight="700" fill="#fff" stroke="#e53935" stroke-width="' +
-        Math.round(fs / 4) +
-        '" paint-order="stroke" stroke-linejoin="round" font-family="system-ui, sans-serif">' +
-        esc(m.text) +
-        '</text>'
-      );
-    })
-    .join('');
+          '" stroke="STROKE" stroke-width="SW" stroke-linecap="round"/>',
+      ) +
+      '<polygon points="' +
+      m.x1 +
+      ',' +
+      m.y1 +
+      ' ' +
+      p(0.45) +
+      ' ' +
+      p(-0.45) +
+      '" fill="' +
+      col +
+      '" stroke="' +
+      halo +
+      '" stroke-width="1"/>'
+    );
+  }
+  const box = textBox(m, fs),
+    ink = m.c === 'yellow' || m.c === 'white' ? '#111' : '#fff';
+  return (
+    '<rect x="' +
+    box.x +
+    '" y="' +
+    box.y +
+    '" width="' +
+    box.w +
+    '" height="' +
+    box.h +
+    '" rx="' +
+    Math.round(fs / 5) +
+    '" fill="' +
+    col +
+    '" stroke="' +
+    halo +
+    '" stroke-width="1"/><text x="' +
+    m.x1 +
+    '" y="' +
+    m.y1 +
+    '" font-size="' +
+    fs +
+    '" font-weight="700" fill="' +
+    ink +
+    '" font-family="system-ui, sans-serif">' +
+    esc(m.text) +
+    '</text>'
+  );
+}
+function marksSvg(url, marks, id = '') {
+  const { w, h } = marks,
+    { sw, fs } = markSizes(w, h);
+  const items = marks.items.map((m) => markItemSvg(m, sw, fs)).join('');
   return (
     '<svg class="marks-svg"' +
     (id ? ' id="' + id + '"' : '') +
@@ -480,8 +522,143 @@ function marksSvg(url, marks, id = '') {
     h +
     '"/>' +
     items +
+    (id ? '<g class="mark-preview"></g>' : '') +
     '</svg>'
   );
+}
+// Image d'une photo dans les PDF, selon la version choisie (annotée par défaut).
+function photoPdfImg(ph) {
+  const url = PH.url(ph.file);
+  if (!url) return '<span>photo absente sur cet appareil</span>';
+  const img = '<img alt="" src="' + esc(url) + '">';
+  if (!ph.marks?.items.length || ph.show === 'orig') return img;
+  if (ph.show === 'both') return '<div class="rp-both">' + img + marksSvg(url, ph.marks) + '</div>';
+  return marksSvg(url, ph.marks);
+}
+// Gomme : l'annotation la plus proche du doigt (dans un rayon raisonnable).
+const segDist = (p, a, b) => {
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    L = dx * dx + dy * dy,
+    t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+};
+function markDist(m, p, fs) {
+  const A = { x: m.x1, y: m.y1 },
+    B = { x: m.x2, y: m.y2 };
+  if (m.t === 'arrow') return segDist(p, A, B);
+  if (m.t === 'circle')
+    return Math.abs(Math.hypot(p.x - A.x, p.y - A.y) - Math.hypot(B.x - A.x, B.y - A.y));
+  const r =
+    m.t === 'text'
+      ? textBox(m, fs)
+      : {
+          x: Math.min(A.x, B.x),
+          y: Math.min(A.y, B.y),
+          w: Math.abs(B.x - A.x),
+          h: Math.abs(B.y - A.y),
+        };
+  if (m.t === 'text' && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return 0;
+  const c = [
+    { x: r.x, y: r.y },
+    { x: r.x + r.w, y: r.y },
+    { x: r.x + r.w, y: r.y + r.h },
+    { x: r.x, y: r.y + r.h },
+  ];
+  return Math.min(...c.map((q, i) => segDist(p, q, c[(i + 1) % 4])));
+}
+function nearestMark(marks, p) {
+  const { fs } = markSizes(marks.w, marks.h),
+    lim = Math.max(marks.w, marks.h) / 14;
+  let best = -1,
+    bestD = lim;
+  marks.items.forEach((m, i) => {
+    const d = markDist(m, p, fs);
+    if (d <= bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best;
+}
+function annotateHtml(ph, tool) {
+  const has = !!ph.marks?.items.length,
+    chip = (attr, label, pressed, extra = '') =>
+      '<button type="button" class="chip cursor-interaction' +
+      extra +
+      '" ' +
+      attr +
+      (pressed === null ? '' : ' aria-pressed="' + pressed + '"') +
+      '>' +
+      label +
+      '</button>';
+  let html =
+    '<div class="photo-annotate"><span class="muted">Annoter</span><div class="chips mark-tools">' +
+    MARK_TOOLS.map(([k, icon, label]) =>
+      k === 'erase' && !has
+        ? ''
+        : chip(
+            'data-photo-tool="' + k + '"',
+            '<b aria-hidden="true">' + icon + '</b> ' + label,
+            tool === k,
+          ),
+    ).join('') +
+    chip('data-photo="undo-mark"' + (has ? '' : ' disabled'), '↶ Retour', null) +
+    '</div>';
+  if (tool && tool !== 'erase')
+    html +=
+      '<div class="mark-colors" role="group" aria-label="Couleur">' +
+      Object.keys(MARK_HEX)
+        .map(
+          (c) =>
+            '<button type="button" class="mark-color cursor-interaction" data-mark-color="' +
+            c +
+            '" style="background:' +
+            MARK_HEX[c] +
+            '" aria-label="' +
+            MARK_COLOR_LABEL[c] +
+            '" aria-pressed="' +
+            (markColor === c) +
+            '"></button>',
+        )
+        .join('') +
+      '</div>';
+  if (tool === 'text')
+    html +=
+      '<input id="mw-photo-mark-text" maxlength="80" placeholder="Texte, puis touchez la photo" value="' +
+      esc(photoView.markText || '') +
+      '">';
+  if (tool)
+    html +=
+      '<p class="muted photo-tool-help">' +
+      ({
+        text: 'Touchez la photo là où placer le texte.',
+        circle: 'Glissez du centre vers le bord de la zone.',
+        rect: 'Glissez d’un coin à l’autre.',
+        arrow: 'Glissez de la pointe vers l’endroit du texte.',
+        erase: 'Touchez l’annotation à enlever.',
+      }[tool] || '') +
+      ' La photo d’origine est conservée.</p>';
+  if (has && !tool)
+    html +=
+      '<div class="chips">' +
+      chip('data-photo="orig"', photoView.orig ? '✎ Voir annotée' : '👁 Voir l’originale', null) +
+      chip(
+        'data-photo="clear-marks"',
+        photoView.confirmClear ? 'Tout enlever ?' : 'Enlever les annotations',
+        null,
+        photoView.confirmClear ? ' is-armed' : '',
+      ) +
+      '</div><div class="photo-pdf"><span class="muted">Dans les PDF</span><div class="chips">' +
+      [
+        ['', 'Annotée'],
+        ['orig', 'Originale'],
+        ['both', 'Les deux'],
+      ]
+        .map(([k, label]) => chip('data-photo-show="' + k + '"', label, (ph.show || '') === k))
+        .join('') +
+      '</div></div>';
+  return html + '</div>';
 }
 let markStart = null;
 const svgPoint = (svg, e) => {
@@ -691,8 +868,52 @@ function setupPhotos() {
     if (toolBtn) {
       photoView.tool =
         photoView.tool === toolBtn.dataset.photoTool ? '' : toolBtn.dataset.photoTool;
+      photoView.orig = false;
+      photoView.confirmClear = false;
       renderPhotoDialog();
       if (photoView.tool === 'text') photoDialog.querySelector('#mw-photo-mark-text')?.focus();
+      return;
+    }
+    const colorBtn = e.target.closest('[data-mark-color]');
+    if (colorBtn) {
+      if (MARK_HEX[colorBtn.dataset.markColor]) markColor = colorBtn.dataset.markColor;
+      renderPhotoDialog();
+      if (photoView.tool === 'text') photoDialog.querySelector('#mw-photo-mark-text')?.focus();
+      return;
+    }
+    const showBtn = e.target.closest('[data-photo-show]');
+    if (showBtn) {
+      const v = showBtn.dataset.photoShow;
+      mutate(() => {
+        const ph = findRoomById(rid).r.photos[at];
+        if (v === 'orig' || v === 'both') ph.show = v;
+        else delete ph.show;
+      });
+      renderPhotoDialog();
+      return;
+    }
+    if (act === 'orig') {
+      photoView.orig = !photoView.orig;
+      renderPhotoDialog();
+      return;
+    }
+    if (act === 'clear-marks') {
+      if (!photoView.confirmClear) {
+        photoView.confirmClear = true;
+        renderPhotoDialog();
+        return;
+      }
+      photoView.confirmClear = false;
+      photoView.orig = false;
+      if (
+        mutate(() => {
+          const ph = findRoomById(rid).r.photos[at];
+          delete ph.marks;
+          delete ph.show;
+        })
+      )
+        message('Annotations enlevées. La photo est conservée.');
+      renderPhotoDialog();
       return;
     }
     if (act === 'undo-mark') {
@@ -711,6 +932,8 @@ function setupPhotos() {
     } else if (act === 'prev' || act === 'next') {
       photoView.index += act === 'next' ? 1 : -1;
       photoView.confirmDelete = false;
+      photoView.confirmClear = false;
+      photoView.orig = false;
       photoView.dims = null;
       renderPhotoDialog();
     } else if (act === 'delete') {
@@ -746,10 +969,48 @@ function setupPhotos() {
     const svg = e.target.closest('#mw-photo-svg');
     if (!svg || !photoView?.tool) return;
     e.preventDefault();
+    if (photoView.tool === 'erase') {
+      const p = svgPoint(svg, e),
+        { rid, index } = photoView,
+        ph = findRoomById(rid)?.r.photos[index],
+        i = p && ph?.marks ? nearestMark(ph.marks, p) : -1;
+      if (i < 0) return message('Touchez un trait ou un texte pour l’enlever.');
+      mutate(() => {
+        const cur = findRoomById(rid).r.photos[index];
+        cur.marks.items.splice(i, 1);
+        if (!cur.marks.items.length) {
+          delete cur.marks;
+          delete cur.show;
+          photoView.tool = '';
+        }
+      });
+      renderPhotoDialog();
+      return;
+    }
     markStart = svgPoint(svg, e);
     try {
       svg.setPointerCapture(e.pointerId);
     } catch {}
+  });
+  // Aperçu en direct pendant le geste (rien n'est enregistré avant de lever le doigt).
+  photoDialog.addEventListener('pointermove', (e) => {
+    if (!markStart || !photoView?.tool || photoView.tool === 'text') return;
+    const svg = photoDialog.querySelector('#mw-photo-svg'),
+      g = svg?.querySelector('.mark-preview'),
+      end = svg && svgPoint(svg, e),
+      dims = photoView.dims || findRoomById(photoView.rid)?.r.photos[photoView.index]?.marks;
+    if (!g || !end || !dims) return;
+    const { sw, fs } = markSizes(dims.w, dims.h);
+    g.innerHTML = markItemSvg(
+      { t: photoView.tool, x1: markStart.x, y1: markStart.y, x2: end.x, y2: end.y, c: markColor },
+      sw,
+      fs,
+    );
+  });
+  photoDialog.addEventListener('pointercancel', () => {
+    markStart = null;
+    const g = photoDialog.querySelector('#mw-photo-svg .mark-preview');
+    if (g) g.innerHTML = '';
   });
   photoDialog.addEventListener('pointerup', (e) => {
     const svg = e.target.closest('#mw-photo-svg') || photoDialog.querySelector('#mw-photo-svg');
@@ -776,6 +1037,7 @@ function setupPhotos() {
         y1: start.y,
         x2: end.x,
         y2: end.y,
+        ...(markColor === 'red' ? {} : { c: markColor }),
         ...(tool === 'text' ? { text: text.slice(0, 80) } : {}),
       });
       ph.marks = marks;

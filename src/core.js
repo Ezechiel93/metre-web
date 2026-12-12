@@ -1397,12 +1397,17 @@ const MetreCore = (() => {
         note: noteText(x.note ?? ''),
         at: typeof x.at === 'string' && x.at.length < 40 ? x.at : '',
         ...(x.marks === undefined ? {} : { marks: parseMarks(x.marks) }),
+        // 0.29.0 : version mise dans les PDF (absente = annotée ; orig = originale ; both = les deux).
+        ...(PHOTO_SHOW.includes(x.show) ? { show: x.show } : {}),
       };
     });
   }
   // 0.21.0 : annotations d'une photo (cercle, flèche, texte), couche posée sur l'original, en
   // pixels de l'image d'origine (w × h). L'image elle-même n'est jamais modifiée.
-  const MARK_TYPES = ['circle', 'arrow', 'text'],
+  // 0.29.0 : + cadre (rect) et couleur facultative (absente = rouge).
+  const MARK_TYPES = ['circle', 'arrow', 'text', 'rect'],
+    MARK_COLORS = ['red', 'yellow', 'blue', 'white', 'black'],
+    PHOTO_SHOW = ['orig', 'both'],
     MAX_MARKS = 30;
   function parseMarks(v) {
     const dim = (n) => Number.isInteger(n) && n > 0 && n <= 20000;
@@ -1418,6 +1423,10 @@ const MetreCore = (() => {
         if (!m || !MARK_TYPES.includes(m.t) || ![m.x1, m.y1, m.x2, m.y2].every(num))
           throw Error('Annotation de photo invalide.');
         const out = { t: m.t, x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2 };
+        if (m.c !== undefined) {
+          if (!MARK_COLORS.includes(m.c)) throw Error('Couleur d’annotation invalide.');
+          out.c = m.c;
+        }
         if (m.t === 'text') {
           if (typeof m.text !== 'string' || !m.text.trim() || m.text.length > 80)
             throw Error('Texte d’annotation invalide.');
@@ -2132,6 +2141,7 @@ const MetreCore = (() => {
     devisLines,
     parseMarks,
     MAX_MARKS,
+    MARK_COLORS,
     devisRoomLines,
     parsePhotos,
     PHOTO_FILE,
