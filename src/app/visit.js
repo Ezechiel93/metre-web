@@ -15,6 +15,10 @@ const planLegend = document.createElement('p');
 const recap = document.createElement('div');
 const prevRoom = document.createElement('button');
 const roomPosition = document.createElement('span');
+// 0.31.0 (AvG, ergonomie lot 2) : en bas, ‹ et › changent de pièce, le nom de la pièce est au
+// milieu et un seul gros bouton mène à la suite. « Terminer la visite » seulement à la dernière.
+const nextRoomArrow = document.createElement('button');
+const roomNav = document.createElement('div');
 // Onglet suivant, toujours au même endroit en bas : la visite se fait d'un bout à l'autre
 // sans défiler. Sur le dernier onglet, le bouton « pièce suivante » reprend la main.
 const nextTabButton = document.createElement('button');
@@ -150,8 +154,22 @@ function renderVisitAside(r) {
   );
   const { f } = ctx(),
     i = f.rooms.findIndex((x) => x.id === r.id);
-  prevRoom.hidden = i <= 0;
-  roomPosition.textContent = 'Pièce ' + (i + 1) + ' sur ' + f.rooms.length;
+  const before = f.rooms[i - 1],
+    after = f.rooms[i + 1];
+  // Classe plutôt que hidden : la flèche absente garde sa place (les autres ne bougent pas).
+  prevRoom.classList.toggle('is-off', !before);
+  nextRoomArrow.classList.toggle('is-off', !after);
+  prevRoom.disabled = !before;
+  nextRoomArrow.disabled = !after;
+  prevRoom.setAttribute('aria-label', before ? 'Pièce précédente : ' + before.name : '');
+  nextRoomArrow.setAttribute('aria-label', after ? 'Pièce suivante : ' + after.name : '');
+  prevRoom.title = prevRoom.getAttribute('aria-label');
+  nextRoomArrow.title = nextRoomArrow.getAttribute('aria-label');
+  const name = document.createElement('strong'),
+    count = document.createElement('small');
+  name.textContent = r.name || 'Pièce sans nom';
+  count.textContent = 'Pièce ' + (i + 1) + ' sur ' + f.rooms.length;
+  roomPosition.replaceChildren(name, count);
   // 0.19.0 (AvG) : une ligne par surface et par action, comme au Bureau ; plus de total
   // « À nettoyer » qui additionnait sol, murs et plafond.
   const { p: rp, b: rb } = ctx(),
@@ -521,12 +539,23 @@ function setupVisit() {
   q('.workspace-context .room-metrics').after(q('.smoke-block'));
   prevRoom.type = 'button';
   prevRoom.id = 'mw-prev-room';
-  prevRoom.className = 'cursor-interaction';
-  prevRoom.textContent = '← Pièce précédente';
-  q('#mw-next-room-bar').prepend(prevRoom);
+  prevRoom.className = 'room-arrow cursor-interaction';
+  prevRoom.textContent = '‹';
   roomPosition.id = 'mw-room-position';
-  roomPosition.className = 'muted';
-  q('#mw-next-room-bar').prepend(roomPosition);
+  nextRoomArrow.type = 'button';
+  nextRoomArrow.id = 'mw-next-room-arrow';
+  nextRoomArrow.className = 'room-arrow cursor-interaction';
+  nextRoomArrow.textContent = '›';
+  roomNav.className = 'room-nav';
+  roomNav.append(prevRoom, roomPosition, nextRoomArrow);
+  q('#mw-next-room-bar').prepend(roomNav);
+  nextRoomArrow.addEventListener('click', () => {
+    const next = nextRoomOf(),
+      { b, f } = ctx();
+    if (!next) return;
+    navigate(b.id, f.id, next.id);
+    requestTab('geometry');
+  });
   prevRoom.addEventListener('click', () => {
     const { b, f, r } = ctx();
     const i = f.rooms.findIndex((x) => x.id === r.id);

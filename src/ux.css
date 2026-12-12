@@ -5721,3 +5721,57 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench.is-short.kb-open[data-step='visite'] .shell {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* 0.31.0 (AvG, ergonomie lot 2) : bas de la Visite = ‹ nom de la pièce › puis un seul gros
+   bouton pour la suite. Les flèches restent à la même place d'une pièce à l'autre. */
+#metre-workbench .next-room .room-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  min-width: 0;
+}
+#metre-workbench .next-room .room-arrow {
+  flex: none;
+  width: 52px;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+}
+#metre-workbench .next-room .room-arrow.is-off {
+  visibility: hidden;
+}
+#metre-workbench .next-room #mw-room-position,
+#metre-workbench[data-step='visite'] .next-room #mw-room-position {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 190px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+#metre-workbench .next-room #mw-room-position strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#metre-workbench .next-room #mw-room-position small {
+  color: var(--sub);
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  #metre-workbench .next-room .room-arrow {
+    width: 44px;
+  }
+  #metre-workbench .next-room #mw-room-position,
+  #metre-workbench[data-step='visite'] .next-room #mw-room-position {
+    flex-basis: 150px;
+  }
+  #metre-workbench .next-room #mw-room-position small {
+    display: none;
+  }
+}

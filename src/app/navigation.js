@@ -160,6 +160,9 @@ function setTab(value) {
     nextTab.hidden = !after;
     nextTab.textContent = after ? after + ' →' : '';
     q('#mw-next-room').classList.toggle('primary', !after);
+    // 0.31.0 : pendant la saisie, la pièce suivante passe par « › » ; le bouton texte ne
+    // revient qu'en fin de pièce (onglet Notes) ou à la dernière pièce (« Terminer la visite »).
+    q('#mw-next-room').hidden = !!after && !!nextRoomOf();
     // « + Pièce suivante » seulement en fin de pièce : le bas reste simple pendant la saisie.
     q('#mw-add-next-room').hidden = !!after || !!nextRoomOf();
   }
