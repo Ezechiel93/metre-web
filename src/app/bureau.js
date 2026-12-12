@@ -1,0 +1,453 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+// Étape Bureau.
+// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
+// chargé avant src/app.js ; voir docs/architecture.md.
+
+// ── 0.10.1 : Bureau par pièce (retour AvG) ─────────────────────────────────────────────
+// AvG n'additionne jamais entre pièces ni entre sol, murs et plafond pour son devis : pas de
+// total mélangé. Une fiche par pièce, une ligne par surface × action × support (nettoyer en
+// bleu, déposer en orange), puis menuiseries, éléments et mobilier. Ce qui bloque reste en
+// orange en tête.
+const bureau = document.createElement('div');
+const bureauMore = document.createElement('details');
+function roomState(r) {
+  const m = C.measure(r);
+  return {
+    complete: !m.error && m.valid,
+    reason:
+      !(r.l > 0) && !(r.w > 0) && !(r.h > 0) && !r.free?.points?.length
+        ? 'mesures à saisir'
+        : (m.error || 'mesures à confirmer').replace(/\.$/, ''),
+  };
+}
+const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+// Renvoie du HTML (area() met l'unité en <small>).
+const qtyText = (l) =>
+  l.quantite === null || l.quantite === undefined
+    ? 'à compléter'
+    : l.unite === '%'
+      ? esc(String(Math.round(l.quantite * 10) / 10).replace('.', ',') + ' %')
+      : l.unite === 'm²'
+        ? area(l.quantite)
+        : esc(
+            (Number.isInteger(l.quantite) ? String(l.quantite) : fmt(l.quantite)) +
+              (l.unite ? ' ' + l.unite : ''),
+          );
+// 0.21.0 (AvG) : au Bureau, un clic sur une quantité la copie (à coller dans Odoo).
+const copyAttr = (l) =>
+  l && Number.isFinite(l.quantite)
+    ? ' data-copy="' +
+      esc(fmt(l.quantite)) +
+      '" title="Copier ' +
+      esc(fmt(l.quantite)) +
+      '" tabindex="0" role="button"'
+    : '';
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const t = document.createElement('textarea');
+    t.value = text;
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.append(t);
+    t.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {}
+    t.remove();
+    return ok;
+  }
+}
+function renderBureau(p) {
+  const rows = [];
+  for (const b of p.buildings)
+    for (const f of b.floors)
+      for (const r of f.rooms)
+        rows.push({ b, f, r, ...roomState(r), lines: C.devisRoomLines(p, b, f, r) });
+  const todo = rows.filter((x) => !x.complete),
+    mission = C.missionOf(p),
+    place = (x) =>
+      [p.buildings.length > 1 ? placeLabel(p.buildings, x.b, 'Bâtiment') : '', x.f.name || '']
+        .filter(Boolean)
+        .join(' · '),
+    open = (x, text, cls = '') =>
+      '<button type="button" class="link-action cursor-interaction' +
+      cls +
+      '" data-bureau-open data-bid="' +
+      x.b.id +
+      '" data-fid="' +
+      x.f.id +
+      '" data-rid="' +
+      x.r.id +
+      '">' +
+      text +
+      '</button>',
+    fix = (x, text, cible, cls = '') =>
+      '<button type="button" class="link-action fix-link cursor-interaction' +
+      cls +
+      '"' +
+      fixAttrs(x.b, x.f, x.r, cible) +
+      '>' +
+      text +
+      '</button>';
+  const head =
+    '<div class="bureau-head"><div><h3>Bureau' +
+    (mission.client || mission.adresse
+      ? ' · ' + esc([mission.client, mission.adresse].filter(Boolean).join(', '))
+      : '') +
+    '</h3><p class="muted">' +
+    esc(
+      [
+        mission.sinistres.join(', '),
+        mission.bpu && 'BPU ' + mission.bpu,
+        rows.length + ' pièce' + (rows.length > 1 ? 's' : ''),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ) +
+    '</p></div><div class="bureau-actions">' +
+    '<button type="button" data-export-dossier class="cursor-interaction" title="Un seul fichier avec le relevé et ses photos, à reprendre sur un autre appareil">Sauvegarder relevé + photos</button>' +
+    (rows.some((x) => x.r.photos?.length)
+      ? '<button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)</button>'
+      : '') +
+    '<button type="button" data-export-report class="cursor-interaction" title="Plan, surfaces, notes et photos de chaque pièce, sans prix">Rapport de visite (PDF)</button><button type="button" data-export="lines" class="cursor-interaction">Lignes détaillées (CSV)</button><button type="button" data-export="devis" class="primary cursor-interaction">Exporter pour le devis (CSV)</button></div></div>';
+  // 0.10.3 : un revêtement manquant est une alerte (il compte pour le devis), pas le support.
+  const noFinish = rows
+    .filter((x) => x.complete)
+    .map((x) => ({
+      ...x,
+      surfaces: x.lines.filter((l) => /^À /.test(l.categorie) && l.cible?.manque === 'revetement'),
+    }))
+    .filter((x) => x.surfaces.length);
+  // 0.18.0 (AvG) : sinistre incendie → chaque pièce doit avoir son niveau d'enfumage.
+  const noSmoke = rows.filter((x) => smokeMissing(p, x.r));
+  const asks = [
+    ...todo.map((x) => fix(x, '<b>' + esc(x.r.name) + '</b> (' + esc(lowerFirst(x.reason)) + ')')),
+    ...noFinish.map((x) =>
+      fix(
+        x,
+        '<b>' +
+          esc(x.r.name) +
+          '</b> (revêtement à préciser : ' +
+          esc(x.surfaces.map((l) => l.libelle).join(', ')) +
+          ')',
+        x.surfaces[0].cible,
+      ),
+    ),
+    ...(noSmoke.length
+      ? [
+          'niveau d’enfumage (incendie) de ' +
+            noSmoke.map((x) => fix(x, '<b>' + esc(x.r.name) + '</b>', SMOKE_CIBLE)).join(', '),
+        ]
+      : []),
+  ];
+  const first = todo[0] || noFinish[0] || noSmoke[0];
+  const alert = asks.length
+    ? '<div class="bureau-alert" role="status"><span class="bureau-alert-mark" aria-hidden="true">!</span><span><b>À compléter avant le devis</b> : ' +
+      asks.join(', ') +
+      '.</span>' +
+      fix(
+        first,
+        'Compléter ' + esc(first.r.name) + ' →',
+        todo[0] ? null : noFinish[0] ? first.surfaces[0].cible : SMOKE_CIBLE,
+        ' bureau-alert-go',
+      ) +
+      '</div>'
+    : '';
+  const list = (x, label, items) =>
+    items.length
+      ? '<p class="room-extra"><span>' +
+        label +
+        '</span> ' +
+        items
+          .map(
+            (l) =>
+              esc(l.libelle) +
+              ' <b>' +
+              (l.quantite === null && l.cible
+                ? fix(x, 'à compléter', l.cible)
+                : l.unite === 'u' && Number.isFinite(l.quantite)
+                  ? '×' + (Number.isInteger(l.quantite) ? l.quantite : fmt(l.quantite))
+                  : qtyText(l)) +
+              '</b>' +
+              (l.note && l.note !== 'À compléter' ? ' <small>(' + esc(l.note) + ')</small>' : ''),
+          )
+          .join(' · ') +
+        '</p>'
+      : '';
+  // Relevés d'humidité (0.23.0) : « 1 Mur A 42 % · 2 Sol 35 % », jamais additionnés.
+  const humList = (ls) =>
+    ls.length
+      ? '<p class="room-extra"><span>Humidité</span> ' +
+        ls
+          .map(
+            (l, i) =>
+              '<i class="hum-item"><i class="hum-num">' +
+              (i + 1) +
+              '</i> ' +
+              esc(l.libelle) +
+              ' <b>' +
+              qtyText(l) +
+              '</b></i>',
+          )
+          .join(' · ') +
+        '</p>'
+      : '';
+  const card = (x) => {
+    const of = (test) => x.lines.filter((l) => test(l.categorie)),
+      ref = of((c) => c === 'Mesure').filter((l) => l.quantite !== null),
+      // 0.13.3 (AvG) : murs regroupés, avec leur total quand le détail tient sur plusieurs
+      // lignes (Mur A à déposer, Murs B, C, D à nettoyer…). Total des murs de la pièce
+      // seulement, jamais additionné avec le sol ou le plafond.
+      family = (l) =>
+        /^wall/.test(l.surfaces?.[0] || '')
+          ? 1
+          : l.surfaces?.[0] === 'ceiling'
+            ? 2
+            : l.surfaces?.[0] === 'floor'
+              ? 0
+              : 3,
+      surfaces = of((c) => c === 'À nettoyer' || c === 'À déposer')
+        .map((l, i) => [l, i])
+        .sort((a, b) => family(a[0]) - family(b[0]) || a[1] - b[1])
+        .map(([l]) => l),
+      wallLines = surfaces.filter((l) => family(l) === 1).length,
+      wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
+      wallTotal =
+        wallLines > 1 && wallRef
+          ? '<div class="room-family"><b>Murs</b><span>total des murs de la pièce</span><strong' +
+            copyAttr(wallRef) +
+            '>' +
+            qtyText(wallRef) +
+            '</strong></div>'
+          : '',
+      smoke = Number.isInteger(x.r.enfumage)
+        ? '<span class="smoke ' +
+          SMOKE_CLASS[x.r.enfumage] +
+          '">Enfumage ' +
+          esc(lowerFirst(C.ENFUMAGE[x.r.enfumage])) +
+          '</span>'
+        : smokeMissing(p, x.r)
+          ? fix(x, 'Enfumage ?', SMOKE_CIBLE, ' smoke is-todo')
+          : '';
+    const title =
+      '<header><span class="dot' +
+      (x.complete ? ' is-ok' : ' is-todo') +
+      '" aria-hidden="true"></span>' +
+      open(x, esc(x.r.name), ' room-open') +
+      (place(x) ? ' <small>' + esc(place(x)) + '</small>' : '') +
+      smoke +
+      '</header>';
+    if (!x.complete)
+      return (
+        '<section class="room-card is-todo" data-room-card="' +
+        x.r.id +
+        '">' +
+        title +
+        '<p class="todo-text">' +
+        fix(x, esc(x.reason) + ' · compléter →') +
+        '</p>' +
+        bureauPhotos(x.r) +
+        '</section>'
+      );
+    return (
+      '<section class="room-card" data-room-card="' +
+      x.r.id +
+      '">' +
+      title +
+      (ref.length
+        ? '<p class="room-ref">' +
+          ref
+            .map((l) => esc(l.libelle) + ' <b' + copyAttr(l) + '>' + qtyText(l) + '</b>')
+            .join('<span aria-hidden="true"> · </span>') +
+          '</p>'
+        : '') +
+      (surfaces.length
+        ? '<div class="room-lines">' +
+          surfaces
+            .map((l, i) => {
+              const clean = l.categorie === 'À nettoyer';
+              return (
+                (family(l) === 1 && surfaces.findIndex((y) => family(y) === 1) === i
+                  ? wallTotal
+                  : '') +
+                '<div class="room-line ' +
+                (wallTotal && family(l) === 1 ? 'is-wall ' : '') +
+                (clean ? 'is-clean' : 'is-remove') +
+                '"><span class="tag">' +
+                (clean ? 'Nettoyer' : 'Déposer') +
+                '</span><b>' +
+                esc(l.libelle) +
+                '</b>' +
+                (l.quantite === null
+                  ? '<span>' + fix(x, 'à confirmer →', l.cible, ' is-todo') + '</span>'
+                  : l.cible?.manque === 'revetement'
+                    ? '<span>' +
+                      (l.note ? '<span class="muted">' + esc(l.note) + '</span> ' : '') +
+                      fix(x, 'revêtement à préciser →', l.cible, ' is-todo') +
+                      '</span>'
+                    : '<span class="muted">' +
+                      esc(l.note) +
+                      (photoCount(x.r, l.surfaces)
+                        ? ' · <span class="photo-count">📷 ' +
+                          photoCount(x.r, l.surfaces) +
+                          '</span>'
+                        : '') +
+                      (l.cible?.manque === 'support' && /^Murs? /.test(l.libelle)
+                        ? ' ' + fix(x, '+ support', l.cible, ' is-quiet')
+                        : '') +
+                      '</span>') +
+                '<strong' +
+                copyAttr(l) +
+                '>' +
+                qtyText(l) +
+                '</strong></div>'
+              );
+            })
+            .join('') +
+          '</div>'
+        : '<p class="muted room-none">Aucune surface à nettoyer ni à déposer.</p>') +
+      list(
+        x,
+        'Menuiseries',
+        of((c) => c === 'Menuiserie'),
+      ) +
+      list(
+        x,
+        'Éléments',
+        of((c) => c === 'Élément'),
+      ) +
+      list(
+        x,
+        'Mobilier rattaché',
+        of((c) => c === 'Meuble rattaché'),
+      ) +
+      list(
+        x,
+        'Mobilier libre',
+        of((c) => c === 'Meuble libre'),
+      ) +
+      list(
+        x,
+        'Quantités',
+        of((c) => c === 'Quantité'),
+      ) +
+      humList(of((c) => c === 'Humidité')) +
+      ((x.r.suspicions || []).length
+        ? '<p class="room-extra"><span>Suspicion</span> ' +
+          x.r.suspicions
+            .map(
+              (y) =>
+                suspTag(y)
+                  .replace(/^<span/, '<i')
+                  .replace(/<\/span>$/, '</i>') +
+                ' ' +
+                fix(x, esc(C.suspicionOuLabel(y.ou)), { list: 'suspicions', id: y.id }) +
+                (suspText(y) ? ' <small>(' + suspText(y) + ')</small>' : ''),
+            )
+            .join(' · ') +
+          '</p>'
+        : '') +
+      bureauPhotos(x.r) +
+      '</section>'
+    );
+  };
+  // 0.21.0 (AvG) : sommaire des pièces (la colonne « Mes pièces » est masquée au Bureau).
+  const index =
+    rows.length > 1
+      ? '<nav class="bureau-index" aria-label="Pièces du relevé">' +
+        rows
+          .map(
+            (x) =>
+              '<button type="button" class="cursor-interaction' +
+              (x.complete ? '' : ' is-todo') +
+              '" data-bureau-jump="' +
+              x.r.id +
+              '">' +
+              esc(x.r.name) +
+              '</button>',
+          )
+          .join('') +
+        '</nav><p class="bureau-copy-help muted">Cliquez sur un chiffre en m² pour le copier, puis collez-le dans Odoo.</p>'
+      : '';
+  // 0.26.0 (AvG) : suspicions plomb / amiante encore ouvertes = ce qu'il reste à demander.
+  // Un toucher sur la ligne mène à la suspicion pour noter le résultat du labo.
+  const susp = allSuspicions(p),
+    openSusp = susp.filter(({ x }) => !x.resultat),
+    doneSusp = susp.filter(({ x }) => x.resultat),
+    suspLi = ({ b, f, r, x }) =>
+      '<li>' +
+      suspTag(x) +
+      ' ' +
+      fix(
+        { b, f, r },
+        '<b>' +
+          esc(r.name) +
+          '</b> · ' +
+          esc(C.suspicionOuLabel(x.ou)) +
+          (x.materiau ? ' · ' + esc(x.materiau) : ''),
+        { list: 'suspicions', id: x.id },
+      ) +
+      ' <span class="susp-state">' +
+      (x.resultat
+        ? '<b>' + esc(x.resultat) + '</b>' + (suspValeur(x) ? ' ' + esc(suspValeur(x)) : '')
+        : esc(x.suite || 'Suite à préciser')) +
+      '</span></li>',
+    suspBox = susp.length
+      ? '<section class="bureau-susp" aria-label="Plomb et amiante"><h4>Plomb / amiante' +
+        (openSusp.length ? ' · à demander' : '') +
+        '</h4><ul>' +
+        [...openSusp, ...doneSusp].map(suspLi).join('') +
+        '</ul></section>'
+      : '';
+  bureau.innerHTML =
+    head +
+    index +
+    alert +
+    suspBox +
+    '<div class="room-cards">' +
+    (rows.map(card).join('') || '<p class="muted">Aucune pièce.</p>') +
+    '</div>';
+}
+
+// Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
+function setupBureau() {
+  bureau.id = 'mw-bureau';
+  bureau.className = 'bureau';
+  q('#mw-pane-summary .summary-hero').before(bureau);
+  bureauMore.className = 'advanced bureau-more';
+  bureauMore.innerHTML =
+    '<summary class="cursor-interaction">Détail des calculs (pour vérifier)</summary>';
+  q('#mw-pane-summary').append(bureauMore);
+  qa(
+    '#mw-pane-summary > .summary-hero, #mw-pane-summary > .quantity-summary, #mw-pane-summary > .summary-section, #mw-pane-summary > details.advanced:not(.bureau-more), #mw-pane-summary > .fineprint',
+  ).forEach((n) => bureauMore.append(n));
+  root.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) {
+      copyText(c.dataset.copy).then((ok) => {
+        if (!ok) return message('Copie impossible sur cet appareil.', true);
+        message(c.dataset.copy + ' copié : collez-le dans Odoo.');
+        qa('[data-copy].is-copied').forEach((n) => n.classList.remove('is-copied'));
+        c.classList.add('is-copied');
+      });
+      return;
+    }
+    const j = e.target.closest('[data-bureau-jump]');
+    if (j)
+      q('[data-room-card="' + j.dataset.bureauJump + '"]')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+  });
+  root.addEventListener('keydown', (e) => {
+    const c = e.target.closest?.('[data-copy]');
+    if (c && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      c.click();
+    }
+  });
+}

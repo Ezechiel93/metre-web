@@ -1,0 +1,603 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+// Notes, constats, éléments et mobilier.
+// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
+// chargé avant src/app.js ; voir docs/architecture.md.
+
+function itemRow(x, list = 'items') {
+  const extra =
+    list === 'elements'
+      ? '<button type="button" data-item-action class="item-act cursor-interaction' +
+        (x.action ? ' is-set' + (x.action === 'Déposer' ? ' is-remove' : '') : '') +
+        '" aria-label="Action prévue : ' +
+        esc(x.action || 'à choisir') +
+        '">' +
+        esc(x.action || 'Action ?') +
+        '</button>'
+      : list === 'meubles'
+        ? '<button type="button" data-item-kind class="item-act is-set cursor-interaction" aria-label="Type de meuble : ' +
+          esc(x.kind) +
+          '">' +
+          esc(x.kind) +
+          '</button>'
+        : '';
+  return (
+    '<div class="item-row' +
+    (extra ? ' has-act' : '') +
+    '" data-item="' +
+    esc(x.id) +
+    '" data-list="' +
+    list +
+    '"><input data-item-field="label" list="' +
+    LISTS[list].labels +
+    '" maxlength="200" placeholder="Libellé" aria-label="Libellé ' +
+    (list === 'items' ? 'de la quantité' : list === 'elements' ? 'de l’élément' : 'du meuble') +
+    '" value="' +
+    esc(x.label) +
+    '"><span class="unit-input"><input data-item-field="qty" type="number" min="0" max="100000" step="0.01" inputmode="decimal" aria-label="Quantité" placeholder="—" value="' +
+    (x.qty === null ? '' : x.qty) +
+    '"><span class="unit" aria-hidden="true">' +
+    esc(x.unit) +
+    '</span></span><div class="item-units" role="group" aria-label="Unité">' +
+    C.UNITS.map(
+      (u) =>
+        '<button type="button" data-item-unit="' +
+        u +
+        '" aria-pressed="' +
+        (u === x.unit) +
+        '" class="cursor-interaction">' +
+        UNIT_NAMES[u] +
+        '</button>',
+    ).join('') +
+    '</div>' +
+    extra +
+    '<input data-item-field="note" maxlength="4000" placeholder="Précision (repère, matériau…)" aria-label="Précision" value="' +
+    esc(x.note) +
+    '"><button type="button" data-item-delete="' +
+    esc(x.id) +
+    '" class="icon-action trash-action cursor-interaction" aria-label="Supprimer cette quantité" data-tooltip="Supprimer cette quantité"><i data-lucide="trash-2" aria-hidden="true"></i></button></div>'
+  );
+}
+// 0.21.0 (AvG) : constats rapides selon le sinistre de la mission. Un toucher ajoute la
+// phrase à la note de la pièce, un second toucher l'enlève. Liste à affiner avec AvG.
+const CONSTATS = {
+  'Suies / incendie': [
+    'Suie grasse',
+    'Suie sèche',
+    'Odeur de fumée',
+    'Traces sur menuiseries',
+    'Dépôts noirs aux angles',
+    'Plastiques fondus',
+  ],
+  'Dégât des eaux': [
+    'Auréoles',
+    'Peinture cloquée',
+    'Papier peint décollé',
+    'Moisissures',
+    'Bois gonflé',
+    'Odeur d’humidité',
+  ],
+  Plomb: ['Peinture écaillée', 'Peintures anciennes', 'Enfants dans le logement'],
+  Amiante: ['Matériau suspect', 'Repérage à demander', 'Prélèvement fait'],
+};
+const noteHas = (notes, phrase) =>
+  new RegExp('(^|[\\n.] ?)' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.', 'i').test(
+    notes || '',
+  );
+function renderConstats(r) {
+  let box = q('#mw-constats');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'mw-constats';
+    box.className = 'constats';
+    q('#mw-room-notes').closest('label').before(box);
+  }
+  const chosen = C.missionOf(ctx().p).sinistres,
+    groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]);
+  box.innerHTML =
+    '<span class="constats-title">Constats rapides</span>' +
+    groups
+      .map(
+        (k) =>
+          '<div class="constats-group"><span>' +
+          esc(k) +
+          '</span>' +
+          CONSTATS[k]
+            .map(
+              (c) =>
+                '<button type="button" class="cursor-interaction" data-constat="' +
+                esc(c) +
+                '" aria-pressed="' +
+                noteHas(r.notes, c) +
+                '">' +
+                esc(c) +
+                '</button>',
+            )
+            .join('') +
+          '</div>',
+      )
+      .join('');
+}
+function renderNotes(r, m) {
+  const notes = q('#mw-room-notes');
+  if (document.activeElement !== notes) notes.value = r.notes || '';
+  renderConstats(r);
+  const items = r.items || [];
+  renderVisitExtras(r);
+  q('#mw-items').innerHTML = items.length
+    ? items.map((x) => itemRow(x, 'items')).join('')
+    : '<p class="muted items-empty">Aucune quantité pour cette pièce. Choisissez une unité ci-dessous pour en ajouter une.</p>';
+  const used = new Set(ITEM_LABELS);
+  for (const pr of projects)
+    for (const room of C.roomsIn(pr))
+      for (const x of room.items || []) if (x.label.trim()) used.add(x.label.trim());
+  q('#mw-item-labels').innerHTML = [...used]
+    .slice(0, 300)
+    .map((v) => '<option value="' + esc(v) + '"></option>')
+    .join('');
+  const facade = r.shape === 'facade',
+    v = C.volume(r);
+  q('#mw-notes-floor').innerHTML = facade ? 'Sans objet' : area(m.error ? NaN : m.area);
+  q('#mw-notes-walls').innerHTML = area(m.valid ? m.wallNet : NaN);
+  q('#mw-notes-volume').innerHTML = facade
+    ? 'Sans objet'
+    : v === null
+      ? 'À confirmer'
+      : fmt(v) + ' <small>m³</small>';
+  q('#mw-volume-help').textContent = facade
+    ? ''
+    : v === null
+      ? 'Volume calculé seulement pour un plafond horizontal à hauteur uniforme.'
+      : 'Volume = sol × hauteur.';
+}
+function findItem(id) {
+  const r = ctx().r;
+  for (const list of Object.keys(LISTS)) {
+    const x = (r[list] || []).find((y) => y.id === id);
+    if (x) return x;
+  }
+  return null;
+}
+function listOf(id) {
+  const r = ctx().r;
+  return Object.keys(LISTS).find((list) => (r[list] || []).some((y) => y.id === id));
+}
+// Ajouts rapides selon le sinistre de la mission (les libellés restent modifiables).
+const ELEMENT_SUGGESTIONS = {
+  Plomb: ['Volets', 'Garde-corps', 'Huisserie', 'Canalisations apparentes', 'Escalier (marches)'],
+  'Suies / incendie': [
+    'Radiateur',
+    'Luminaires',
+    'Prises et interrupteurs',
+    'Bouches VMC',
+    'Volets',
+  ],
+  'Dégât des eaux': ['Radiateur', 'Doublage', 'Isolant', 'Faux-plafond', 'Canalisations'],
+  Amiante: ['Dalles de sol', 'Conduit fibres-ciment', 'Colle de faïence', 'Joints', 'Flocage'],
+};
+// Mobilier (0.9.0, AvG) : rattaché = fixé au bâti (cuisine, salle de bain, radiateur,
+// applique, plafonnier…), libre = qui se déplace. Deux blocs séparés, une puce par meuble.
+const MOBILIER = {
+  Rattaché: [
+    'Meuble haut de cuisine',
+    'Meuble bas de cuisine',
+    'Meuble colonne',
+    'Plan de travail',
+    'Bloc WC',
+    'Meuble vasque',
+    'Placard',
+    'Dressing',
+    'Radiateur',
+    'Applique',
+    'Plafonnier',
+    'Étagère fixée',
+  ],
+  Libre: [
+    'Canapé',
+    'Fauteuil',
+    'Table',
+    'Chaise',
+    'Lit',
+    'Armoire',
+    'Commode',
+    'Buffet',
+    'Bibliothèque',
+    'Meuble TV',
+  ],
+};
+// 0.18.0 (AvG) : l'électroménager détaillé, dans son propre bloc. Libre par défaut (un four
+// encastré passe en rattaché). « Électroménager » seul reste reconnu pour les anciens relevés.
+const APPAREILS = [
+  'Réfrigérateur',
+  'Four',
+  'Micro-ondes',
+  'Plaque de cuisson',
+  'Hotte',
+  'Lave-vaisselle',
+  'Lave-linge',
+  'Sèche-linge',
+  'Petit électroménager',
+];
+const isAppareil = (x) => APPAREILS.includes(x.label) || x.label === 'Électroménager';
+// Meubles à façades : on demande tout de suite portes et tiroirs (cuisine haute ou basse).
+const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$|^Meuble colonne$/.test(label);
+const MEUBLE_LABELS = [...MOBILIER.Rattaché, ...MOBILIER.Libre, ...APPAREILS];
+let mobEdit = null;
+function mobPill(x) {
+  const fronts = C.frontsText(x),
+    detail = [fronts, x.note].filter((v) => v && v.trim()).join(' · ');
+  return (
+    '<div class="mob-pill' +
+    (mobEdit === x.id ? ' is-open' : '') +
+    '" data-meuble="' +
+    esc(x.id) +
+    '"><button type="button" data-mob-minus class="mob-step cursor-interaction" aria-label="Un ' +
+    esc(x.label || 'meuble') +
+    ' de moins">−</button><button type="button" data-mob-edit class="mob-name cursor-interaction" aria-expanded="' +
+    (mobEdit === x.id) +
+    '">' +
+    esc(x.label || 'Sans nom') +
+    (x.qty > 1 ? ' <b>×' + x.qty + '</b>' : '') +
+    (isAppareil(x) && x.kind === 'Rattaché' ? ' <small>encastré</small>' : '') +
+    (detail ? ' <small>' + esc(detail) + '</small>' : '') +
+    '</button><button type="button" data-mob-plus class="mob-step cursor-interaction" aria-label="Un ' +
+    esc(x.label || 'meuble') +
+    ' de plus">+</button></div>'
+  );
+}
+function renderMobilier(r) {
+  const list = r.meubles || [];
+  for (const [kind, key] of [
+    ['Rattaché', 'rattache'],
+    ['Libre', 'libre'],
+    ['Appareil', 'appareil'],
+  ]) {
+    const mine = list.filter((x) =>
+        kind === 'Appareil' ? isAppareil(x) : !isAppareil(x) && (x.kind || 'Libre') === kind,
+      ),
+      count = mine.reduce((a, x) => a + (x.qty > 0 ? x.qty : 1), 0);
+    q('#mw-mob-count-' + key).textContent = count ? String(count) : '';
+    q('#mw-mob-' + key).innerHTML = mine.length
+      ? mine.map(mobPill).join('')
+      : '<p class="muted mob-empty">Aucun.</p>';
+    const addKind = kind === 'Appareil' ? 'Libre' : kind;
+    q('#mw-mob-add-' + key).innerHTML =
+      (kind === 'Appareil' ? APPAREILS : MOBILIER[kind])
+        .map(
+          (v) =>
+            '<button type="button" class="chip cursor-interaction" data-mob-add="' +
+            esc(v) +
+            '" data-kind="' +
+            addKind +
+            '">+ ' +
+            esc(v) +
+            '</button>',
+        )
+        .join('') +
+      (kind === 'Appareil'
+        ? ''
+        : '<button type="button" class="chip cursor-interaction" data-mob-add="" data-kind="' +
+          kind +
+          '">+ Autre…</button>');
+  }
+  const open = list.find((x) => x.id === mobEdit);
+  if (!open) mobEdit = null;
+  const num = (field, label) =>
+    '<label class="mob-front">' +
+    label +
+    '<input data-item-field="' +
+    field +
+    '" type="number" min="0" max="' +
+    C.MAX_FRONTS +
+    '" step="1" inputmode="numeric" placeholder="—" value="' +
+    (Number.isInteger(open[field]) ? open[field] : '') +
+    '"></label>';
+  q('#mw-meubles').innerHTML = open
+    ? '<div class="mob-edit-row' +
+      (isAppareil(open) ? ' is-appareil' : '') +
+      '" data-item="' +
+      esc(open.id) +
+      '"><label>' +
+      (isAppareil(open) ? 'Appareil' : 'Meuble') +
+      '<input data-item-field="label" list="mw-meuble-labels" maxlength="200" value="' +
+      esc(open.label) +
+      '"></label><label>Nombre<input data-item-field="qty" type="number" min="0" max="100000" step="1" inputmode="numeric" value="' +
+      (open.qty === null ? '' : open.qty) +
+      '"></label>' +
+      (isAppareil(open)
+        ? ''
+        : num('portes', 'Portes (en tout)') + num('tiroirs', 'Tiroirs (en tout)')) +
+      '<label class="mob-note">Précision<input data-item-field="note" maxlength="4000" placeholder="Matériau, repère, état…" value="' +
+      esc(open.note || '') +
+      '"></label><div class="mob-edit-actions"><button type="button" data-item-kind class="cursor-interaction">' +
+      (isAppareil(open)
+        ? open.kind === 'Rattaché'
+          ? 'Pas encastré'
+          : 'Encastré'
+        : 'Passer en ' + (open.kind === 'Rattaché' ? 'libre' : 'rattaché')) +
+      '</button><button type="button" data-mob-delete class="quiet cursor-interaction">Retirer</button><button type="button" data-mob-close class="primary cursor-interaction">OK</button></div></div>'
+    : '';
+}
+function elementSuggestions() {
+  const s = C.missionOf(ctx().p).sinistres;
+  const list = s.length ? s : ['Suies / incendie'];
+  return [...new Set(list.flatMap((x) => ELEMENT_SUGGESTIONS[x] || []))].slice(0, 8);
+}
+function renderVisitExtras(r) {
+  q('#mw-elements').innerHTML = (r.elements || []).length
+    ? r.elements.map((x) => itemRow(x, 'elements')).join('')
+    : '<p class="muted items-empty">Aucun élément. Plinthes et portes ou fenêtres se calculent depuis les mesures.</p>';
+  renderMobilier(r);
+  const sugg = elementSuggestions();
+  q('#mw-element-suggest').innerHTML = sugg
+    .map(
+      (v) =>
+        '<button type="button" class="chip cursor-interaction" data-element-label="' +
+        esc(v) +
+        '">+ ' +
+        esc(v) +
+        '</button>',
+    )
+    .join('');
+  q('#mw-element-labels').innerHTML = ['Plinthes', 'Porte', 'Fenêtre', ...sugg]
+    .map((v) => '<option value="' + esc(v) + '"></option>')
+    .join('');
+  q('#mw-meuble-labels').innerHTML = MEUBLE_LABELS.map(
+    (v) => '<option value="' + esc(v) + '"></option>',
+  ).join('');
+  const plinth = C.plinthes(r);
+  q('[data-element-quick="plinthes"]').disabled = plinth === null;
+  q('[data-element-quick="menuiseries"]').disabled = !r.openings.length;
+  // 0.18.0 (AvG) : niveau lisible d'un coup d'œil, du vert (aucun) au brun-noir (très fort).
+  q('#mw-smoke').innerHTML = C.ENFUMAGE.map(
+    (v, i) =>
+      '<button type="button" class="chip smoke-chip ' +
+      SMOKE_CLASS[i] +
+      ' cursor-interaction" data-smoke="' +
+      i +
+      '" aria-pressed="' +
+      (r.enfumage === i) +
+      '"><span class="smoke-dot" aria-hidden="true"></span>' +
+      v +
+      '</button>',
+  ).join('');
+  const todo = smokeMissing(ctx().p, r);
+  // 0.23.1 (AvG) : pas d'enfumage en dégât des eaux seul. Gardé si « Suies / incendie » est
+  // aussi coché, ou si la pièce a déjà un niveau (pour pouvoir le voir et le changer).
+  q('.smoke-block').hidden = !smokeShown(ctx().p, r);
+  q('.smoke-block').classList.toggle('is-todo', todo);
+  q('.smoke-block .question').textContent = todo ? 'Enfumage à renseigner' : 'Niveau d’enfumage';
+}
+function addToList(list, entry) {
+  const r = ctx().r;
+  if ((r[list] || []).length >= LISTS[list].max) {
+    message('Cette pièce contient déjà ' + LISTS[list].max + ' lignes de ce type.', true);
+    return false;
+  }
+  return mutate(() => (r[list] = [...(r[list] || []), ...[].concat(entry)]));
+}
+function itemInput(e) {
+  const field = e.target.dataset.itemField;
+  if (!field) return;
+  const id = e.target.closest('[data-item]').dataset.item;
+  mutate(
+    () => {
+      const x = findItem(id);
+      if (!x) return;
+      if (field === 'qty') {
+        const raw = e.target.value.trim();
+        const n = Number(raw);
+        x.qty = raw !== '' && Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null;
+      } else if (field === 'portes' || field === 'tiroirs') {
+        const n = Number(e.target.value.trim());
+        if (e.target.value.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= C.MAX_FRONTS)
+          x[field] = n;
+        else delete x[field];
+      } else x[field] = e.target.value.slice(0, field === 'label' ? 200 : 4000);
+    },
+    () => {},
+  );
+}
+
+// Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
+function setupNotes() {
+  q('#mw-pane-notes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-constat]');
+    if (!b) return;
+    const phrase = b.dataset.constat;
+    mutate(() => {
+      const r = ctx().r,
+        notes = r.notes || '';
+      if (noteHas(notes, phrase)) {
+        const esc2 = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        r.notes = notes
+          .replace(new RegExp('(^|\\n| )' + esc2 + '\\.', 'i'), '$1')
+          .replace(/ {2,}/g, ' ')
+          .replace(/^ +| +$/gm, '')
+          .replace(/\n{2,}/g, '\n')
+          .trim();
+      } else {
+        const sep = !notes.trim() ? '' : /[\n]$/.test(notes) ? '' : ' ';
+        r.notes = (notes.replace(/\s+$/, '') + sep + phrase + '.').slice(0, 4000);
+      }
+    });
+  });
+  q('#mw-room-notes').addEventListener('input', (e) =>
+    mutate(
+      () => (ctx().r.notes = e.target.value.slice(0, 4000)),
+      () => {},
+    ),
+  );
+  q('#mw-pane-mobilier').addEventListener('input', itemInput);
+  q('#mw-pane-notes').addEventListener('input', itemInput);
+  q('#mw-pane-mobilier').addEventListener('change', () => renderMobilier(ctx().r));
+  q('#mw-pane-mobilier').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const pill = btn.closest('[data-meuble]'),
+      id = pill?.dataset.meuble || btn.closest('[data-item]')?.dataset.item;
+    if (btn.hasAttribute('data-mob-add')) {
+      const label = btn.dataset.mobAdd,
+        kind = btn.dataset.kind,
+        same = label && (ctx().r.meubles || []).find((x) => x.label === label && x.kind === kind);
+      // Retoucher un meuble déjà noté en compte un de plus, plutôt qu'une seconde ligne.
+      if (same) mutate(() => (same.qty = (same.qty > 0 ? same.qty : 1) + 1));
+      else {
+        const entry = { ...C.item(label, 'u'), qty: 1, kind };
+        if (!label || asksFronts(label)) mobEdit = entry.id;
+        if (addToList('meubles', entry) && mobEdit === entry.id)
+          q('#mw-meubles [data-item-field="' + (label ? 'portes' : 'label') + '"]')?.focus();
+      }
+      return;
+    }
+    if (btn.hasAttribute('data-mob-plus') || btn.hasAttribute('data-mob-minus')) {
+      const up = btn.hasAttribute('data-mob-plus');
+      mutate(() => {
+        const r = ctx().r,
+          x = findItem(id);
+        if (!x) return;
+        const n = (x.qty > 0 ? x.qty : 1) + (up ? 1 : -1);
+        if (n > 0) x.qty = Math.min(n, 100000);
+        else r.meubles = r.meubles.filter((y) => y.id !== id);
+      });
+      return;
+    }
+    if (btn.hasAttribute('data-mob-edit')) {
+      mobEdit = mobEdit === id ? null : id;
+      renderMobilier(ctx().r);
+      if (mobEdit) q('#mw-meubles [data-item-field="note"]')?.focus();
+      return;
+    }
+    if (btn.hasAttribute('data-item-kind'))
+      return mutate(() => {
+        const x = findItem(id);
+        if (x) x.kind = x.kind === 'Rattaché' ? 'Libre' : 'Rattaché';
+      });
+    if (btn.hasAttribute('data-mob-delete')) {
+      mobEdit = null;
+      return mutate(() => {
+        const r = ctx().r;
+        r.meubles = r.meubles.filter((y) => y.id !== id);
+      });
+    }
+    if (btn.hasAttribute('data-mob-close')) {
+      mobEdit = null;
+      renderMobilier(ctx().r);
+    }
+  });
+  q('#mw-pane-notes').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.itemAdd || btn.dataset.elementAdd) {
+      const unit = btn.dataset.itemAdd || btn.dataset.elementAdd,
+        list = btn.dataset.elementAdd ? 'elements' : 'items';
+      if (
+        addToList(list, {
+          ...C.item('', unit),
+          ...(list === 'elements' ? { action: '' } : {}),
+        })
+      )
+        qa('#mw-' + list + ' [data-item-field="label"]')
+          .at(-1)
+          ?.focus();
+      return;
+    }
+    if (btn.dataset.meubleAdd) {
+      if (addToList('meubles', { ...C.item('', 'u'), qty: 1, kind: btn.dataset.meubleAdd }))
+        qa('#mw-meubles [data-item-field="label"]').at(-1)?.focus();
+      return;
+    }
+    if (btn.dataset.elementLabel) {
+      addToList('elements', { ...C.item(btn.dataset.elementLabel, 'u'), action: '' });
+      return;
+    }
+    if (btn.dataset.elementQuick === 'plinthes') {
+      const r = ctx().r,
+        v = C.plinthes(r);
+      if (v === null) return;
+      if (
+        addToList('elements', {
+          ...C.item('Plinthes', 'ml'),
+          qty: v,
+          action: '',
+          note: 'Périmètre moins les portes',
+        })
+      )
+        message('Plinthes ajoutées : ' + fmt(v) + ' ml.');
+      return;
+    }
+    if (btn.dataset.elementQuick === 'menuiseries') {
+      const r = ctx().r;
+      const rows = r.openings.map((o) => ({
+        ...C.item(o.type + ' (mur ' + o.wall.replace('wall', '') + ')', 'u'),
+        qty: o.qty || 1,
+        action: '',
+        note: fmt(o.width) + ' × ' + fmt(o.height) + ' m',
+      }));
+      if (addToList('elements', rows))
+        message(
+          rows.length +
+            ' menuiserie' +
+            (rows.length > 1 ? 's' : '') +
+            ' ajoutée' +
+            (rows.length > 1 ? 's' : '') +
+            '.',
+        );
+      return;
+    }
+    if (btn.hasAttribute('data-item-action')) {
+      const id = btn.closest('[data-item]').dataset.item;
+      mutate(() => {
+        const x = findItem(id);
+        const order = ['', ...C.ELEMENT_ACTIONS];
+        if (x) x.action = order[(order.indexOf(x.action || '') + 1) % order.length];
+      });
+      return;
+    }
+    if (btn.hasAttribute('data-item-kind')) {
+      const id = btn.closest('[data-item]').dataset.item;
+      mutate(() => {
+        const x = findItem(id);
+        if (x) x.kind = x.kind === 'Rattaché' ? 'Libre' : 'Rattaché';
+      });
+      return;
+    }
+    if (btn.dataset.itemUnit) {
+      const id = btn.closest('[data-item]').dataset.item;
+      mutate(() => {
+        const x = findItem(id);
+        if (x) x.unit = btn.dataset.itemUnit;
+      });
+      return;
+    }
+    if (btn.dataset.itemDelete) {
+      const id = btn.dataset.itemDelete,
+        x = findItem(id);
+      if (!x) return;
+      const empty = !x.label.trim() && x.qty === null && !x.note.trim();
+      // Deux appuis pour supprimer une ligne remplie : pas de boîte de dialogue au doigt.
+      if (!empty && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('armed');
+        btn.setAttribute('aria-label', 'Appuyer encore pour supprimer');
+        message(
+          'Appuyez une seconde fois sur la poubelle pour supprimer « ' +
+            (x.label || 'cette quantité') +
+            ' ».',
+        );
+        return;
+      }
+      const list = listOf(id);
+      mutate(() => {
+        const r = ctx().r;
+        r[list] = r[list].filter((y) => y.id !== id);
+      });
+      message(
+        LISTS[list].name[0].toUpperCase() +
+          LISTS[list].name.slice(1) +
+          ' supprimé' +
+          (list === 'items' ? 'e' : '') +
+          '.',
+      );
+    }
+  });
+}

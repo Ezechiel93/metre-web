@@ -1,0 +1,572 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+// Plans calculés (L, façade, détail des calculs) et murs colorés.
+// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
+// chargé avant src/app.js ; voir docs/architecture.md.
+
+function renderLPlan(r, m, svg, width) {
+  const quad = C.quadMode(r),
+    actual = C.geometry({ ...r, h: 1 }),
+    illustration = !!actual.error;
+  const g = illustration
+    ? C.geometry(
+        quad
+          ? { shape: 'rect', quadByWalls: true, quadWalls: [5, 4, 5, 4], h: 1 }
+          : { shape: 'l', lWalls: [5, 2, 3, 2, 2, 4], h: 1, lOrientation: r.lOrientation || 0 },
+      )
+    : actual;
+  const [a, b, c, d, e, f] = g.lengths,
+    orientation = quad ? 0 : r.lOrientation || 0;
+  // Trace every measured wall without silently adjusting a length to close the L.
+  const path = (
+    quad
+      ? [
+          [0, 0],
+          [a, 0],
+          [a, b],
+          [a - c, b],
+          [a - c, b - d],
+        ]
+      : [
+          [0, 0],
+          [a, 0],
+          [a, b],
+          [a - c, b],
+          [a - c, b + d],
+          [a - c - e, b + d],
+          [a - c - e, b + d - f],
+        ]
+  ).map(([x, y]) => [orientation & 1 ? -x : x, orientation & 2 ? -y : y]);
+  const minX = Math.min(...path.map((p) => p[0])),
+    minY = Math.min(...path.map((p) => p[1]));
+  const spanX = Math.max(...path.map((p) => p[0])) - minX,
+    spanY = Math.max(...path.map((p) => p[1])) - minY;
+  const scale = Math.min((width - 100) / spanX, 140 / spanY),
+    ox = (width - spanX * scale) / 2 - minX * scale,
+    oy = 58 - minY * scale;
+  const points = path.map(([x, y]) => [ox + x * scale, oy + y * scale]);
+  svg.dataset.illustration = String(illustration);
+  svg.dataset.scale = String(scale);
+  svg.setAttribute(
+    'aria-label',
+    quad ? 'Quatre murs repérés de A à D.' : 'Plan en L : six murs repérés de A à F.',
+  );
+  const uncertain = !illustration && !!actual.warning;
+  svg.innerHTML =
+    '<text x="' +
+    width / 2 +
+    '" y="18" text-anchor="middle">' +
+    (illustration
+      ? 'Schéma de repérage · non à l’échelle'
+      : uncertain
+        ? 'Longueurs à l’échelle · angles supposés droits'
+        : 'Plan selon vos mesures') +
+    '</text><' +
+    (uncertain ? 'polyline' : 'polygon') +
+    ' class="outline"' +
+    (uncertain ? ' style="fill:none"' : '') +
+    ' points="' +
+    points.map((p) => p.join(',')).join(' ') +
+    '"/>';
+  if (uncertain)
+    svg.innerHTML +=
+      '<line data-closure-gap="true" x1="' +
+      points.at(-1)[0] +
+      '" y1="' +
+      points.at(-1)[1] +
+      '" x2="' +
+      points[0][0] +
+      '" y2="' +
+      points[0][1] +
+      '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5 4"/><text x="' +
+      width / 2 +
+      '" y="230" text-anchor="middle">Pointillés : écart de fermeture, pas un mur</text>';
+  const sign = orientation === 1 || orientation === 2 ? -1 : 1;
+  path.slice(0, -1).forEach(([x, y], i) => {
+    const b = path[i + 1],
+      dx = b[0] - x,
+      dy = b[1] - y,
+      len = Math.hypot(dx, dy),
+      tx = ox + ((x + b[0]) * scale) / 2 + ((sign * dy) / len) * 17,
+      ty = oy + ((y + b[1]) * scale) / 2 - ((sign * dx) / len) * 17;
+    svg.innerHTML +=
+      '<text data-plan-wall="' +
+      i +
+      '" x="' +
+      tx +
+      '" y="' +
+      ty +
+      '" dominant-baseline="middle" text-anchor="middle" style="font-weight:700">' +
+      String.fromCharCode(65 + i) +
+      '</text>';
+  });
+  q('#mw-l-walls summary').textContent = quad
+    ? 'Longueurs des murs A à D'
+    : 'Longueurs des murs A à F';
+  q('#mw-l-wall-lengths').textContent = (quad ? r.quadWalls : C.lWallValues(r))
+    .map((v, i) => String.fromCharCode(65 + i) + ' : ' + (v > 0 ? fmt(v) + ' m' : 'à saisir'))
+    .join(' · ');
+  q('#mw-perimeter').textContent = m.error
+    ? 'Surfaces en attente de six mesures cohérentes et de la hauteur.'
+    : 'Périmètre : ' + fmt(m.perimeter) + ' m';
+}
+function renderCalculationDetails(r, m) {
+  const host = q('#mw-calculation-content');
+  const opened = new Set(
+    [...host.querySelectorAll('.calculation-wall')].flatMap((node, index) =>
+      node.open ? [index] : [],
+    ),
+  );
+  if (m.error) {
+    host.innerHTML =
+      '<p class="muted">' +
+      esc(m.error) +
+      ' Les calculs seront détaillés une fois les mesures complétées.</p>';
+    return;
+  }
+  const number = (n) =>
+    Number.isFinite(n) ? n.toLocaleString('fr-FR', { maximumFractionDigits: 6 }) : fmt(n);
+  const square = (n) => (n === null ? 'À confirmer' : number(n) + ' m²');
+  const line = (text) => '<p>' + esc(text) + '</p>';
+  let formula, substitution;
+  if (r.shape === 'free') {
+    formula = 'Somme des aires des triangles du contour';
+    substitution = m.triangles
+      .map((t) => {
+        const p = t.map((i) => m.points[i]);
+        return number(C.freeArea(p));
+      })
+      .join(' + ');
+  } else if (C.quadMode(r)) {
+    const [a, b, c, d] = r.quadWalls;
+    formula = 'Moyenne de A et C × moyenne de B et D';
+    substitution =
+      '((' +
+      number(a) +
+      ' + ' +
+      number(c) +
+      ') ÷ 2) × ((' +
+      number(b) +
+      ' + ' +
+      number(d) +
+      ') ÷ 2)';
+  } else if (r.shape === 'l') {
+    if (r.lWalls) {
+      const [, b, c, , e, f] = r.lWalls;
+      formula = 'E × F + C × B (addition de deux rectangles)';
+      substitution = number(e) + ' × ' + number(f) + ' + ' + number(c) + ' × ' + number(b);
+    } else {
+      formula = 'Longueur × largeur − largeur du retrait × profondeur du retrait';
+      substitution =
+        number(r.l) + ' × ' + number(r.w) + ' − ' + number(r.cx) + ' × ' + number(r.cy);
+    }
+  } else if (r.shape === 'circle') {
+    formula = 'π × (diamètre ÷ 2)²';
+    substitution = 'π × (' + number(r.l) + ' ÷ 2)²';
+  } else {
+    formula = r.shape === 'square' ? 'Côté × côté' : 'Longueur × largeur';
+    substitution = number(r.l) + ' × ' + number(r.shape === 'square' ? r.l : r.w);
+  }
+  let html = '<h4>Sol et plafond — calculés séparément</h4>' + line('Formule : ' + formula);
+  if (m.area === null)
+    html += line(
+      'À confirmer : le contour présente un écart. Complétez les mesures ou validez une estimation lorsque celle-ci est disponible.',
+    );
+  else
+    html +=
+      line('Sol : ' + substitution + ' = ' + square(m.area)) +
+      (m.ceilingArea === null
+        ? line(
+            'Plafond à confirmer : les hauteurs des murs ne définissent pas sa surface inclinée.',
+          )
+        : line('Plafond : ' + substitution + ' = ' + square(m.ceilingArea))) +
+      (m.estimated
+        ? line(
+            r.shape === 'free'
+              ? 'Estimation validée : les angles sont guidés par le croquis ; les longueurs mesurées sont respectées.'
+              : 'Estimation validée : cette formule suppose des angles droits et ne détermine pas les angles réels.',
+          )
+        : '');
+  if (r.ceiling?.enabled && r.shape !== 'facade') {
+    html =
+      '<h4>Sol</h4>' +
+      line('Formule : ' + formula) +
+      line('Sol : ' + substitution + ' = ' + square(m.area)) +
+      '<h4>Plafond et rampants — pans mesurés</h4>';
+    for (const p of C.ceilingPanels(r))
+      html += line(
+        (p.kind === 'sloped' ? 'Rampant · ' : 'Partie horizontale · ') +
+          p.name +
+          ' : ' +
+          number(p.length) +
+          ' × ' +
+          number(p.width) +
+          ' = ' +
+          square(C.panelArea(p)),
+      );
+    html += line(
+      'Total : somme des pans, sans ajouter la surface du sol = ' + square(m.ceilingArea),
+    );
+  }
+  if (r.shape === 'facade')
+    html = line('Mur isolé : aucun sol ni plafond dans ce relevé de surface.');
+  html +=
+    '<h4>Murs</h4>' +
+    line(
+      'Surface brute = longueur du mur × hauteur. Surface nette = surface brute − ouvertures déduites.',
+    );
+  if (r.shape === 'circle')
+    html += line(
+      'Longueur de la paroi courbe : π × ' + number(r.l) + ' = ' + number(m.lengths[0]) + ' m.',
+    );
+  html += line(
+    (r.shape === 'facade' ? 'Longueur du mur : ' : 'Périmètre : ') +
+      m.lengths.map(number).join(' + ') +
+      ' = ' +
+      number(m.perimeter) +
+      ' m.',
+  );
+  for (const wall of m.rows.filter((row) => row.wall)) {
+    html +=
+      '<details class="calculation-wall"><summary>' +
+      esc(wall.label) +
+      ' · ' +
+      esc(square(wall.net)) +
+      ' nets</summary>';
+    html += line(
+      wall.profile.sloped
+        ? 'Brut : ' +
+            number(wall.length) +
+            ' × (' +
+            number(wall.profile.start) +
+            ' + ' +
+            number(wall.profile.end) +
+            ') ÷ 2 = ' +
+            square(wall.gross)
+        : 'Brut : ' +
+            number(wall.length) +
+            ' × ' +
+            number(wall.profile.start) +
+            ' = ' +
+            square(wall.gross),
+    );
+    const openings = r.openings.filter((o) => o.wall === wall.key);
+    if (!r.deduct) html += line('Déduction des ouvertures désactivée : aucune surface retirée.');
+    for (const o of openings)
+      html += line(
+        o.type +
+          ' : ' +
+          number(o.width) +
+          ' × ' +
+          number(o.height) +
+          ' × ' +
+          o.qty +
+          ' = ' +
+          square(C.openingArea(o)) +
+          ' ; bas à ' +
+          number(o.bottom) +
+          ' m du sol' +
+          (!r.deduct ? ' (non déduite).' : '.'),
+      );
+    if (!openings.length) html += line('Aucune ouverture sur ce mur.');
+    html += line(
+      'Net : ' + number(wall.gross) + ' − ' + number(wall.deduction) + ' = ' + square(wall.net),
+    );
+    if (wall.zones.length > 1)
+      for (const [index, z] of wall.zones.entries()) {
+        html +=
+          '<h5>Zone ' + (index + 1) + ' · ' + esc(z.finish || 'Revêtement non renseigné') + '</h5>';
+        html += line(
+          'Du sol : ' +
+            number(z.bottom) +
+            ' à ' +
+            number(z.bottom + z.height) +
+            ' m. Hauteur : ' +
+            number(z.height) +
+            ' m' +
+            (index === wall.zones.length - 1 ? ' (hauteur restante du mur).' : '.'),
+        );
+        html += line(
+          wall.profile.sloped
+            ? 'Brut de la zone : aire du profil comprise entre ' +
+                number(z.bottom) +
+                ' et ' +
+                number(z.bottom + z.height) +
+                ' m = ' +
+                square(z.gross)
+            : 'Brut de la zone : ' +
+                number(wall.length) +
+                ' × ' +
+                number(z.height) +
+                ' = ' +
+                square(z.gross),
+        );
+        if (r.deduct)
+          for (const o of openings) {
+            const intersection = Math.max(
+              0,
+              Math.min(z.bottom + z.height, o.bottom + o.height) - Math.max(z.bottom, o.bottom),
+            );
+            html += line(
+              o.type +
+                ' — hauteur commune : max(0 ; min(' +
+                number(z.bottom + z.height) +
+                ' ; ' +
+                number(o.bottom + o.height) +
+                ') − max(' +
+                number(z.bottom) +
+                ' ; ' +
+                number(o.bottom) +
+                ')) = ' +
+                number(intersection) +
+                ' m. Déduction : ' +
+                number(o.width) +
+                ' × ' +
+                number(intersection) +
+                ' × ' +
+                o.qty +
+                ' = ' +
+                square(o.width * intersection * o.qty),
+            );
+          }
+        html += line(
+          'Net de la zone : ' +
+            number(z.gross) +
+            ' − ' +
+            number(z.deduction) +
+            ' = ' +
+            square(z.net) +
+            (z.treat ? ' · zone à traiter.' : ' · zone non retenue pour les travaux.'),
+        );
+      }
+    html +=
+      line('Surface du mur à traiter : somme des zones cochées = ' + square(wall.treated)) +
+      (!wall.zones.every((z) => z.valid)
+        ? line('Répartition ou déduction incohérente : résultat à corriger.')
+        : '') +
+      '</details>';
+  }
+  html += line(
+    'Murs nets : ' +
+      m.rows
+        .filter((row) => row.wall)
+        .map((row) => number(row.net))
+        .join(' + ') +
+      ' = ' +
+      square(m.wallNet),
+  );
+  html +=
+    '<p class="muted">Dimensions en mètres, surfaces en m². Valeurs détaillées arrondies à six décimales au maximum ; les calculs conservent leur précision interne. Les ouvertures sont réparties entre les zones selon leur hauteur commune.</p>';
+  host.innerHTML = html;
+  host
+    .querySelectorAll('.calculation-wall')
+    .forEach((node, index) => (node.open = opened.has(index)));
+}
+function renderFacadePlan(r, m, svg, width) {
+  const valid = !m.error,
+    p = C.wallProfile(r, 'wallA'),
+    l = valid ? r.l : 5,
+    h1 = valid ? p.start : 3,
+    h2 = valid ? p.end : 3,
+    h = Math.max(h1, h2),
+    scale = Math.min((width - 110) / l, 130 / h),
+    x = (width - l * scale) / 2,
+    y = 185;
+  svg.setAttribute('aria-label', 'Façade vue de face, H1 à gauche et H2 à droite');
+  svg.innerHTML =
+    '<text x="' +
+    width / 2 +
+    '" y="20" text-anchor="middle">' +
+    (valid ? 'Vue de face · mur A' : 'Schéma de façade · mesures à compléter') +
+    '</text><polygon class="outline" points="' +
+    [
+      [x, y],
+      [x, y - h1 * scale],
+      [x + l * scale, y - h2 * scale],
+      [x + l * scale, y],
+    ]
+      .map((p) => p.join(','))
+      .join(' ') +
+    '"/><text x="' +
+    width / 2 +
+    '" y="215" text-anchor="middle">Longueur : ' +
+    (r.l > 0 ? fmt(r.l) + ' m' : 'à saisir') +
+    '</text><text x="' +
+    x +
+    '" y="' +
+    (y - h1 * scale - 12) +
+    '">H1 · ' +
+    (valid ? fmt(h1) + ' m' : 'à saisir') +
+    '</text><text x="' +
+    (x + l * scale) +
+    '" y="' +
+    (y - h2 * scale - 12) +
+    '" text-anchor="end">H2 · ' +
+    (valid ? fmt(h2) + ' m' : 'à saisir') +
+    '</text>';
+  q('#mw-perimeter').textContent = valid
+    ? 'Surface brute : ' +
+      fmt(m.wallGross) +
+      ' m² · ouvertures déduites : ' +
+      fmt(m.wallGross - m.wallNet) +
+      ' m²'
+    : '';
+}
+// 0.20.0 (AvG) : le plan montre l'état de chaque mur (bleu nettoyer, orange déposer, gris
+// rien, pointillé = revêtement à préciser), comme dans le rapport de visite. Chaque mur se
+// touche pour ouvrir sa fiche (action, revêtement, + porte, + fenêtre).
+function wallStateMarkup(r, m, pts) {
+  const rows = Object.fromEntries((m.rows || []).map((x) => [x.key, x])),
+    seg = (cls, a, b, extra = '') =>
+      '<line class="' +
+      cls +
+      '"' +
+      extra +
+      ' x1="' +
+      a[0] +
+      '" y1="' +
+      a[1] +
+      '" x2="' +
+      b[0] +
+      '" y2="' +
+      b[1] +
+      '"';
+  return pts
+    .map((a, i) => {
+      const b = pts[(i + 1) % pts.length],
+        key = C.wallKey(i),
+        row = rows[key];
+      let html = '';
+      if (row) {
+        const state = surfaceCurrent(row),
+          todo = state !== 'rien' && row.zones.some((z) => z.treat && !z.finish);
+        html += seg('plan-state is-' + state + (todo ? ' is-todo' : ''), a, b) + '/>';
+      }
+      return (
+        html +
+        seg(
+          'plan-pick' + (key === pickedWall ? ' is-picked' : ''),
+          a,
+          b,
+          ' data-plan-pick="' + key + '"',
+        ) +
+        '><title>Mur ' +
+        key.slice(4) +
+        '</title></line>'
+      );
+    })
+    .join('');
+}
+function renderPlan(r, m) {
+  if (!r) return;
+  renderPlanShape(r, m);
+  if (isDde()) q('#mw-plan').insertAdjacentHTML('beforeend', humidityMarkup(r, q('#mw-plan')));
+}
+function renderPlanShape(r, m) {
+  renderPlanBody(r, m);
+  // Ouvertures sur le plan calculé (rectangle, L, murs saisis) ; le contour libre les dessine
+  // sur son propre canevas.
+  const svg = q('#mw-plan'),
+    g = C.geometry({ ...r, h: 1 }),
+    outline = svg.querySelector('polygon.outline');
+  if (r.shape === 'free' || r.shape === 'facade' || g.error || !outline?.points) return;
+  if (svg.dataset.illustration === 'true') return;
+  const pts = Array.from(outline.points, (p) => [p.x, p.y]);
+  if (pts.length !== g.lengths.length) return;
+  svg.insertAdjacentHTML('beforeend', openingMarks(r, pts, g.lengths));
+  // Murs cliquables, colorés selon leur traitement (0.20.0).
+  svg.insertAdjacentHTML('beforeend', wallStateMarkup(r, m, pts));
+}
+function renderPlanBody(r, m) {
+  renderWallHeights(r);
+  renderCeiling(r);
+  renderCalculationDetails(r, m);
+  q('#mw-pane-geometry .section-head h3').textContent =
+    r.shape === 'facade' ? 'Façade ou mur isolé' : 'Forme et mesures';
+  q('#mw-pane-geometry .section-head p').textContent =
+    r.shape === 'facade'
+      ? 'Renseignez la longueur et la hauteur. Pour un haut en pente, ouvrez les hauteurs particulières.'
+      : 'Saisissez les mesures en mètres. Les autres formes sont disponibles dans les mesures avancées.';
+  q('#mw-stat-floor').parentElement.hidden = r.shape === 'facade';
+  q('#mw-stat-ceiling').parentElement.hidden = r.shape === 'facade';
+  q('.plan-heading span:last-child').textContent =
+    r.shape === 'facade' ? 'Vue de face' : 'Vue de dessus';
+  const svg = q('#mw-plan');
+  q('#mw-l-walls').hidden = r.shape !== 'l' && !C.quadMode(r);
+  const width = Math.max(240, Math.round(svg.parentElement.clientWidth || 390)),
+    height = 245;
+  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+  if (r.shape === 'free') {
+    renderFreePlan(r, m, svg, width);
+    return;
+  }
+  if (r.shape === 'facade') {
+    renderFacadePlan(r, m, svg, width);
+    return;
+  }
+  if (r.shape === 'l' || C.quadMode(r)) {
+    renderLPlan(r, m, svg, width);
+    return;
+  }
+  svg.removeAttribute('data-illustration');
+  svg.setAttribute('aria-label', 'Plan coté de la pièce');
+  if (m.error) {
+    svg.innerHTML =
+      '<text x="' + width / 2 + '" y="122" text-anchor="middle">Plan en attente de mesures</text>';
+    q('#mw-perimeter').textContent = '';
+    return;
+  }
+  let markup = '';
+  if (r.shape === 'circle')
+    markup =
+      '<circle class="outline" cx="' +
+      width / 2 +
+      '" cy="118" r="70"/><text x="' +
+      width / 2 +
+      '" y="115" text-anchor="middle">Ø ' +
+      fmt(r.l) +
+      ' m</text><text x="' +
+      width / 2 +
+      '" y="140" text-anchor="middle">' +
+      fmt(m.area) +
+      ' m²</text><text x="' +
+      width / 2 +
+      '" y="220" text-anchor="middle">A · paroi courbe</text>';
+  else {
+    const scale = Math.min((width - 115) / m.l, 140 / m.w),
+      ox = (width - m.l * scale) / 2,
+      oy = (height - m.w * scale) / 2;
+    const points = m.points.map(([x, y]) => [ox + x * scale, oy + y * scale]);
+    markup = '<polygon class="outline" points="' + points.map((p) => p.join(',')).join(' ') + '"/>';
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length],
+        dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        len = Math.hypot(dx, dy);
+      let x = (a[0] + b[0]) / 2 + (dy / len) * 23,
+        y = (a[1] + b[1]) / 2 - (dx / len) * 23;
+      const vertical = Math.abs(dy) > Math.abs(dx);
+      markup +=
+        '<text x="' +
+        x +
+        '" y="' +
+        y +
+        '" dominant-baseline="middle" text-anchor="middle"' +
+        (vertical ? ' transform="rotate(-90 ' + x + ' ' + y + ')"' : '') +
+        '>' +
+        String.fromCharCode(65 + i) +
+        ' · ' +
+        fmt(m.lengths[i]) +
+        ' m</text>';
+    });
+    markup +=
+      '<text x="' +
+      (ox + m.l * scale * 0.35) +
+      '" y="' +
+      (oy + m.w * scale * 0.42) +
+      '" text-anchor="middle" style="font-size:17px;font-weight:500">' +
+      fmt(m.area) +
+      ' m²</text>';
+  }
+  svg.innerHTML = markup;
+  q('#mw-perimeter').textContent = 'Périmètre : ' + fmt(m.perimeter) + ' m';
+}

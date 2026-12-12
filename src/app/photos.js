@@ -1,0 +1,597 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+// Photos et annotations.
+// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
+// chargé avant src/app.js ; voir docs/architecture.md.
+
+// ── 0.12.0 : Photos par pièce (maquette validée par AvG) ───────────────────────────────
+// Les images sont des fichiers gérés par la plateforme (PC : %APPDATA%\Metre\donnees\photos,
+// tablette : fichiers privés de l'application) ; la pièce ne garde que leurs références
+// (fichier, repère, note). Jamais dans le JSON ni dans les sauvegardes horodatées.
+let PH; // initialisé au démarrage (setup)
+function findRoomById(rid) {
+  for (const b of ctx().p?.buildings || [])
+    for (const f of b.floors) for (const r of f.rooms) if (r.id === rid) return { b, f, r };
+  return null;
+}
+function photoTags(r) {
+  const m = C.measure(r),
+    rows = m.error ? [] : m.rows;
+  return [
+    ['general', 'Vue générale'],
+    // Pièce pas encore mesurée : repères usuels quand même.
+    ...(rows.length
+      ? rows.map((s) => [s.key, s.label])
+      : [
+          ['floor', 'Sol'],
+          ...['A', 'B', 'C', 'D'].map((x) => ['wall' + x, 'Mur ' + x]),
+          ['ceiling', 'Plafond'],
+        ]),
+    ['meuble', 'Meuble'],
+  ];
+}
+const photoTagLabel = (r, tag) => photoTags(r).find(([k]) => k === tag)?.[1] || '';
+async function shrinkImage(file, max, quality) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)),
+    c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k));
+  c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
+  if (!blob) throw Error('Image illisible.');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+const photoName = () =>
+  'ph-' +
+  Date.now().toString(36) +
+  '-' +
+  Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => (x % 36).toString(36)).join('') +
+  '.jpg';
+// État de la grande vue : pièce, index, et mode « vient d'être prise ».
+let photoView = null;
+const photoDialog = document.createElement('dialog');
+const photoInput = document.createElement('input');
+const photoBtn = document.createElement('button');
+// Mur ou surface en cours : proposé en premier, jamais choisi d'office.
+const suggestedTag = () =>
+  suspPhotoTag || pickedWall || (tab === 'surfaces' && editorOpen ? zoneWall : '') || '';
+function openPhoto(rid, index, fresh = false) {
+  photoView = { rid, index, fresh, confirmDelete: false };
+  renderPhotoDialog();
+  if (!photoDialog.open) photoDialog.showModal();
+}
+function renderPhotoDialog() {
+  const hit = photoView && findRoomById(photoView.rid),
+    list = hit?.r.photos || [];
+  if (!hit || !list.length) {
+    if (photoDialog.open) photoDialog.close();
+    return;
+  }
+  photoView.index = Math.max(0, Math.min(list.length - 1, photoView.index));
+  const ph = list[photoView.index],
+    sug = suggestedTag(),
+    tags = photoTags(hit.r).sort((a, b) => (b[0] === sug) - (a[0] === sug));
+  const tool = photoView.tool || '',
+    dims = ph.marks || photoView.dims;
+  photoDialog.innerHTML =
+    '<div class="photo-view"><div class="photo-frame' +
+    (tool ? ' is-annotating' : '') +
+    '">' +
+    (dims
+      ? marksSvg(
+          PH.url(ph.file),
+          { w: dims.w, h: dims.h, items: ph.marks?.items || [] },
+          'mw-photo-svg',
+        )
+      : '<img alt="" src="' + esc(PH.url(ph.file)) + '" data-photo-img>') +
+    '</div><div class="photo-side"><div class="photo-head"><b>' +
+    esc(hit.r.name) +
+    '</b><span class="muted">' +
+    (photoView.index + 1) +
+    ' / ' +
+    list.length +
+    '</span><button type="button" class="icon-action cursor-interaction" data-photo="close" aria-label="Fermer">✕</button></div><p class="muted photo-q">' +
+    (photoView.fresh ? 'À quoi correspond-elle ? (un toucher, ou rien)' : 'Repère') +
+    '</p><div class="chips photo-tags">' +
+    tags
+      .map(
+        ([k, label]) =>
+          '<button type="button" class="chip cursor-interaction' +
+          (k === sug && ph.tag !== k ? ' is-suggested' : '') +
+          '" data-photo-tag="' +
+          k +
+          '" aria-pressed="' +
+          (ph.tag === k) +
+          '">' +
+          esc(label) +
+          '</button>',
+      )
+      .join('') +
+    '</div><div class="photo-annotate"><span class="muted">Annoter</span><div class="chips">' +
+    [
+      ['circle', 'Cercle'],
+      ['arrow', 'Flèche'],
+      ['text', 'Texte'],
+    ]
+      .map(
+        ([k, label]) =>
+          '<button type="button" class="chip cursor-interaction" data-photo-tool="' +
+          k +
+          '" aria-pressed="' +
+          (tool === k) +
+          '">' +
+          label +
+          '</button>',
+      )
+      .join('') +
+    '<button type="button" class="chip cursor-interaction" data-photo="undo-mark"' +
+    (ph.marks?.items.length ? '' : ' disabled') +
+    '>↶ Annuler</button></div>' +
+    (tool === 'text'
+      ? '<input id="mw-photo-mark-text" maxlength="80" placeholder="Texte, puis touchez la photo" value="' +
+        esc(photoView.markText || '') +
+        '">'
+      : '') +
+    (tool
+      ? '<p class="muted photo-tool-help">' +
+        (tool === 'text'
+          ? 'Touchez la photo là où placer le texte.'
+          : tool === 'circle'
+            ? 'Glissez du centre vers le bord de la zone.'
+            : 'Glissez de la pointe vers l’endroit du texte.') +
+        ' La photo d’origine est conservée.</p>'
+      : '') +
+    '</div><label class="photo-note">Note (facultatif)<input id="mw-photo-note" maxlength="4000" placeholder="Ex. BA13 cloqué derrière le radiateur" value="' +
+    esc(ph.note || '') +
+    '"></label><div class="photo-actions">' +
+    (photoView.fresh
+      ? '<button type="button" class="primary cursor-interaction" data-photo="next-shot">📷 Photo suivante</button><button type="button" class="cursor-interaction" data-photo="close">Terminé</button>'
+      : '<button type="button" class="cursor-interaction" data-photo="prev"' +
+        (photoView.index ? '' : ' disabled') +
+        '>←</button><button type="button" class="cursor-interaction" data-photo="next"' +
+        (photoView.index < list.length - 1 ? '' : ' disabled') +
+        '>→</button>') +
+    '<button type="button" class="icon-action trash-action cursor-interaction' +
+    (photoView.confirmDelete ? ' is-armed' : '') +
+    '" data-photo="delete" aria-label="Supprimer cette photo">' +
+    (photoView.confirmDelete ? 'Supprimer ?' : '🗑') +
+    '</button></div></div></div>';
+}
+// ── 0.21.0 (AvG) : annoter une photo d'un trait (cercle, flèche, texte) ────────────────
+// Les annotations sont une couche en pixels de l'image d'origine, dessinée par-dessus en SVG
+// (visionneuse, rapport PDF) ; le fichier photo n'est jamais modifié.
+function marksSvg(url, marks, id = '') {
+  const { w, h } = marks,
+    sw = Math.max(3, Math.round(Math.max(w, h) / 220)),
+    fs = Math.max(14, Math.round(Math.max(w, h) / 32));
+  const items = marks.items
+    .map((m) => {
+      if (m.t === 'circle')
+        return (
+          '<circle cx="' +
+          m.x1 +
+          '" cy="' +
+          m.y1 +
+          '" r="' +
+          Math.max(sw * 3, Math.hypot(m.x2 - m.x1, m.y2 - m.y1)) +
+          '" fill="none" stroke="#e53935" stroke-width="' +
+          sw +
+          '"/>'
+        );
+      if (m.t === 'arrow') {
+        const a = Math.atan2(m.y1 - m.y2, m.x1 - m.x2),
+          L = sw * 5,
+          p = (d) => m.x1 - L * Math.cos(a + d) + ',' + (m.y1 - L * Math.sin(a + d));
+        return (
+          '<line x1="' +
+          m.x2 +
+          '" y1="' +
+          m.y2 +
+          '" x2="' +
+          m.x1 +
+          '" y2="' +
+          m.y1 +
+          '" stroke="#e53935" stroke-width="' +
+          sw +
+          '" stroke-linecap="round"/><polygon points="' +
+          m.x1 +
+          ',' +
+          m.y1 +
+          ' ' +
+          p(0.45) +
+          ' ' +
+          p(-0.45) +
+          '" fill="#e53935"/>'
+        );
+      }
+      return (
+        '<text x="' +
+        m.x1 +
+        '" y="' +
+        m.y1 +
+        '" font-size="' +
+        fs +
+        '" font-weight="700" fill="#fff" stroke="#e53935" stroke-width="' +
+        Math.round(fs / 4) +
+        '" paint-order="stroke" stroke-linejoin="round" font-family="system-ui, sans-serif">' +
+        esc(m.text) +
+        '</text>'
+      );
+    })
+    .join('');
+  return (
+    '<svg class="marks-svg"' +
+    (id ? ' id="' + id + '"' : '') +
+    ' viewBox="0 0 ' +
+    w +
+    ' ' +
+    h +
+    '" width="' +
+    w +
+    '" height="' +
+    h +
+    '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Photo annotée"><image href="' +
+    esc(url) +
+    '" x="0" y="0" width="' +
+    w +
+    '" height="' +
+    h +
+    '"/>' +
+    items +
+    '</svg>'
+  );
+}
+let markStart = null;
+const svgPoint = (svg, e) => {
+  const m = svg.getScreenCTM();
+  if (!m) return null;
+  const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  return { x: Math.round(pt.x), y: Math.round(pt.y) };
+};
+// Colonne de droite : photos de la pièce.
+const photoAside = document.createElement('section');
+const thumbHtml = (rid, ph, i, r) =>
+  '<button type="button" class="photo-thumb cursor-interaction" data-photo-open="' +
+  rid +
+  '" data-index="' +
+  i +
+  '"><img loading="lazy" decoding="async" alt="" src="' +
+  esc(PH.url(ph.file, true)) +
+  '">' +
+  (ph.tag ? '<span>' + esc(photoTagLabel(r, ph.tag)) + '</span>' : '') +
+  (ph.marks?.items.length ? '<i class="photo-marked" title="Photo annotée">✎</i>' : '') +
+  '</button>';
+function renderVisitPhotos(r) {
+  const list = r?.photos || [];
+  photoAside.hidden = !r;
+  if (!r) return;
+  photoAside.innerHTML =
+    '<h3>Photos de la pièce <span class="muted">' +
+    (list.length || '') +
+    '</span></h3>' +
+    (list.length
+      ? '<div class="photo-grid">' +
+        list.map((ph, i) => thumbHtml(r.id, ph, i, r)).join('') +
+        '</div>'
+      : '<p class="muted">Aucune photo. Le bouton « Photo » en haut les ajoute ici.</p>');
+}
+// Bureau : bande de vignettes et nombre de photos par surface.
+function bureauPhotos(r) {
+  const list = r.photos || [];
+  if (!list.length) return '';
+  const shown = list.slice(0, 10);
+  return (
+    '<div class="room-photos">' +
+    shown.map((ph, i) => thumbHtml(r.id, ph, i, r)).join('') +
+    (list.length > shown.length
+      ? '<button type="button" class="photo-more cursor-interaction" data-photo-open="' +
+        r.id +
+        '" data-index="' +
+        shown.length +
+        '">+' +
+        (list.length - shown.length) +
+        '</button>'
+      : '') +
+    '</div>'
+  );
+}
+const photoCount = (r, keys) =>
+  (r.photos || []).filter((ph) => ph.tag && (keys || []).includes(ph.tag)).length;
+// Export « dossier photos » : un ZIP par mission, un dossier par pièce,
+// fichiers nommés pièce_repère_n.jpg.
+const fileSafe = (t) =>
+  (t || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 50) || 'x';
+// Octets d'une photo enregistrée sur cet appareil, ou null si elle n'y est pas.
+async function photoBytes(file) {
+  try {
+    const data = PH.read ? await PH.read(file) : null;
+    if (data) return data;
+    const url = PH.url(file);
+    if (!url) return null;
+    const res = await fetch(url);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+async function saveZipFile(name, bytes, kind) {
+  if (window.MetrePlatform?.saveZip) return window.MetrePlatform.saveZip(name, bytes, kind);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+  a.download = name;
+  root.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return true;
+}
+async function exportPhotos() {
+  const { p } = ctx(),
+    entries = [];
+  let missing = 0;
+  const used = new Set();
+  for (const b of p.buildings)
+    for (const f of b.floors)
+      for (const r of f.rooms) {
+        const folder = fileSafe([f.name, r.name].filter(Boolean).join(' '));
+        const counts = {};
+        for (const ph of r.photos || []) {
+          const label = fileSafe(photoTagLabel(r, ph.tag) || 'photo');
+          counts[label] = (counts[label] || 0) + 1;
+          let name = folder + '/' + fileSafe(r.name) + '_' + label + '_' + counts[label] + '.jpg';
+          while (used.has(name)) name = name.replace(/\.jpg$/, '-b.jpg');
+          used.add(name);
+          const data = await photoBytes(ph.file);
+          if (data) entries.push({ name, data });
+          else missing++;
+        }
+      }
+  if (!entries.length) {
+    message('Aucune photo à exporter sur cet appareil.', true);
+    return;
+  }
+  const bytes = T.zip(entries),
+    name = fileSafe(p.name || 'releve').slice(0, 60) + '-photos.zip';
+  const saved = await saveZipFile(name, bytes, 'photos');
+  message(
+    saved
+      ? entries.length +
+          ' photo' +
+          (entries.length > 1 ? 's' : '') +
+          ' exportée' +
+          (entries.length > 1 ? 's' : '') +
+          (missing
+            ? ' (' + missing + ' absente' + (missing > 1 ? 's' : '') + ' sur cet appareil)'
+            : '') +
+          '.'
+      : 'Export annulé.',
+  );
+}
+
+// Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
+function setupPhotos() {
+  PH =
+    window.MetrePlatform?.photos ||
+    (() => {
+      // Version navigateur (développement) : photos en mémoire seulement.
+      const mem = new Map();
+      return {
+        memory: true,
+        bytes: new Map(),
+        read: async function (name) {
+          return this.bytes.get(name) || null;
+        },
+        save: async function (name, full, thumb) {
+          this.bytes.set(name, full);
+          mem.set(
+            name,
+            [full, thumb].map((b) => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))),
+          );
+          return true;
+        },
+        remove: async (name) => mem.delete(name),
+        url: (name, thumb) => mem.get(name)?.[thumb ? 1 : 0] || '',
+      };
+    })();
+  photoDialog.id = 'mw-photo-dialog';
+  photoDialog.className = 'photo-dialog';
+  root.append(photoDialog);
+  photoInput.type = 'file';
+  photoInput.accept = 'image/*';
+  photoInput.hidden = true;
+  photoInput.id = 'mw-photo-input';
+  if (window.MetrePlatform?.name === 'android') photoInput.setAttribute('capture', 'environment');
+  else photoInput.multiple = true;
+  root.append(photoInput);
+  photoBtn.type = 'button';
+  photoBtn.id = 'mw-photo-btn';
+  photoBtn.className = 'primary photo-btn cursor-interaction';
+  photoBtn.innerHTML = '<span aria-hidden="true">📷</span> Photo';
+  q('.room-direct-actions').before(photoBtn);
+  photoBtn.addEventListener('click', () => {
+    photoInput.value = '';
+    photoInput.click();
+  });
+  photoInput.addEventListener('change', async () => {
+    const files = [...photoInput.files].filter((f) => /^image\//.test(f.type) || !f.type);
+    const r0 = ctx().r;
+    if (!files.length || !r0) return;
+    const rid = r0.id;
+    photoBtn.disabled = true;
+    let added = 0;
+    try {
+      for (const file of files) {
+        const name = photoName(),
+          full = await shrinkImage(file, 1600, 0.82),
+          thumb = await shrinkImage(file, 360, 0.7);
+        await PH.save(name, full, thumb);
+        const ok = mutate(() => {
+          const hit = findRoomById(rid);
+          if (!hit) throw Error('Pièce introuvable.');
+          hit.r.photos = hit.r.photos || [];
+          hit.r.photos.push({
+            id: crypto.randomUUID ? crypto.randomUUID() : name,
+            file: name,
+            tag: '',
+            note: '',
+            at: new Date().toISOString(),
+          });
+        });
+        if (ok) added++;
+      }
+    } catch (e) {
+      message('Photo non enregistrée : ' + e.message, true);
+    } finally {
+      photoBtn.disabled = false;
+    }
+    if (!added) return;
+    if (PH.memory) message('Version navigateur : les photos ne sont pas conservées.', true);
+    const hit = findRoomById(rid);
+    openPhoto(rid, hit.r.photos.length - added, true);
+  });
+  photoDialog.addEventListener('click', async (e) => {
+    if (e.target === photoDialog) return photoDialog.close();
+    const tagBtn = e.target.closest('[data-photo-tag]'),
+      act = e.target.closest('[data-photo]')?.dataset.photo;
+    if (!photoView) return;
+    const { rid } = photoView,
+      at = photoView.index;
+    if (tagBtn) {
+      const tag = tagBtn.dataset.photoTag;
+      mutate(() => {
+        const ph = findRoomById(rid).r.photos[at];
+        ph.tag = ph.tag === tag ? '' : tag;
+      });
+      renderPhotoDialog();
+      return;
+    }
+    const toolBtn = e.target.closest('[data-photo-tool]');
+    if (toolBtn) {
+      photoView.tool =
+        photoView.tool === toolBtn.dataset.photoTool ? '' : toolBtn.dataset.photoTool;
+      renderPhotoDialog();
+      if (photoView.tool === 'text') photoDialog.querySelector('#mw-photo-mark-text')?.focus();
+      return;
+    }
+    if (act === 'undo-mark') {
+      mutate(() => {
+        const ph = findRoomById(rid).r.photos[at];
+        ph.marks?.items.pop();
+        if (ph.marks && !ph.marks.items.length) delete ph.marks;
+      });
+      renderPhotoDialog();
+      return;
+    }
+    if (act === 'close') photoDialog.close();
+    else if (act === 'next-shot') {
+      photoDialog.close();
+      photoBtn.click();
+    } else if (act === 'prev' || act === 'next') {
+      photoView.index += act === 'next' ? 1 : -1;
+      photoView.confirmDelete = false;
+      photoView.dims = null;
+      renderPhotoDialog();
+    } else if (act === 'delete') {
+      if (!photoView.confirmDelete) {
+        photoView.confirmDelete = true;
+        renderPhotoDialog();
+        return;
+      }
+      const file = findRoomById(rid).r.photos[at]?.file;
+      if (mutate(() => findRoomById(rid).r.photos.splice(at, 1))) {
+        if (file) PH.remove(file).catch(() => {});
+        message('Photo supprimée.');
+      }
+      photoView.confirmDelete = false;
+      photoView.fresh = false;
+      photoView.dims = null;
+      renderPhotoDialog();
+    }
+  });
+  photoDialog.addEventListener(
+    'load',
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-photo-img') || !photoView)
+        return;
+      if (!img.naturalWidth) return;
+      photoView.dims = { w: img.naturalWidth, h: img.naturalHeight };
+      renderPhotoDialog();
+    },
+    true,
+  );
+  photoDialog.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest('#mw-photo-svg');
+    if (!svg || !photoView?.tool) return;
+    e.preventDefault();
+    markStart = svgPoint(svg, e);
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+  photoDialog.addEventListener('pointerup', (e) => {
+    const svg = e.target.closest('#mw-photo-svg') || photoDialog.querySelector('#mw-photo-svg');
+    if (!svg || !markStart || !photoView?.tool) return (markStart = null);
+    const end = svgPoint(svg, e) || markStart,
+      start = markStart,
+      tool = photoView.tool,
+      text = (photoView.markText || '').trim();
+    markStart = null;
+    if (tool === 'text' && !text) {
+      message('Écrivez d’abord le texte, puis touchez la photo.', true);
+      photoDialog.querySelector('#mw-photo-mark-text')?.focus();
+      return;
+    }
+    const { rid, index } = photoView,
+      dims = photoView.dims;
+    const ok = mutate(() => {
+      const ph = findRoomById(rid).r.photos[index];
+      const marks = ph.marks || { w: dims.w, h: dims.h, items: [] };
+      if (marks.items.length >= C.MAX_MARKS) throw Error('30 annotations au plus par photo.');
+      marks.items.push({
+        t: tool,
+        x1: start.x,
+        y1: start.y,
+        x2: end.x,
+        y2: end.y,
+        ...(tool === 'text' ? { text: text.slice(0, 80) } : {}),
+      });
+      ph.marks = marks;
+    });
+    if (ok && tool === 'text') photoView.markText = '';
+    renderPhotoDialog();
+  });
+  photoDialog.addEventListener('input', (e) => {
+    if (e.target.id === 'mw-photo-mark-text' && photoView) photoView.markText = e.target.value;
+  });
+  photoDialog.addEventListener('change', (e) => {
+    if (e.target.id !== 'mw-photo-note' || !photoView) return;
+    const { rid, index } = photoView,
+      v = e.target.value.trim();
+    mutate(() => (findRoomById(rid).r.photos[index].note = v));
+  });
+  photoDialog.addEventListener('close', () => {
+    suspPhotoTag = '';
+    photoView = null;
+    render();
+  });
+  photoAside.className = 'visit-photos';
+  photoAside.id = 'mw-visit-photos';
+  visitPlan.append(photoAside);
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-photo-open]');
+    if (!t) return;
+    openPhoto(t.dataset.photoOpen, +t.dataset.index || 0);
+  });
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-export-photos]'))
+      exportPhotos().catch((err) => message(err.message, true));
+  });
+  window.addEventListener('metre-photos-ready', () => render());
+}
