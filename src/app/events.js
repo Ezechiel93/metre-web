@@ -15,6 +15,14 @@ function commitBulk(changes) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
+// 0.33.0 : une pièce dupliquée garde mesures, ouvertures, revêtements, actions et mobilier,
+// mais pas ce qui a été constaté dans la pièce d'origine : photos (même fichier partagé :
+// supprimer la photo d'une copie l'effaçait aussi de l'autre) et relevés d'humidité.
+function freshCopy(room) {
+  if (room.photos) room.photos = [];
+  if (room.humidite) room.humidite = [];
+  return room;
+}
 function setupEvents() {
   root.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
@@ -144,6 +152,7 @@ function setupEvents() {
         if (d.action === 'copy-building') {
           const source = p.buildings.find((x) => x.id === d.bid);
           const x = C.duplicate(source);
+          C.roomsIn({ buildings: [x] }).forEach(freshCopy);
           p.buildings.push(x);
           selectedB = x.id;
           selectedF = null;
@@ -153,13 +162,14 @@ function setupEvents() {
           const sourceB = p.buildings.find((x) => x.id === d.bid);
           const source = sourceB.floors.find((x) => x.id === d.fid);
           const x = C.duplicate(source);
+          x.rooms.forEach(freshCopy);
           sourceB.floors.push(x);
           selectedB = sourceB.id;
           selectedF = x.id;
           selectedR = null;
         }
         if (d.action === 'copy-room') {
-          const x = C.duplicate(r);
+          const x = freshCopy(C.duplicate(r));
           f.rooms.push(x);
           selectedR = x.id;
         }

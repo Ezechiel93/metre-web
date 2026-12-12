@@ -220,6 +220,7 @@ function renderDeletionControls() {
   qa('[data-action="add-building"]').forEach((n) => (n.disabled = !p));
   qa('[data-action="add-floor"]').forEach((n) => (n.disabled = !b));
   qa('[data-action="add-room"]').forEach((n) => (n.disabled = !f));
+  qa('.add-room-row [data-action="copy-room"]').forEach((n) => (n.disabled = !r));
 }
 function renderEmpty() {
   q('#mw-visit-plan').hidden = true;

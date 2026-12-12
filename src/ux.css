@@ -5822,3 +5822,65 @@ html.metre-locked #mw-backup-nudge {
     display: none;
   }
 }
+
+/* 0.33.0 (AvG, ergonomie lot 4) : « ⧉ Dupliquer » visible à côté de « + Pièce » (il était
+   caché dans le menu ···). Sur PC, il prend toute la ligne sous les deux autres boutons. */
+#metre-workbench .add-room-row .copy-room {
+  grid-column: 1 / -1;
+  color: var(--brand);
+}
+
+/* 0.33.0 (AvG, ergonomie lot 5) : sur tablette (debout ou couchée), boutons de la visite à
+   48 px de haut au moins (norme Apple 44, plus pour les gants) et coche de confirmation. */
+@media (max-width: 900px), (max-height: 640px) {
+  #metre-workbench[data-step='visite'] .surface-tile .surface-action button,
+  #metre-workbench[data-step='visite'] .smoke-chip,
+  #metre-workbench[data-step='visite'] .workspace-context .smoke-block .chips button,
+  #metre-workbench[data-step='visite'] [data-mob-add],
+  #metre-workbench[data-step='visite'] [data-mob-more],
+  #metre-workbench[data-step='visite'] .mob-step,
+  #metre-workbench[data-step='visite'] [data-constat],
+  #metre-workbench[data-step='visite'] .steps button {
+    min-height: 48px;
+  }
+}
+#metre-workbench .tap-ok {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #1e7d3a;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+#metre-workbench .tap-ok[hidden] {
+  display: none;
+}
+/* Tablette couchée : la colonne des pièces est basse, « Dupliquer » reste sur la même ligne
+   en icône seule (le titre le décrit). */
+#metre-workbench.is-short[data-step='visite'] .add-room-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+  gap: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room-row .add-room {
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: 13px;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room-row .copy-room {
+  grid-column: auto;
+  font-size: 0;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room-row .copy-room::before {
+  content: '⧉';
+  font-size: 18px;
+}

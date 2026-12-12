@@ -509,7 +509,48 @@ function renderTree() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
+// 0.33.0 (AvG, ergonomie lot 5) : sur écran tactile, chaque choix de la visite est confirmé
+// sans relire : petite coche verte en bas (« ✓ Plafond : Nettoyer ») et courte vibration.
+const tapOk = document.createElement('div');
+const coarse = window.matchMedia('(pointer: coarse)');
+let tapOkTimer = 0;
+function tapLabel(btn) {
+  const text = (btn.textContent || '').replace(/^\+\s*/, '').trim();
+  if (btn.matches('[data-smoke]')) return 'Enfumage : ' + text;
+  if (btn.matches('[data-walls-action]')) return 'Murs : ' + text;
+  if (btn.matches('[data-surface-action]')) {
+    const tile = btn.closest('[data-surface-key]'),
+      name =
+        tile?.querySelector('label')?.textContent.trim() ||
+        (btn.closest('#mw-plan-pick') &&
+          q('#mw-plan-pick h3, #mw-plan-pick strong')?.textContent.trim());
+    return (name ? name + ' : ' : '') + text;
+  }
+  if (btn.matches('[data-mob-add]')) return text === 'Autre…' ? '' : text + ' ajouté';
+  if (btn.matches('[data-constat]'))
+    return (btn.getAttribute('aria-pressed') === 'true' ? 'Retiré : ' : 'Noté : ') + text;
+  return '';
+}
+function confirmTap(e) {
+  if (!coarse.matches || root.dataset.step !== 'visite') return;
+  const btn = e.target.closest(
+    '[data-smoke], [data-walls-action], [data-surface-action], [data-mob-add], [data-constat]',
+  );
+  const label = btn && tapLabel(btn);
+  if (!label) return;
+  navigator.vibrate?.(15);
+  tapOk.textContent = '✓ ' + label;
+  tapOk.hidden = false;
+  clearTimeout(tapOkTimer);
+  tapOkTimer = setTimeout(() => (tapOk.hidden = true), 1400);
+}
 function setupVisit() {
+  tapOk.id = 'mw-tap-ok';
+  tapOk.className = 'tap-ok';
+  tapOk.setAttribute('role', 'status');
+  tapOk.hidden = true;
+  root.append(tapOk);
+  root.addEventListener('click', confirmTap);
   visitGrid.className = 'visit-grid';
   visitMain.className = 'visit-main';
   visitPlan.className = 'visit-plan';
