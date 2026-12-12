@@ -9,7 +9,7 @@
     qa = (s) => [...root.querySelectorAll(s)],
     storageKey = 'metre-workbench-v2';
   // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-  const APP_VERSION = '0.27.0';
+  const APP_VERSION = '0.27.1';
   const esc = (s) =>
     String(s ?? '').replace(
       /[&<>"']/g,

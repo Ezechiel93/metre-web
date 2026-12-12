@@ -1480,7 +1480,7 @@ const MetreCore = (() => {
     'Autre',
   ];
   const SINISTRES = ['Suies / incendie', 'Dégât des eaux', 'Plomb', 'Amiante'];
-  const OCCUPANTS = ['Propriétaire', 'Locataire'];
+  const OCCUPANTS = ['Propriétaire', 'Locataire', 'Syndic'];
   const OUI_NON = ['Oui', 'Non', 'À vérifier'];
   // 0.23.0 (AvG) : dégât des eaux → origine de la fuite, recherche de fuite, cause réparée,
   // humidimètre. Champs texte facultatifs, affichés seulement si le sinistre est DDE.
