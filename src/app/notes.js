@@ -222,6 +222,10 @@ const isAppareil = (x) => APPAREILS.includes(x.label) || x.label === 'Électrom�
 const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$|^Meuble colonne$/.test(label);
 const MEUBLE_LABELS = [...MOBILIER.Rattaché, ...MOBILIER.Libre, ...APPAREILS];
 let mobEdit = null;
+// 0.32.0 (AvG, ergonomie lot 3) : 5 boutons par famille, les autres derrière « Autres ▾ ».
+// Rien n'est retiré ; une famille dépliée le reste pendant la séance.
+const MOB_SHOWN = 5;
+const mobMore = new Set();
 function mobPill(x) {
   const fronts = C.frontsText(x),
     detail = [fronts, x.note].filter((v) => v && v.trim()).join(' · ');
@@ -259,9 +263,12 @@ function renderMobilier(r) {
     q('#mw-mob-' + key).innerHTML = mine.length
       ? mine.map(mobPill).join('')
       : '<p class="muted mob-empty">Aucun.</p>';
-    const addKind = kind === 'Appareil' ? 'Libre' : kind;
+    const addKind = kind === 'Appareil' ? 'Libre' : kind,
+      names = kind === 'Appareil' ? APPAREILS : MOBILIER[kind],
+      folded = !mobMore.has(key) && names.length > MOB_SHOWN + 1,
+      shown = folded ? names.slice(0, MOB_SHOWN) : names;
     q('#mw-mob-add-' + key).innerHTML =
-      (kind === 'Appareil' ? APPAREILS : MOBILIER[kind])
+      shown
         .map(
           (v) =>
             '<button type="button" class="chip cursor-interaction" data-mob-add="' +
@@ -273,7 +280,14 @@ function renderMobilier(r) {
             '</button>',
         )
         .join('') +
-      (kind === 'Appareil'
+      (folded
+        ? '<button type="button" class="chip chip-more cursor-interaction" data-mob-more="' +
+          key +
+          '" aria-expanded="false">Autres (' +
+          (names.length - MOB_SHOWN) +
+          ') ▾</button>'
+        : '') +
+      (kind === 'Appareil' || folded
         ? ''
         : '<button type="button" class="chip cursor-interaction" data-mob-add="" data-kind="' +
           kind +
@@ -435,6 +449,14 @@ function setupNotes() {
     if (!btn) return;
     const pill = btn.closest('[data-meuble]'),
       id = pill?.dataset.meuble || btn.closest('[data-item]')?.dataset.item;
+    if (btn.hasAttribute('data-mob-more')) {
+      mobMore.add(btn.dataset.mobMore);
+      renderMobilier(ctx().r);
+      q(
+        '#mw-mob-add-' + btn.dataset.mobMore + ' [data-mob-add]:nth-child(' + (MOB_SHOWN + 1) + ')',
+      )?.focus();
+      return;
+    }
     if (btn.hasAttribute('data-mob-add')) {
       const label = btn.dataset.mobAdd,
         kind = btn.dataset.kind,

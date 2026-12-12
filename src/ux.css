@@ -3380,27 +3380,6 @@ body {
   }
 }
 
-/* 0.16.0 : rappel « Sauvegarder relevé + photos » (tablette, Bureau et Mes missions) */
-#metre-workbench .backup-nudge {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  background: var(--warn-soft);
-  color: var(--ink);
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-}
-#metre-workbench .backup-nudge[hidden] {
-  display: none;
-}
-#metre-workbench .backup-nudge > span {
-  flex: 1 1 260px;
-}
-#metre-workbench .backup-nudge .primary {
-  min-height: 40px;
-}
 #metre-workbench .backup-tag {
   background: var(--warn-soft);
   color: var(--warn);
@@ -5772,6 +5751,74 @@ html.metre-locked #mw-backup-nudge {
     flex-basis: 150px;
   }
   #metre-workbench .next-room #mw-room-position small {
+    display: none;
+  }
+}
+
+/* 0.32.0 (AvG, ergonomie lot 3) : « Autres (n) ▾ » au bout des 5 meubles les plus courants. */
+#metre-workbench .chip.chip-more {
+  border-style: dashed;
+  color: var(--sub);
+}
+/* 0.32.0 : carte Mission remplie = une ligne + « Modifier ». */
+#metre-workbench .page-card.is-folded > :not(.card-title, .card-fold) {
+  display: none !important;
+}
+#metre-workbench .page-card .card-fold {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#metre-workbench .page-card .card-fold[hidden] {
+  display: none;
+}
+#metre-workbench .page-card .card-fold-text {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 15px;
+}
+#metre-workbench .page-card .card-fold button {
+  flex: none;
+  min-height: 44px;
+}
+#metre-workbench .page-card.is-folded .card-title {
+  margin-bottom: 6px;
+}
+/* 0.32.0 : rappel de sauvegarde = pastille dans l'en-tête (ancien bandeau 0.16.0). */
+#metre-workbench .backup-pill {
+  min-height: 40px;
+  padding: 4px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+  white-space: nowrap;
+}
+#metre-workbench .backup-pill[hidden] {
+  display: none;
+}
+/* 0.32.0 : vers 1280 px de large, la ligne d'une surface (nom, m², 4 boutons, revêtement)
+   dépassait de la carte. Quand la carte est étroite, le revêtement passe en haut à droite et
+   les boutons sur leur propre ligne. */
+#metre-workbench[data-step='visite'] #mw-pane-surfaces {
+  container-type: inline-size;
+}
+@media (min-width: 901px) {
+  @container (max-width: 860px) {
+    #metre-workbench[data-step='visite'] .surface-tile {
+      grid-template-columns: minmax(56px, 1fr) 80px auto;
+      grid-template-areas: 'name area mat' 'action action action' 'parts parts parts';
+    }
+  }
+}
+/* Tablette en vertical : la ligne du logo est pleine, la pastille ne garde que ⚠. */
+@media (max-width: 900px) {
+  #metre-workbench .backup-pill {
+    min-width: 44px;
+    padding: 4px 10px;
+  }
+  #metre-workbench .backup-pill #mw-nudge-text {
     display: none;
   }
 }

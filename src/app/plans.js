@@ -542,21 +542,37 @@ function renderPlanBody(r, m) {
         dx = b[0] - a[0],
         dy = b[1] - a[1],
         len = Math.hypot(dx, dy);
-      let x = (a[0] + b[0]) / 2 + (dy / len) * 23,
-        y = (a[1] + b[1]) / 2 - (dx / len) * 23;
-      const vertical = Math.abs(dy) > Math.abs(dx);
-      markup +=
-        '<text x="' +
-        x +
-        '" y="' +
-        y +
-        '" dominant-baseline="middle" text-anchor="middle"' +
-        (vertical ? ' transform="rotate(-90 ' + x + ' ' + y + ')"' : '') +
-        '>' +
-        String.fromCharCode(65 + i) +
-        ' · ' +
-        fmt(m.lengths[i]) +
-        ' m</text>';
+      const vertical = Math.abs(dy) > Math.abs(dx),
+        // 0.32.0 (AvG, ergonomie lot 3) : murs verticaux écrits à l'horizontale, sur deux
+        // lignes (lettre puis longueur), au lieu d'un texte tourné peu lisible sur tablette.
+        gap = vertical ? 30 : 23;
+      let x = (a[0] + b[0]) / 2 + (dy / len) * gap,
+        y = (a[1] + b[1]) / 2 - (dx / len) * gap;
+      const letter = String.fromCharCode(65 + i),
+        size = fmt(m.lengths[i]) + ' m';
+      markup += vertical
+        ? '<text x="' +
+          x +
+          '" y="' +
+          y +
+          '" text-anchor="middle"><tspan x="' +
+          x +
+          '" dy="-0.25em">' +
+          letter +
+          '</tspan><tspan x="' +
+          x +
+          '" dy="1.2em">' +
+          size +
+          '</tspan></text>'
+        : '<text x="' +
+          x +
+          '" y="' +
+          y +
+          '" dominant-baseline="middle" text-anchor="middle">' +
+          letter +
+          ' · ' +
+          size +
+          '</text>';
     });
     markup +=
       '<text x="' +

@@ -231,6 +231,38 @@ function openOldReview() {
 function selectedOld() {
   return [...oldDialog.querySelectorAll('[data-old-id]:checked')].map((n) => n.dataset.oldId);
 }
+// 0.32.0 (AvG, ergonomie lot 3) : en arrivant sur la fiche Mission, une carte déjà remplie se
+// résume en une ligne avec « Modifier » (comme les Réglages de l'iPhone). Une carte incomplète
+// reste ouverte, et rien ne se replie pendant qu'on la remplit.
+let missionFoldFor = null;
+const missionFolded = new Set();
+function missionCardSummaries(m) {
+  return [
+    m.origine && m.ref && m.bpu ? [m.origine, m.ref, 'BPU ' + m.bpu] : null,
+    m.sinistres.length && m.client && m.adresse
+      ? [m.sinistres.join(', '), m.client, m.telephone, m.adresse]
+      : null,
+  ];
+}
+function renderMissionFolds(p, m) {
+  const sums = missionCardSummaries(m);
+  if (missionFoldFor !== p.id) {
+    missionFoldFor = p.id;
+    missionFolded.clear();
+    sums.forEach((x, i) => x && missionFolded.add(i));
+  }
+  qa('#mw-page-mission .page-card').forEach((card, i) => {
+    const folded = missionFolded.has(i) && !!sums[i];
+    card.classList.toggle('is-folded', folded);
+    const fold = card.querySelector('.card-fold');
+    if (fold) {
+      fold.hidden = !folded;
+      fold.querySelector('.card-fold-text').textContent = folded
+        ? sums[i].filter(Boolean).join(' · ')
+        : '';
+    }
+  });
+}
 function renderJourney() {
   const p = ctx().p;
   const home = view === 'home' || !p;
@@ -317,7 +349,8 @@ function renderJourney() {
     q('#mw-construction-hint').hidden = !hint;
     q('#mw-construction-hint').innerHTML = hint;
     qa('[data-mission]').forEach((n) => fillField(n, m[n.dataset.mission]));
-  }
+    renderMissionFolds(p, m);
+  } else missionFoldFor = null;
   if (view === 'appel') {
     q('#mw-occupant').innerHTML = chipButtons('occupant', C.OCCUPANTS, a.occupant);
     q('#mw-embel-wrap').hidden = a.occupant !== 'Locataire';
@@ -471,6 +504,26 @@ function setupJourney() {
       })
     )
       q('#mw-m-ref').focus();
+  });
+  qa('#mw-page-mission .page-card').forEach((card, i) => {
+    const fold = document.createElement('div'),
+      text = document.createElement('p'),
+      edit = document.createElement('button');
+    fold.className = 'card-fold';
+    fold.hidden = true;
+    text.className = 'card-fold-text';
+    edit.type = 'button';
+    edit.className = 'cursor-interaction';
+    edit.textContent = 'Modifier';
+    edit.addEventListener('click', () => {
+      missionFolded.delete(i);
+      renderJourney();
+      card.querySelector('input, button.chip')?.focus();
+    });
+    fold.append(text, edit);
+    const title = card.querySelector('h3');
+    title.classList.add('card-title');
+    title.after(fold);
   });
   ['#mw-page-mission', '#mw-page-appel'].forEach((sel) =>
     q(sel).addEventListener('click', (e) => {

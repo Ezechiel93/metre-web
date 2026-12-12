@@ -10,7 +10,6 @@
 const SENT_KEY = 'metre-dossiers-sauvegardes';
 let nudgeWanted; // initialisé au démarrage (setup)
 const signatures = new Map();
-let nudgeDismissed = null;
 function signature(pr) {
   const cached = signatures.get(pr);
   if (cached && cached.at === pr.updatedAt) return cached.sig;
@@ -50,25 +49,32 @@ function markSent(pr) {
     localStorage.setItem(SENT_KEY, JSON.stringify(list));
   } catch {}
 }
+// 0.32.0 (AvG, ergonomie lot 3) : le bandeau orange devient une pastille dans l'en-tête
+// (« ⚠ 2 à sauvegarder »), sur Mes missions et au Bureau. Un toucher sauvegarde le dossier en
+// cours, ou sur Mes missions le premier qui en a besoin. L'étiquette sur chaque carte reste.
+function backupTarget() {
+  const p = ctx().p,
+    home = view === 'home' || !p;
+  if (!home) return currentStep() === 'bureau' && needsBackup(p) ? p : null;
+  return projects.find(needsBackup) || null;
+}
 function renderNudge() {
-  const bar = q('#mw-backup-nudge');
-  if (!bar) return;
+  const pill = q('#mw-backup-nudge');
+  if (!pill) return;
   const p = ctx().p,
     home = view === 'home' || !p,
-    show =
-      !!p &&
-      (home || currentStep() === 'bureau') &&
-      needsBackup(p) &&
-      nudgeDismissed !== signature(p);
-  bar.hidden = !show;
-  if (show)
-    q('#mw-nudge-text').textContent =
-      '« ' +
-      p.name +
-      ' » n’est enregistré que sur cet appareil. Sauvegardez-le (relevé + photos) pour le reprendre sur le PC.';
+    count = home ? projects.filter(needsBackup).length : backupTarget() ? 1 : 0;
+  pill.hidden = !count;
+  if (!count) return;
+  q('#mw-nudge-text').textContent = count > 1 ? count + ' à sauvegarder' : 'À sauvegarder';
+  pill.setAttribute('aria-label', q('#mw-nudge-text').textContent);
+  const target = backupTarget();
+  pill.title =
+    '« ' +
+    (target?.name || '') +
+    ' » n’est enregistré que sur cet appareil. Toucher pour le sauvegarder (relevé + photos) et le reprendre sur le PC.';
 }
-async function exportDossier() {
-  const { p } = ctx();
+async function exportDossier(p = ctx().p) {
   if (!p) return;
   message('Préparation de la sauvegarde…');
   const out = await T.exportDossier(p, photoBytes, APP_VERSION);
@@ -264,12 +270,11 @@ async function importBackup(file) {
 function setupBackup() {
   nudgeWanted = window.MetrePlatform?.name !== 'windows';
   root.addEventListener('click', (e) => {
-    if (e.target.closest('[data-export-dossier]'))
-      exportDossier().catch((err) => message('Sauvegarde impossible : ' + err.message, true));
-    if (e.target.closest('#mw-nudge-later')) {
-      nudgeDismissed = ctx().p ? signature(ctx().p) : null;
-      renderNudge();
-    }
+    const pill = e.target.closest('#mw-backup-nudge');
+    if (pill || e.target.closest('[data-export-dossier]'))
+      exportDossier(pill ? backupTarget() : ctx().p).catch((err) =>
+        message('Sauvegarde impossible : ' + err.message, true),
+      );
   });
   // Photo absente (relevé repris d'un autre appareil) : on le dit, sans image cassée.
   root.addEventListener(
