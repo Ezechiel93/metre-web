@@ -316,7 +316,9 @@ function renderPhotoDialog() {
   const tool = photoView.tool || '',
     dims = ph.marks || photoView.dims;
   photoDialog.innerHTML =
-    '<div class="photo-view"><div class="photo-frame' +
+    '<div class="photo-view' +
+    (tool ? ' is-annotating' : '') +
+    '"><div class="photo-frame' +
     (tool ? ' is-annotating' : '') +
     '">' +
     (dims
@@ -349,8 +351,9 @@ function renderPhotoDialog() {
           '</button>',
       )
       .join('') +
+    '</div>' +
     annotateHtml(ph, tool) +
-    '</div><label class="photo-note">Note (facultatif)<input id="mw-photo-note" maxlength="4000" placeholder="Ex. BA13 cloqué derrière le radiateur" value="' +
+    '<label class="photo-note">Note (facultatif)<input id="mw-photo-note" maxlength="4000" placeholder="Ex. BA13 cloqué derrière le radiateur" value="' +
     esc(ph.note || '') +
     '"></label><div class="photo-actions">' +
     (photoView.fresh
@@ -604,6 +607,7 @@ function annotateHtml(ph, tool) {
           ),
     ).join('') +
     chip('data-photo="undo-mark"' + (has ? '' : ' disabled'), '↶ Retour', null) +
+    (tool ? chip('data-photo="end-annotate"', '✓ Terminé', null, ' mark-done') : '') +
     '</div>';
   if (tool && tool !== 'erase')
     html +=
@@ -889,6 +893,11 @@ function setupPhotos() {
         if (v === 'orig' || v === 'both') ph.show = v;
         else delete ph.show;
       });
+      renderPhotoDialog();
+      return;
+    }
+    if (act === 'end-annotate') {
+      photoView.tool = '';
       renderPhotoDialog();
       return;
     }

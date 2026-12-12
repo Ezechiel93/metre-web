@@ -5503,3 +5503,46 @@ html.metre-locked #mw-backup-nudge {
 #mw-report .rp-photos figure:has(.rp-both) .rp-img {
   aspect-ratio: 8 / 3;
 }
+
+/* 0.29.1 (retour AvG tablette) : en vertical, une photo en hauteur prenait tout l'écran et
+   cachait les outils (Annoter, repère, note). Photo limitée à la moitié de l'écran. */
+#metre-workbench .photo-dialog {
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  #metre-workbench .photo-frame {
+    min-height: 0;
+  }
+  #metre-workbench .photo-frame img,
+  #metre-workbench .photo-frame .marks-svg {
+    max-height: 50vh;
+    max-height: 50dvh;
+  }
+  #metre-workbench .photo-view {
+    min-height: 0;
+  }
+}
+
+/* 0.29.2 (AvG « pas pratique ») : pendant l'annotation, seulement la photo et les outils. */
+#metre-workbench .photo-view.is-annotating .photo-q,
+#metre-workbench .photo-view.is-annotating .photo-tags,
+#metre-workbench .photo-view.is-annotating .photo-note,
+#metre-workbench .photo-view.is-annotating .photo-actions {
+  display: none;
+}
+#metre-workbench .photo-annotate .chip.mark-done {
+  border-color: #2e9e5b;
+  background: #2e9e5b;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  #metre-workbench .photo-view.is-annotating .photo-frame img,
+  #metre-workbench .photo-view.is-annotating .photo-frame .marks-svg {
+    max-height: 64vh;
+    max-height: 64dvh;
+  }
+  #metre-workbench .photo-view.is-annotating .photo-side {
+    padding-top: 10px;
+    gap: 8px;
+  }
+}
