@@ -5603,3 +5603,121 @@ html.metre-locked #mw-backup-nudge {
     min-height: 38px;
   }
 }
+
+/* 0.30.0 (AvG) : tablette tenue en paysage, écran large mais bas (≈ 1000 × 520 dans Chrome).
+   Classe posée par src/app/visit.js (min-width 901px et max-height 640px). La mise en page PC
+   y laissait 150 px pour travailler : tout ce qui est en haut tient maintenant sur deux lignes
+   (logo + étapes, puis titre + photo + enfumage) et les onglets. */
+#metre-workbench.is-short .top {
+  min-height: 0;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+#metre-workbench.is-short .top > .journey {
+  grid-row: auto;
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#metre-workbench.is-short .top > .journey[hidden] {
+  display: none;
+}
+#metre-workbench.is-short .top > .journey .journey-step {
+  min-height: 40px;
+  padding: 4px 12px 4px 6px;
+}
+#metre-workbench.is-short .theme-toggle-text,
+#metre-workbench.is-short #mw-save-state,
+#metre-workbench.is-short #mw-version {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .shell {
+  grid-template-columns: 170px minmax(0, 1fr);
+}
+#metre-workbench.is-short[data-step='visite'] .side-total,
+#metre-workbench.is-short[data-step='visite'] #mw-side-panel > summary {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .room-link {
+  display: block;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+#metre-workbench.is-short[data-step='visite'] .room-metrics {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .breadcrumb {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .heading {
+  margin: 0;
+  flex: 0 1 auto;
+  width: auto;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .question {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block {
+  flex: 0 1 auto;
+  margin: 0 0 0 auto;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .steps {
+  flex: 1 1 100%;
+  margin-top: 6px;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-room-name {
+  font-size: 22px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .heading,
+#metre-workbench.is-short[data-step='visite'] .workspace-context .room-title {
+  gap: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-photo-btn {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .chips {
+  gap: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .chips button {
+  padding: 2px 7px;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-room-name {
+  field-sizing: content;
+  min-width: 120px;
+  max-width: 260px;
+  width: auto;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room {
+  white-space: nowrap;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+/* Clavier ouvert en paysage : il ne reste que ≈ 250 px, on ne garde que le titre, les onglets
+   et la saisie (même principe que la tablette en vertical). */
+#metre-workbench.is-short.kb-open[data-step='visite'] .top,
+#metre-workbench.is-short.kb-open[data-step='visite'] .shell > aside,
+#metre-workbench.is-short.kb-open[data-step='visite'] .smoke-block,
+#metre-workbench.is-short.kb-open[data-step='visite'] .room-direct-actions,
+#metre-workbench.is-short.kb-open[data-step='visite'] .room-tools,
+#metre-workbench.is-short.kb-open[data-step='visite'] #mw-photo-btn,
+#metre-workbench.is-short.kb-open[data-step='visite'] .next-room {
+  display: none;
+}
+#metre-workbench.is-short.kb-open[data-step='visite'] .shell {
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -21,14 +21,20 @@ const nextTabButton = document.createElement('button');
 // --- Tablette tenue en vertical (0.14.0) ---------------------------------------------
 // Écran étroit : les étapes de la mission montent dans la ligne du logo (une ligne de moins).
 const narrow = window.matchMedia('(max-width: 900px)');
+// Tablette tenue en paysage (0.30.0, AvG) : écran large mais bas (≈ 1000 × 520 une fois
+// Chrome affiché). La mise en page PC y laissait 150 px pour travailler : les étapes montent
+// dans la ligne du logo, l'enfumage passe sur la ligne du titre et le plan reste visible.
+const short = window.matchMedia('(min-width: 901px) and (max-height: 640px)');
+const compactTop = () => narrow.matches || short.matches;
 function placeJourney() {
   const top = q('header.top'),
     journey = q('#mw-journey');
   if (!top || !journey) return;
-  if (narrow.matches) {
+  if (compactTop()) {
     if (journey.parentElement !== top) top.insertBefore(journey, q('.top-actions'));
   } else if (journey.parentElement === top) top.after(journey);
   root.classList.toggle('is-narrow', narrow.matches);
+  root.classList.toggle('is-short', short.matches);
   // 0.19.0 (AvG) : sur tablette, bâtiment et niveau se choisissent dans la pastille
   // « Maison · RDC ▾ » (ils prenaient une ligne entière en plus de la pastille).
   const place = q('.side-location'),
@@ -62,7 +68,7 @@ function keyboardCheck() {
   }
   const focused = typing(document.activeElement);
   if (!focused) fullHeight = Math.max(fullHeight, h);
-  const open = narrow.matches && focused && fullHeight - h > 150;
+  const open = compactTop() && focused && fullHeight - h > 150;
   if (open === root.classList.contains('kb-open')) return;
   root.classList.toggle('kb-open', open);
   if (open) requestAnimationFrame(() => keepFieldVisible(document.activeElement));
@@ -538,6 +544,7 @@ function setupVisit() {
   );
   placeJourney();
   narrow.addEventListener?.('change', placeJourney);
+  short.addEventListener?.('change', placeJourney);
   markNext();
   new MutationObserver(markNext).observe(q('#mw-pane-geometry'), {
     childList: true,
