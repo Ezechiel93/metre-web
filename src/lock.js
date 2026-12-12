@@ -459,6 +459,8 @@ const MetreLock = (() => {
     if (!state.active || state.locked) return;
     state.locked = true;
     document.activeElement?.blur?.();
+    // Une fenêtre ouverte (photo, appareil photo…) passerait au-dessus de l'écran verrouillé.
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
     await unlockScreen('verify');
     state.locked = false;
     lastInput = Date.now();

@@ -111,7 +111,7 @@ function renderBureau(p) {
     '</p></div><div class="bureau-actions">' +
     '<button type="button" data-export-dossier class="cursor-interaction" title="Un seul fichier avec le relevé et ses photos, à reprendre sur un autre appareil">Sauvegarder relevé + photos</button>' +
     (rows.some((x) => x.r.photos?.length)
-      ? '<button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)</button>'
+      ? '<button type="button" data-export-photo-pdf class="cursor-interaction" title="Seulement les photos, rangées et nommées par pièce">Dossier photographique (PDF)</button><button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)</button>'
       : '') +
     '<button type="button" data-export-report class="cursor-interaction" title="Plan, surfaces, notes et photos de chaque pièce, sans prix">Rapport de visite (PDF)</button><button type="button" data-export="lines" class="cursor-interaction">Lignes détaillées (CSV)</button><button type="button" data-export="devis" class="primary cursor-interaction">Exporter pour le devis (CSV)</button></div></div>';
   // 0.10.3 : un revêtement manquant est une alerte (il compte pour le devis), pas le support.

@@ -48,6 +48,252 @@ const photoName = () =>
   '-' +
   Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => (x % 36).toString(36)).join('') +
   '.jpg';
+const photoCamInput = document.createElement('input');
+function pickPhotos(input) {
+  input.value = '';
+  input.click();
+}
+// Enregistre des images (fichiers choisis ou prises de vue) dans une pièce : réduites
+// (1600 px), ré-encodées en JPEG donc sans métadonnées (GPS, appareil), chiffrées par la
+// plateforme quand le coffre est actif. Renvoie le nombre de photos ajoutées.
+async function addPhotos(rid, blobs, tag = '') {
+  let added = 0;
+  for (const file of blobs) {
+    const name = photoName(),
+      full = await shrinkImage(file, 1600, 0.82),
+      thumb = await shrinkImage(file, 360, 0.7);
+    await PH.save(name, full, thumb);
+    const ok = mutate(() => {
+      const hit = findRoomById(rid);
+      if (!hit) throw Error('Pièce introuvable.');
+      hit.r.photos = hit.r.photos || [];
+      hit.r.photos.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : name,
+        file: name,
+        tag,
+        note: '',
+        at: new Date().toISOString(),
+      });
+    });
+    if (ok) added++;
+  }
+  return added;
+}
+async function addPickedPhotos(input) {
+  const files = [...input.files].filter((f) => /^image\//.test(f.type) || !f.type);
+  const r0 = ctx().r;
+  if (!files.length || !r0) return;
+  const rid = r0.id;
+  photoBtn.disabled = true;
+  let added = 0;
+  try {
+    added = await addPhotos(rid, files, input === photoCamInput ? cam.tag || '' : '');
+  } catch (e) {
+    message('Photo non enregistrée : ' + e.message, true);
+  } finally {
+    photoBtn.disabled = false;
+  }
+  if (!added) return;
+  if (PH.memory) message('Version navigateur : les photos ne sont pas conservées.', true);
+  const hit = findRoomById(rid);
+  openPhoto(rid, hit.r.photos.length - added, true);
+}
+
+// ── 0.28.0 (AvG) : appareil photo dans Métré, pour la tablette ─────────────────────────
+// Depuis Android 14, Chrome ne propose plus la caméra pour <input type=file accept=image/*>
+// (seulement la galerie). Prise de vue directe dans Métré (getUserMedia) : on enchaîne les
+// photos, rangées dans la pièce avec un repère facultatif qui reste choisi. Rien ne passe par
+// la galerie de la tablette (confidentialité, tablette d'entreprise). Caméra refusée ou absente :
+// fenêtre de repli (appli photo de la tablette ou galerie), jamais bloquant.
+const cam = { stream: null, rid: '', tag: '', count: 0, queue: Promise.resolve(), busy: 0 };
+const camDialog = document.createElement('dialog');
+const inAppCamera = () =>
+  window.MetrePlatform?.name === 'web' && !!navigator.mediaDevices?.getUserMedia;
+function stopCamera() {
+  for (const t of cam.stream?.getTracks() || []) t.stop();
+  cam.stream = null;
+  const v = camDialog.querySelector('video');
+  if (v) v.srcObject = null;
+}
+async function startCamera() {
+  stopCamera();
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      facingMode: { ideal: 'environment' },
+      width: { ideal: 2560 },
+      height: { ideal: 1920 },
+    },
+  });
+  if (!camDialog.open) {
+    for (const t of stream.getTracks()) t.stop();
+    return;
+  }
+  cam.stream = stream;
+  const v = camDialog.querySelector('video');
+  v.srcObject = stream;
+  await v.play().catch(() => {});
+}
+function camRoomPhotos() {
+  return findRoomById(cam.rid)?.r.photos || [];
+}
+function renderCamera() {
+  const hit = findRoomById(cam.rid);
+  if (!hit) return;
+  const list = hit.r.photos || [],
+    last = list[list.length - 1],
+    tags = photoTags(hit.r);
+  camDialog.querySelector('.cam-room').textContent = hit.r.name;
+  camDialog.querySelector('.cam-count').textContent =
+    list.length + ' photo' + (list.length > 1 ? 's' : '');
+  camDialog.querySelector('.cam-tags').innerHTML = tags
+    .map(
+      ([k, label]) =>
+        '<button type="button" class="cam-chip" data-cam-tag="' +
+        k +
+        '" aria-pressed="' +
+        (cam.tag === k) +
+        '">' +
+        esc(label) +
+        '</button>',
+    )
+    .join('');
+  const lab = camDialog.querySelector('.cam-label');
+  lab.textContent = cam.tag ? photoTagLabel(hit.r, cam.tag) : '';
+  lab.hidden = !cam.tag;
+  const lastBtn = camDialog.querySelector('[data-cam="last"]');
+  lastBtn.hidden = !last;
+  lastBtn.innerHTML = last
+    ? '<img alt="" src="' +
+      esc(PH.url(last.file, true) || PH.url(last.file)) +
+      '"><span>' +
+      list.length +
+      '</span>'
+    : '';
+}
+async function openCamera() {
+  const r = ctx().r;
+  if (!r) return;
+  cam.rid = r.id;
+  cam.tag = suggestedTag();
+  camDialog.querySelector('.cam-error').hidden = true;
+  renderCamera();
+  if (!camDialog.open) camDialog.showModal();
+  try {
+    await startCamera();
+  } catch (e) {
+    camFallback(e);
+  }
+}
+function camFallback(e) {
+  stopCamera();
+  if (camDialog.open) camDialog.close();
+  const denied = e && /NotAllowed|Security|Permission/.test(e.name || '');
+  camSheet.querySelector('.cam-sheet-title').textContent = denied
+    ? 'Caméra non autorisée'
+    : 'Caméra indisponible';
+  camSheet.querySelector('.cam-how').hidden = !denied;
+  if (!camSheet.open) camSheet.showModal();
+}
+const camSheet = document.createElement('dialog');
+function shoot() {
+  const v = camDialog.querySelector('video');
+  if (!cam.stream || !v.videoWidth) return;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const rid = cam.rid,
+    tag = cam.tag;
+  navigator.vibrate?.(25);
+  const fl = camDialog.querySelector('.cam-flash');
+  fl.classList.remove('is-on');
+  void fl.offsetWidth;
+  fl.classList.add('is-on');
+  cam.busy++;
+  // Enregistrement à la file : on peut appuyer plusieurs fois de suite sans attendre.
+  cam.queue = cam.queue
+    .then(async () => {
+      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+      if (!blob) throw Error('Image illisible.');
+      await addPhotos(rid, [blob], tag);
+    })
+    .catch((err) => message('Photo non enregistrée : ' + err.message, true))
+    .finally(() => {
+      cam.busy--;
+      c.width = c.height = 0;
+      if (camDialog.open) renderCamera();
+    });
+}
+function setupCamera() {
+  camDialog.id = 'mw-camera';
+  camDialog.className = 'cam-dialog';
+  camDialog.innerHTML =
+    '<div class="cam"><div class="cam-top"><b class="cam-room"></b><span class="cam-count"></span>' +
+    '<button type="button" class="cam-x" data-cam="close" aria-label="Fermer">✕</button></div>' +
+    '<div class="cam-view"><video playsinline muted autoplay></video><div class="cam-flash"></div>' +
+    '<span class="cam-label" hidden></span><p class="cam-error" hidden></p></div>' +
+    '<div class="cam-tags" role="group" aria-label="Repère (facultatif)"></div>' +
+    '<p class="cam-hint">Repère facultatif : il reste choisi pour les photos suivantes.</p>' +
+    '<div class="cam-bar"><button type="button" class="cam-last" data-cam="last" aria-label="Voir la dernière photo" hidden></button>' +
+    '<button type="button" class="cam-shutter" data-cam="shoot" aria-label="Prendre la photo"><i></i></button>' +
+    '<button type="button" class="cam-done" data-cam="close">Terminé</button></div>' +
+    '<p class="cam-safe">🔒 Reste dans Métré : pas dans la galerie, chiffrée, sans position GPS</p>' +
+    '<button type="button" class="cam-alt" data-cam="gallery">Prendre depuis la galerie</button></div>';
+  root.append(camDialog);
+  camSheet.id = 'mw-camera-sheet';
+  camSheet.className = 'cam-sheet';
+  camSheet.innerHTML =
+    '<h3 class="cam-sheet-title">Caméra non autorisée</h3><p>Pas grave, deux autres façons :</p>' +
+    '<button type="button" class="cam-big primary" data-cam="system">📷 Appareil photo de la tablette<small>Ouvre l’appli photo, puis revient dans Métré</small></button>' +
+    '<button type="button" class="cam-big" data-cam="gallery">🖼 Choisir dans la galerie<small>Une ou plusieurs photos déjà prises</small></button>' +
+    '<p class="cam-how">Pour autoriser : touche le cadenas à gauche de l’adresse, puis « Autorisations » → « Appareil photo ».</p>' +
+    '<button type="button" class="cam-cancel" data-cam="sheet-close">Annuler</button>';
+  root.append(camSheet);
+  camDialog.addEventListener('click', (e) => {
+    const tagBtn = e.target.closest('[data-cam-tag]');
+    if (tagBtn) {
+      cam.tag = cam.tag === tagBtn.dataset.camTag ? '' : tagBtn.dataset.camTag;
+      renderCamera();
+      return;
+    }
+    const act = e.target.closest('[data-cam]')?.dataset.cam;
+    if (act === 'shoot') shoot();
+    else if (act === 'close') camDialog.close();
+    else if (act === 'gallery') {
+      camDialog.close();
+      pickPhotos(photoInput);
+    } else if (act === 'last') {
+      const rid = cam.rid;
+      cam.queue.then(() => {
+        camDialog.close();
+        const n = camRoomPhotos().length;
+        if (n) openPhoto(rid, n - 1);
+      });
+    }
+  });
+  camDialog.addEventListener('close', () => {
+    stopCamera();
+    render();
+  });
+  camSheet.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-cam]')?.dataset.cam;
+    if (e.target === camSheet || act === 'sheet-close') return camSheet.close();
+    if (act === 'system') {
+      camSheet.close();
+      pickPhotos(photoCamInput);
+    } else if (act === 'gallery') {
+      camSheet.close();
+      pickPhotos(photoInput);
+    }
+  });
+  // Tablette mise en veille ou autre appli : la caméra est rendue, puis reprise au retour.
+  document.addEventListener('visibilitychange', () => {
+    if (!camDialog.open) return;
+    if (document.hidden) stopCamera();
+    else startCamera().catch(camFallback);
+  });
+}
 // État de la grande vue : pièce, index, et mode « vient d'être prise ».
 let photoView = null;
 const photoDialog = document.createElement('dialog');
@@ -409,52 +655,26 @@ function setupPhotos() {
   if (window.MetrePlatform?.name === 'android') photoInput.setAttribute('capture', 'environment');
   else photoInput.multiple = true;
   root.append(photoInput);
+  // Repli si la caméra est refusée : l'appli photo de la tablette (une photo à la fois).
+  photoCamInput.type = 'file';
+  photoCamInput.accept = 'image/*';
+  photoCamInput.hidden = true;
+  photoCamInput.id = 'mw-photo-cam-input';
+  photoCamInput.setAttribute('capture', 'environment');
+  root.append(photoCamInput);
+  setupCamera();
   photoBtn.type = 'button';
   photoBtn.id = 'mw-photo-btn';
   photoBtn.className = 'primary photo-btn cursor-interaction';
   photoBtn.innerHTML = '<span aria-hidden="true">📷</span> Photo';
   q('.room-direct-actions').before(photoBtn);
   photoBtn.addEventListener('click', () => {
-    photoInput.value = '';
-    photoInput.click();
+    // 0.28.0 : tablette (Chrome) → appareil photo intégré ; PC → choix de fichiers.
+    if (inAppCamera()) return openCamera();
+    pickPhotos(photoInput);
   });
-  photoInput.addEventListener('change', async () => {
-    const files = [...photoInput.files].filter((f) => /^image\//.test(f.type) || !f.type);
-    const r0 = ctx().r;
-    if (!files.length || !r0) return;
-    const rid = r0.id;
-    photoBtn.disabled = true;
-    let added = 0;
-    try {
-      for (const file of files) {
-        const name = photoName(),
-          full = await shrinkImage(file, 1600, 0.82),
-          thumb = await shrinkImage(file, 360, 0.7);
-        await PH.save(name, full, thumb);
-        const ok = mutate(() => {
-          const hit = findRoomById(rid);
-          if (!hit) throw Error('Pièce introuvable.');
-          hit.r.photos = hit.r.photos || [];
-          hit.r.photos.push({
-            id: crypto.randomUUID ? crypto.randomUUID() : name,
-            file: name,
-            tag: '',
-            note: '',
-            at: new Date().toISOString(),
-          });
-        });
-        if (ok) added++;
-      }
-    } catch (e) {
-      message('Photo non enregistrée : ' + e.message, true);
-    } finally {
-      photoBtn.disabled = false;
-    }
-    if (!added) return;
-    if (PH.memory) message('Version navigateur : les photos ne sont pas conservées.', true);
-    const hit = findRoomById(rid);
-    openPhoto(rid, hit.r.photos.length - added, true);
-  });
+  photoInput.addEventListener('change', () => addPickedPhotos(photoInput));
+  photoCamInput.addEventListener('change', () => addPickedPhotos(photoCamInput));
   photoDialog.addEventListener('click', async (e) => {
     if (e.target === photoDialog) return photoDialog.close();
     const tagBtn = e.target.closest('[data-photo-tag]'),

@@ -1,5 +1,5 @@
 // Généré par scripts/prepare-web.mjs : ne pas modifier à la main.
-const CACHE = "metre-0.27.2-df584015feeb";
+const CACHE = "metre-0.28.0-c71a06b11f68";
 const FILES = ["./","LICENSE","icons/icon-192.png","icons/icon-512.png","index.html","manifest.webmanifest","src/app.js","src/app/backup.js","src/app/base.js","src/app/bureau.js","src/app/checks.js","src/app/deletion.js","src/app/diagnostics.js","src/app/events.js","src/app/exports.js","src/app/free-plan.js","src/app/heights.js","src/app/journey.js","src/app/navigation.js","src/app/notes.js","src/app/photos.js","src/app/plans.js","src/app/report.js","src/app/room.js","src/app/supports.js","src/app/visit-tools.js","src/app/visit.js","src/core.js","src/lock.js","src/storage.js","src/styles.css","src/theme.js","src/transfer.js","src/ux.css","src/ux.js","src/vault.js","vendor/LUCIDE-LICENSE.txt","vendor/lucide.min.js","web-platform.js"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

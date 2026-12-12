@@ -462,12 +462,91 @@ function reportHtml(p) {
     html: cover + rooms.map(roomPage).join(''),
   };
 }
-async function exportReport() {
+// ── 0.28.0 (AvG) : « Dossier photographique » ──────────────────────────────────────────
+// Second PDF : seulement les photos, une section par pièce (nom, niveau), chaque photo avec
+// son numéro, son repère (Mur A, Plafond…) et sa note. Pas de surfaces ni de plan : c'est le
+// dossier photo qu'on joint tel quel. Photos entières (pas recadrées), 2 par ligne.
+function photoDossierHtml(p) {
+  const mission = C.missionOf(p),
+    appel = C.appelOf(p),
+    today = new Date().toLocaleDateString('fr-FR'),
+    rooms = [];
+  for (const b of p.buildings)
+    for (const f of b.floors)
+      for (const r of f.rooms)
+        if ((r.photos || []).length)
+          rooms.push({
+            r,
+            place: [
+              p.buildings.length > 1 ? placeLabel(p.buildings, b, 'Bâtiment') : '',
+              f.name || '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          });
+  if (!rooms.length) throw Error('Aucune photo dans ce relevé.');
+  const total = rooms.reduce((s, x) => s + x.r.photos.length, 0),
+    title = [mission.client, mission.adresse].filter(Boolean).join(', ') || p.name || 'Relevé',
+    heading = mission.adresse || mission.client || p.name || 'Dossier photographique';
+  const head =
+    '<header class="rp-top"><div><h1>' +
+    esc(heading) +
+    '</h1><div class="rp-sub">Dossier photographique · ' +
+    total +
+    ' photo' +
+    (total > 1 ? 's' : '') +
+    ', ' +
+    rooms.length +
+    ' pièce' +
+    (rooms.length > 1 ? 's' : '') +
+    (mission.sinistres.length ? ' · ' + esc(mission.sinistres.join(', ')) : '') +
+    '</div></div><div class="rp-ref">' +
+    (mission.client && mission.adresse ? esc(mission.client) + '<br>' : '') +
+    (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
+    (appel.rdv ? 'Visite le ' + esc(rpDate(appel.rdv)) + '<br>' : '') +
+    'Établi le ' +
+    esc(today) +
+    '</div></header>';
+  const section = (x, i) =>
+    '<section class="rp-page rp-dossier">' +
+    (i === 0 ? head : '') +
+    '<header class="rp-room-head"><h1>' +
+    esc(x.r.name || 'Pièce') +
+    '</h1>' +
+    (x.place ? '<span class="rp-muted">' + esc(x.place) + '</span>' : '') +
+    '<span class="rp-muted">' +
+    x.r.photos.length +
+    ' photo' +
+    (x.r.photos.length > 1 ? 's' : '') +
+    '</span></header><div class="rp-photos rp-photos-big">' +
+    x.r.photos
+      .map(
+        (ph, n) =>
+          '<figure><div class="rp-img">' +
+          (PH.url(ph.file) && ph.marks
+            ? marksSvg(PH.url(ph.file), ph.marks)
+            : PH.url(ph.file)
+              ? '<img alt="" src="' + esc(PH.url(ph.file)) + '">'
+              : '<span>photo absente sur cet appareil</span>') +
+          '</div><figcaption><b>' +
+          esc(x.r.name || 'Pièce') +
+          ' · ' +
+          (n + 1) +
+          (ph.tag ? ' · ' + esc(photoTagLabel(x.r, ph.tag)) : '') +
+          '</b>' +
+          (ph.note ? ' <span>' + esc(ph.note) + '</span>' : '') +
+          '</figcaption></figure>',
+      )
+      .join('') +
+    '</div></section>';
+  return { title, html: rooms.map(section).join('') };
+}
+async function exportReport(kind = 'report') {
   const { p } = ctx();
   if (!p) return;
   let built;
   try {
-    built = reportHtml(p);
+    built = kind === 'photos' ? photoDossierHtml(p) : reportHtml(p);
   } finally {
     render(); // remet le plan de la pièce en cours
   }
@@ -485,11 +564,15 @@ async function exportReport() {
       img.complete ? null : new Promise((res) => ((img.onload = res), (img.onerror = res))),
     ),
   );
-  const name = fileSafe('rapport ' + (p.name || 'visite')).slice(0, 70) + '.pdf';
+  const label = kind === 'photos' ? 'Dossier photographique' : 'Rapport de visite',
+    name =
+      fileSafe(
+        (kind === 'photos' ? 'dossier photographique ' : 'rapport ') + (p.name || 'visite'),
+      ).slice(0, 70) + '.pdf';
   if (window.MetrePlatform?.savePdf) {
     try {
-      const saved = await window.MetrePlatform.savePdf(name, 'Rapport de visite · ' + built.title);
-      message(saved ? 'Rapport de visite enregistré.' : 'Rapport annulé.');
+      const saved = await window.MetrePlatform.savePdf(name, label + ' · ' + built.title);
+      message(saved ? label + ' enregistré.' : 'Export annulé.');
     } finally {
       clear();
     }
@@ -519,5 +602,7 @@ function setupReport() {
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-export-report]'))
       exportReport().catch((err) => message(err.message, true));
+    if (e.target.closest('[data-export-photo-pdf]'))
+      exportReport('photos').catch((err) => message(err.message, true));
   });
 }
