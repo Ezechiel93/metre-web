@@ -103,6 +103,7 @@ function renderBureau(p) {
       [
         mission.sinistres.join(', '),
         mission.bpu && 'BPU ' + mission.bpu,
+        C.tvaHint(C.appelOf(p)),
         rows.length + ' pièce' + (rows.length > 1 ? 's' : ''),
       ]
         .filter(Boolean)

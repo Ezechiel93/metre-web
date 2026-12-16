@@ -6076,3 +6076,23 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .mob-room .mob-room-types {
   flex: 1 1 100%;
 }
+
+/* --- 0.37.0 (AvG, lot D) : indication de TVA, simple information --- */
+#metre-workbench .tva-hint {
+  display: block;
+  width: fit-content;
+  justify-self: start;
+  margin: 6px 0 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+#metre-workbench .tva-hint[hidden] {
+  display: none;
+}
+#metre-workbench .leave-tva {
+  margin: 8px 0 0;
+}

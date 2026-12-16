@@ -1591,7 +1591,19 @@ const MetreCore = (() => {
     for (const k of DEPART_ITEMS) if (v[k] === true) r[k] = true;
     return r;
   }
-  const APPEL_TEXT = ['occupant', 'embellissements', 'degats', 'rdv'];
+  // 0.37.0 (AvG, lot D) : logement d'habitation, achevé depuis plus de 2 ans (Oui / Non /
+  // À vérifier). Simple indication de TVA, jamais obligatoire, aucun prix ni calcul.
+  const APPEL_TEXT = ['occupant', 'embellissements', 'degats', 'rdv', 'habitation', 'plus2ans'];
+  function tvaHint(a) {
+    if (a.habitation === 'Non' || (a.habitation === 'Oui' && a.plus2ans === 'Non'))
+      return 'TVA 20 %';
+    if (a.habitation === 'Oui' && a.plus2ans === 'Oui') return 'TVA 10 % probable';
+    return '';
+  }
+  const tvaMissing = (a) =>
+    a.habitation !== 'Oui' && a.habitation !== 'Non'
+      ? true
+      : a.habitation === 'Oui' && a.plus2ans !== 'Oui' && a.plus2ans !== 'Non';
   function shortText(v, max = 200) {
     if (v === undefined || v === null) return '';
     if (typeof v !== 'string' || v.length > max) throw Error('Champ de mission invalide.');
@@ -2207,6 +2219,8 @@ const MetreCore = (() => {
     suspicionNote,
     missionOf,
     appelOf,
+    tvaHint,
+    tvaMissing,
     item,
     volume,
     exportLines,

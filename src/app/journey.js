@@ -356,6 +356,12 @@ function renderJourney() {
     q('#mw-embel-wrap').hidden = a.occupant !== 'Locataire';
     q('#mw-embel').innerHTML = chipButtons('embellissements', C.OUI_NON, a.embellissements);
     q('#mw-degats').innerHTML = chipButtons('degats', C.OUI_NON, a.degats);
+    q('#mw-habitation').innerHTML = chipButtons('habitation', C.OUI_NON, a.habitation);
+    q('#mw-plus2ans-wrap').hidden = a.habitation !== 'Oui';
+    q('#mw-plus2ans').innerHTML = chipButtons('plus2ans', C.OUI_NON, a.plus2ans);
+    const tva = C.tvaHint(a);
+    q('#mw-tva-hint').hidden = !tva;
+    q('#mw-tva-hint').textContent = tva ? tva + ' · simple indication pour le devis' : '';
     qa('[data-appel]').forEach((n) => fillField(n, a[n.dataset.appel]));
     const { f } = ctx();
     q('#mw-announced').innerHTML = (f?.rooms || [])

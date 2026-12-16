@@ -130,7 +130,8 @@ function openLeave() {
   if (!p) return;
   const rows = leaveRows(p),
     backup = needsBackup(p);
-  if (!backup && departDone(p) && rows.every((x) => !x.asks.length && x.photos))
+  const tva = C.tvaMissing(C.appelOf(p));
+  if (!tva && !backup && departDone(p) && rows.every((x) => !x.asks.length && x.photos))
     return goStep('bureau');
   const several = p.buildings.length > 1 || p.buildings.some((b) => b.floors.length > 1);
   leave.innerHTML =
@@ -180,6 +181,10 @@ function openLeave() {
       )
       .join('') +
     '</fieldset>' +
+    // 0.37.0 (AvG, lot D) : jamais bloquant, juste un rappel qui mène à l'appel client.
+    (tva
+      ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">TVA : logement d’habitation / plus de 2 ans ?</button></p>'
+      : '') +
     (backup
       ? '<p class="leave-backup">Ce relevé n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder relevé + photos</button></p>'
       : '') +
@@ -231,6 +236,9 @@ function setupChecks() {
     if (e.target.closest('[data-leave-go]')) {
       leave.close();
       goStep('bureau');
+    } else if (e.target.closest('[data-leave-tva]')) {
+      leave.close();
+      goStep('appel');
     } else if (e.target.closest('[data-leave-stay]')) leave.close();
   });
 }

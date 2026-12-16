@@ -246,6 +246,9 @@ function reportHtml(p) {
       ['Occupant', appel.occupant],
       ['Embellissements', appel.embellissements],
       ['Dégâts', appel.degats],
+      ['Logement d’habitation', appel.habitation],
+      ['Achevé depuis plus de 2 ans', appel.habitation === 'Oui' ? appel.plus2ans : ''],
+      ['TVA (indication)', C.tvaHint(appel)],
     ]) +
     '</div></div>' +
     '<h2>Pièces visitées · ce qui est à faire</h2>' +
