@@ -117,6 +117,7 @@ const strokePath = (st) =>
 let stairOpen = 'steps', // section ouverte de la carte du niveau (une seule à la fois)
   stairDrawing = false,
   stairStroke = null;
+const stairSketchKept = new WeakMap(); // dessins rangés par modèle, le temps de la séance
 const stairDismissed = new Set(); // « Comme R+4 ? » → Non : ne plus demander pour ce niveau
 const stairBox = document.createElement('div');
 // Main levée : on dessine tout de suite au doigt ; sur un modèle, après « Compléter au doigt ».
@@ -517,8 +518,18 @@ function setupStair() {
         v = C.draftNumber(n.value),
         pos = v !== null && Number.isFinite(v) && v > 0 && v <= 100000 ? v : null,
         i = +n.dataset.i;
-      if (f === 'model') s.model = C.STAIR_MODELS.includes(n.value) ? n.value : 'upal';
-      else if (f === 'ceilingSame') s.ceilingSame = n.checked;
+      if (f === 'model') {
+        // Le dessin au doigt va avec son modèle : on le range en changeant de modèle et il
+        // revient si on y retourne (pas de traits d'un autre modèle par-dessus).
+        const next = C.STAIR_MODELS.includes(n.value) ? n.value : 'upal';
+        if (next !== s.model) {
+          const box = stairSketchKept.get(s) || {};
+          box[s.model] = s.sketch;
+          stairSketchKept.set(s, box);
+          s.sketch = box[next] || [];
+          s.model = next;
+        }
+      } else if (f === 'ceilingSame') s.ceilingSame = n.checked;
       else if (f === 'perStep') s.perStep = pos && pos <= 100 ? pos : 1;
       else if (f === 'steps') {
         const holder = s.levels.find((y) => y.lid === n.dataset.lid) || lv;
