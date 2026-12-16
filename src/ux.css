@@ -5938,3 +5938,124 @@ html.metre-locked #mw-backup-nudge {
     height: clamp(120px, calc(100dvh - 330px), 200px);
   }
 }
+
+/* --- 0.35.0 (AvG, retours tablette lot B) --- */
+/* Point 3/8 : le plan ne sert pas pour le mobilier ni les notes ; il laisse la place. */
+#metre-workbench[data-step='visite'][data-tab='mobilier'] .visit-plan > .plan-box,
+#metre-workbench[data-step='visite'][data-tab='notes'] .visit-plan > .plan-box {
+  display: none;
+}
+/* Point 7 : « Ce qui part au Bureau » et « Photos de la pièce » : même carte, même titre,
+   même hauteur quand elles sont côte à côte. */
+#metre-workbench .visit-photos {
+  margin-top: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+#metre-workbench .visit-photos h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+@media (max-width: 900px) {
+  #metre-workbench .visit-plan {
+    align-items: stretch;
+  }
+  #metre-workbench .visit-plan > .visit-recap,
+  #metre-workbench .visit-plan > .visit-photos {
+    margin: 0;
+  }
+}
+/* Tour de l'appli à 600 px : l'en-tête débordait de 15 à 55 px (page plus large que l'écran,
+   tout décalé) dès que le nom du dossier ou l'étape en cours était un peu long. Le nom du
+   dossier se coupe (…) ; les étapes et les boutons gardent leur taille. */
+@media (max-width: 900px) {
+  /* Cause : la colonne de la page suivait la largeur de son contenu au lieu de l'écran. */
+  #metre-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #metre-workbench .top .brandgroup {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #metre-workbench .top .brand {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #metre-workbench .top .brand-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #metre-workbench .top .journey,
+  #metre-workbench .top .top-actions {
+    flex: none;
+  }
+}
+/* Un chiffre et son unité restent sur la même ligne (« 45,59 m² », pas « m² » seul dessous). */
+#metre-workbench .visit-recap dd {
+  white-space: nowrap;
+}
+#metre-workbench .visit-recap dl div {
+  gap: 8px;
+}
+/* Tablette couchée, Bureau : l'en-tête passait sur deux lignes (« Appel / client » coupé,
+   « Fichier » rejeté dessous). Une seule ligne : le nom du dossier se coupe (…), la pastille
+   de sauvegarde ne garde que ⚠, les étapes ne se coupent plus. */
+#metre-workbench.is-short .top {
+  flex-wrap: nowrap;
+}
+#metre-workbench.is-short .top .brandgroup {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#metre-workbench.is-short .top .brand {
+  min-width: 0;
+  max-width: 100%;
+}
+#metre-workbench.is-short .top .brand-name {
+  min-width: 0;
+}
+#metre-workbench.is-short .top > .journey {
+  flex: none;
+}
+#metre-workbench.is-short .top > .journey .journey-step {
+  white-space: nowrap;
+}
+#metre-workbench.is-short .top .top-actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+#metre-workbench.is-short .backup-pill {
+  min-width: 44px;
+  padding: 4px 10px;
+}
+#metre-workbench.is-short .backup-pill #mw-nudge-text {
+  display: none;
+}
+/* La colonne faisait 140 px utiles : « + Pièce », « + Façade » et ⧉ n'y tenaient pas sur une
+   ligne (textes qui débordaient). Boutons serrés, texte un peu plus petit, une seule ligne. */
+#metre-workbench.is-short[data-step='visite'] .add-room-row {
+  grid-template-columns: auto auto 26px;
+  justify-content: space-between;
+  gap: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room-row .add-room:not(.copy-room) {
+  padding-inline: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* Tablette debout (AvG, capture 0.35.0) : la liste des pièces n'avait que 170 px entre le
+   niveau et les boutons « + Pièce / + Façade / Dupliquer », qui semblaient passer par-dessus
+   les pièces. Niveau et boutons sur la première ligne, pièces sur toute la largeur dessous. */
+@media (max-width: 900px) {
+  #metre-workbench .side-panel-content > #mw-tree {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  #metre-workbench .side-panel-content > .add-room-row {
+    margin-left: auto;
+    align-self: center;
+  }
+}
