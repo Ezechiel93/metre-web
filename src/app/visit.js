@@ -74,19 +74,38 @@ function keyboardCheck() {
   if (!focused) fullHeight = Math.max(fullHeight, h);
   const open = compactTop() && focused && fullHeight - h > 150;
   if (open === root.classList.contains('kb-open')) return;
+  // 0.34.0 (AvG, point 10) : ouvrir ou fermer le clavier masque ou remet l'en-tête au-dessus
+  // du champ, et la page sautait. Le champ en cours (ou le dernier touché) reste à sa place.
+  const anchor = focused ? document.activeElement : lastField,
+    before = anchor?.isConnected && anchor.offsetParent ? anchor.getBoundingClientRect().top : null;
   root.classList.toggle('kb-open', open);
   if (open) requestAnimationFrame(() => keepFieldVisible(document.activeElement));
+  else if (before !== null && anchor.offsetParent)
+    window.scrollBy(0, anchor.getBoundingClientRect().top - before);
 }
+let lastField = null;
 function keepFieldVisible(el) {
   if (!el || !root.classList.contains('kb-open')) return;
-  const box = el.closest('label') || el;
-  box.scrollIntoView({ block: 'end' });
-  window.scrollBy(0, 16);
+  // Hauteur de l'en-tête collé en haut : le plan d'une ouverture se colle juste dessous.
+  root.style.setProperty('--kb-context-h', (q('.workspace-context')?.offsetHeight || 48) + 'px');
+  // 0.34.0 (AvG, point 10) : on ne fait défiler que si le champ est caché (sous le clavier
+  // ou sous l'en-tête collé), et juste ce qu'il faut. Avant, chaque champ touché était
+  // ramené en bas de l'écran : la page montait ou descendait à chaque toucher.
+  const box = (el.closest('label') || el).getBoundingClientRect(),
+    bottom = (window.visualViewport?.height || window.innerHeight) - 12,
+    stuck = ['.workspace-context', root.classList.contains('is-opening') && '.visit-plan .plan-box']
+      .filter(Boolean)
+      .map((sel) => q(sel)?.getBoundingClientRect().bottom || 0),
+    top = Math.max(0, ...stuck) + 8;
+  if (box.bottom > bottom) window.scrollBy(0, box.bottom - bottom);
+  else if (box.top < top) window.scrollBy(0, box.top - top);
 }
 // Le mur en cours de saisie est marqué sur le plan.
 let wallInFocus = '';
 // Longueur = murs A et C, largeur = murs B et D (rectangle) ; sinon la lettre du champ.
 function wallOf(el) {
+  // Ouverture en cours : son mur reste marqué sur le plan pendant toute la saisie.
+  if (el?.closest?.('#mw-opening-form')) return q('#mw-opening-wall').value.slice(4);
   if (el?.id === 'mw-l') return 'AC';
   if (el?.id === 'mw-w') return 'BD';
   const v = el?.dataset?.freeLength ?? el?.dataset?.lWall ?? el?.dataset?.quadWall;
@@ -145,6 +164,53 @@ function renderSuggestions(r) {
     : '';
 }
 let pickedWall = null;
+// Ouverture en cours sur tablette : le plan, petit, est recadré sur la pièce (sans marges).
+function fitPlan(svg, fresh = false) {
+  // #mw-plan est redessiné avec son propre cadre : on le reprend comme cadre complet.
+  if (fresh && svg.id === 'mw-plan') delete svg.dataset.fullBox;
+  const crop = root.classList.contains('is-opening') && matchMedia('(max-width: 900px)').matches;
+  if (!crop) {
+    if (svg.dataset.fullBox) svg.setAttribute('viewBox', svg.dataset.fullBox);
+    delete svg.dataset.fullBox;
+    return;
+  }
+  if (!svg.getClientRects().length) return;
+  let box = null;
+  for (const n of svg.children) {
+    if (
+      n.tagName === 'defs' ||
+      (n.tagName === 'rect' && /url\(/.test(n.getAttribute('fill') || ''))
+    )
+      continue;
+    const b = n.getBBox?.();
+    if (!b || (!b.width && !b.height)) continue;
+    box = box
+      ? [
+          Math.min(box[0], b.x),
+          Math.min(box[1], b.y),
+          Math.max(box[2], b.x + b.width),
+          Math.max(box[3], b.y + b.height),
+        ]
+      : [b.x, b.y, b.x + b.width, b.y + b.height];
+  }
+  if (!box) return;
+  if (!svg.dataset.fullBox) svg.dataset.fullBox = svg.getAttribute('viewBox') || '';
+  const m = 14;
+  svg.setAttribute(
+    'viewBox',
+    [box[0] - m, box[1] - m, box[2] - box[0] + 2 * m, box[3] - box[1] + 2 * m]
+      .map(Math.round)
+      .join(' '),
+  );
+}
+// Longueurs des petits murs dont l'étiquette ne garde que la lettre (0.34.0).
+const shortLengths = document.createElement('p');
+function showShortLengths(svg) {
+  if (svg.closest('[hidden]') || !svg.getClientRects().length) return;
+  const list = declutterWallLabels(svg);
+  shortLengths.hidden = !list.length;
+  shortLengths.innerHTML = list.map(([k, v]) => '<b>' + esc(k) + '</b> ' + esc(v)).join(' · ');
+}
 function renderVisitAside(r) {
   visitPlan.hidden = !r;
   if (!r) return;
@@ -231,8 +297,7 @@ function planPickClick(e) {
   // Ouverture en cours de saisie : le mur touché devient son mur (comme l'ancien repère).
   if (!q('#mw-opening-form').hidden && pickedWall) {
     q('#mw-opening-wall').value = pickedWall;
-    rememberOpening();
-    previewOpening();
+    q('#mw-opening-wall').dispatchEvent(new Event('change', { bubbles: true }));
   }
   render();
 }
@@ -565,6 +630,10 @@ function setupVisit() {
   planPick.id = 'mw-plan-pick';
   planPick.className = 'plan-pick';
   q('#mw-plan').closest('.plan-box').append(planPick);
+  shortLengths.id = 'mw-plan-lengths';
+  shortLengths.className = 'plan-lengths';
+  shortLengths.hidden = true;
+  planPick.before(shortLengths);
   planLegend.id = 'mw-plan-legend';
   planLegend.className = 'plan-legend';
   planLegend.innerHTML =
@@ -625,6 +694,7 @@ function setupVisit() {
   window.visualViewport?.addEventListener('resize', keyboardCheck);
   window.addEventListener('resize', keyboardCheck);
   root.addEventListener('focusin', (e) => {
+    if (typing(e.target)) lastField = e.target;
     keyboardCheck();
     if (root.classList.contains('kb-open')) requestAnimationFrame(() => keepFieldVisible(e.target));
     markWall(e.target);
@@ -638,7 +708,28 @@ function setupVisit() {
   ['#mw-plan', '#mw-free-canvas'].forEach((sel) => {
     const svg = q(sel);
     if (svg)
-      new MutationObserver(() => wallInFocus && paintWall()).observe(svg, { childList: true });
+      new MutationObserver(() => {
+        showShortLengths(svg);
+        if (wallInFocus) paintWall();
+        fitPlan(svg, true);
+      }).observe(svg, { childList: true });
+  });
+  // 0.34.0 (AvG, point 1) : pendant la saisie d'une ouverture, le plan passe au-dessus du
+  // formulaire (tablette) et son mur est marqué ; toucher un autre mur le change.
+  const openingForm = q('#mw-opening-form'),
+    openingOn = () => {
+      root.classList.toggle('is-opening', !openingForm.hidden);
+      markWall(openingForm.hidden ? document.activeElement : openingForm);
+      ['#mw-plan', '#mw-free-canvas'].forEach((sel) => q(sel) && fitPlan(q(sel)));
+    };
+  new MutationObserver(openingOn).observe(openingForm, {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
+  q('#mw-opening-wall').addEventListener('change', () => {
+    wallInFocus = '';
+    markWall(openingForm);
+    ['#mw-plan', '#mw-free-canvas'].forEach((sel) => q(sel) && fitPlan(q(sel)));
   });
   // Entrée dans une mesure : champ suivant, puis onglet suivant après la hauteur.
   q('#mw-pane-geometry').addEventListener('keydown', (e) => {

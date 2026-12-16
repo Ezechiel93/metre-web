@@ -586,3 +586,63 @@ function renderPlanBody(r, m) {
   svg.innerHTML = markup;
   q('#mw-perimeter').textContent = 'Périmètre : ' + fmt(m.perimeter) + ' m';
 }
+
+// ── 0.34.0 (AvG, retours tablette 12/12) : cotes des petits murs qui se chevauchent ─────
+// À l'écran, une étiquette « B · 1,00 m » qui touche sa voisine ne garde que sa lettre et
+// s'écarte du centre jusqu'à ne plus rien toucher ; ses longueurs sont listées sous le plan.
+// Mesure réelle du texte (getBBox) : rien ne bouge si le plan n'est pas affiché.
+function wallLabelParts(t) {
+  const spans = t.querySelectorAll('tspan');
+  if (spans.length === 2 && /^[A-Z]$/.test(spans[0].textContent.trim()))
+    return [spans[0].textContent.trim(), spans[1].textContent.trim()];
+  const m = /^([A-Z])(?:\s*·?\s+(.+?))?$/.exec(t.textContent.trim());
+  return m ? [m[1], m[2] || ''] : null;
+}
+function declutterWallLabels(svg) {
+  const labels = [...svg.querySelectorAll('text')]
+    .map((t) => ({ t, parts: wallLabelParts(t) }))
+    .filter((x) => x.parts);
+  if (labels.length < 2) return [];
+  const box = (x) => {
+    try {
+      const b = x.t.getBBox();
+      return b.width ? [b.x - 2, b.y - 1, b.x + b.width + 2, b.y + b.height + 1] : null;
+    } catch {
+      return null;
+    }
+  };
+  const clash = () => {
+    const out = new Set(),
+      boxes = labels.map(box);
+    if (boxes.some((b) => !b)) return [];
+    for (let i = 0; i < labels.length; i++)
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = boxes[i],
+          b = boxes[j];
+        if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3])
+          out.add(labels[i]).add(labels[j]);
+      }
+    return [...out];
+  };
+  let crowded = clash();
+  if (!crowded.length) return [];
+  const short = new Set(crowded);
+  for (const x of crowded) {
+    const y = x.t.querySelector('tspan')?.getAttribute('dy') ? +x.t.getAttribute('y') : null;
+    x.t.textContent = x.parts[0];
+    if (y !== null) x.t.setAttribute('dominant-baseline', 'middle');
+  }
+  const shape = svg.querySelector('.outline, polygon');
+  const pts = shape?.points ? Array.from(shape.points, (p) => [p.x, p.y]) : [];
+  const cx = pts.length ? pts.reduce((a, p) => a + p[0], 0) / pts.length : 0,
+    cy = pts.length ? pts.reduce((a, p) => a + p[1], 0) / pts.length : 0;
+  for (let step = 0; step < 12 && (crowded = clash()).length; step++)
+    for (const x of crowded.slice(1)) {
+      const tx = +x.t.getAttribute('x'),
+        ty = +x.t.getAttribute('y'),
+        d = Math.hypot(tx - cx, ty - cy) || 1;
+      x.t.setAttribute('x', tx + ((tx - cx) / d) * 6);
+      x.t.setAttribute('y', ty + ((ty - cy) / d) * 6);
+    }
+  return labels.filter((x) => short.has(x) && x.parts[1]).map((x) => x.parts);
+}

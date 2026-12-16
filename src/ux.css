@@ -5884,3 +5884,57 @@ html.metre-locked #mw-backup-nudge {
   content: '⧉';
   font-size: 18px;
 }
+
+/* --- 0.34.0 (AvG, retours tablette 12/12) --- */
+/* Point 9 : longueurs des petits murs listées sous le plan quand leur cote ne tient pas. */
+#metre-workbench .plan-lengths {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+#metre-workbench .plan-lengths b {
+  color: var(--ink);
+}
+/* Point 1 : en vertical, pendant la saisie d'une ouverture, le plan passe au-dessus du
+   formulaire, en petit, sans la légende ni la fiche du mur ; il reste en haut avec le clavier. */
+@media (max-width: 900px) {
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan {
+    display: contents;
+  }
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan > :first-child {
+    order: -1;
+    margin-bottom: 8px;
+  }
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan > :not(:first-child) {
+    order: 1;
+  }
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan-heading,
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan-legend,
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan-pick,
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan #mw-draw-shape,
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .advanced,
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan-metrics,
+  #metre-workbench.is-opening[data-tab='openings'] #mw-free-board .actions,
+  #metre-workbench.is-opening[data-tab='openings'] #mw-free-status,
+  #metre-workbench.is-opening[data-tab='openings'] #mw-pane-openings .section-head,
+  #metre-workbench.is-opening[data-tab='openings'] #mw-pane-openings .opening-choice {
+    display: none !important;
+  }
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan svg#mw-plan {
+    height: clamp(130px, 28dvh, 260px);
+  }
+  #metre-workbench.is-opening[data-tab='openings'] #mw-free-canvas {
+    min-height: 0;
+    height: clamp(140px, 30dvh, 300px);
+  }
+  #metre-workbench.is-opening.kb-open[data-tab='openings'] .visit-plan > :first-child {
+    position: sticky;
+    top: var(--kb-context-h, 48px);
+    z-index: 8;
+    padding: 4px 8px;
+  }
+  #metre-workbench.is-opening.kb-open[data-tab='openings'] .visit-plan .plan svg#mw-plan,
+  #metre-workbench.is-opening.kb-open[data-tab='openings'] #mw-free-canvas {
+    height: clamp(120px, calc(100dvh - 330px), 200px);
+  }
+}
