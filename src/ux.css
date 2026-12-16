@@ -6407,6 +6407,11 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .stair-sketch .st-strokes {
   stroke: var(--danger, #c62828);
 }
+#metre-workbench .st-sketch-tools .st-hint {
+  color: var(--sub);
+  font-size: 13px;
+  align-self: center;
+}
 #metre-workbench .st-sketch-tools {
   display: flex;
   gap: 8px;

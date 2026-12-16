@@ -87,6 +87,8 @@ let stairOpen = 'steps', // section ouverte de la carte du niveau (une seule à 
   stairStroke = null;
 const stairDismissed = new Set(); // « Comme R+4 ? » → Non : ne plus demander pour ce niveau
 const stairBox = document.createElement('div');
+// Main levée : on dessine tout de suite au doigt ; sur un modèle, après « Compléter au doigt ».
+const stDrawOn = (r) => stairDrawing || r.stair.model === 'libre';
 const stLevel = (r) => r.stair.levels.find((x) => x.lid === r.stair.current) || r.stair.levels[0];
 const stNum = (v) => (v === null || v === undefined ? '' : String(v));
 const stM2 = (v) => (v === null ? '—' : fmt(v) + ' m²');
@@ -357,14 +359,17 @@ function renderStair(r) {
         '</option>',
     ).join('') +
     '</select></label><div class="st-sketch-wrap' +
-    (stairDrawing ? ' is-drawing' : '') +
+    (stDrawOn(r) ? ' is-drawing' : '') +
     '">' +
     stairSketchSvg(r, 'mw-stair-sketch') +
-    '</div><div class="st-sketch-tools"><button type="button" class="' +
-    (stairDrawing ? 'primary' : 'quiet') +
-    ' cursor-interaction" data-st-draw>' +
-    (stairDrawing ? '✓ Terminer le dessin' : '✏ Compléter au doigt') +
-    '</button>' +
+    '</div><div class="st-sketch-tools">' +
+    (s.model === 'libre'
+      ? '<span class="st-hint">Dessine au doigt dans le cadre.</span>'
+      : '<button type="button" class="' +
+        (stairDrawing ? 'primary' : 'quiet') +
+        ' cursor-interaction" data-st-draw>' +
+        (stairDrawing ? '✓ Terminer le dessin' : '✏ Compléter au doigt') +
+        '</button>') +
     (s.sketch.length
       ? '<button type="button" class="quiet cursor-interaction" data-st-undo>↶ Dernier trait</button><button type="button" class="quiet cursor-interaction" data-st-clear>Tout effacer</button>'
       : '') +
@@ -435,8 +440,15 @@ function copyStairLevel(s, from, to) {
   if (a && b && b.holder.steps === null && a.holder.steps !== null) b.holder.steps = a.holder.steps;
 }
 function stairPoint(e) {
+  // Coordonnées du schéma via la matrice de l'écran : justes même quand le cadre est
+  // plus large que le dessin (hauteur limitée, dessin centré).
   const svg = q('#mw-stair-sketch'),
-    rect = svg.getBoundingClientRect();
+    m = svg.getScreenCTM?.();
+  if (m) {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
+  }
+  const rect = svg.getBoundingClientRect();
   return [
     Math.round(((e.clientX - rect.left) / rect.width) * 3900) / 10,
     Math.round(((e.clientY - rect.top) / rect.height) * 2450) / 10,
@@ -584,7 +596,7 @@ function setupStair() {
   });
   // Dessin au doigt sur le schéma (traits simples, gardés en coordonnées du schéma).
   stairBox.addEventListener('pointerdown', (e) => {
-    if (!stairDrawing || !e.target.closest('#mw-stair-sketch')) return;
+    if (!e.target.closest('#mw-stair-sketch') || !stDrawOn(ctx().r)) return;
     e.preventDefault();
     stairStroke = { pts: stairPoint(e), id: e.pointerId };
     e.target.closest('svg').setPointerCapture?.(e.pointerId);
