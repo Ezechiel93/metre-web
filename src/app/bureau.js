@@ -206,9 +206,9 @@ function renderBureau(p) {
       family = (l) =>
         /^wall/.test(l.surfaces?.[0] || '')
           ? 1
-          : l.surfaces?.[0] === 'ceiling'
+          : /^ceiling/.test(l.surfaces?.[0] || '')
             ? 2
-            : l.surfaces?.[0] === 'floor'
+            : /^floor/.test(l.surfaces?.[0] || '')
               ? 0
               : 3,
       surfaces = of((c) => c === 'À nettoyer' || c === 'À déposer')

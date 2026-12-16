@@ -258,8 +258,18 @@ function renderVisitAside(r) {
         )
         .join('')
     : '<div class="is-empty"><dt>Rien à nettoyer ni à déposer pour l’instant</dt></div>';
-  const pl = C.plinthes(r);
-  q('#mw-recap-plinths').textContent = pl === null ? '—' : fmt(pl) + ' ml';
+  const pl = C.plinthes(r),
+    plRow = q('#mw-recap-plinths').closest('div');
+  if (r.shape === 'stair') {
+    // Cage d'escalier : garde-corps et main courante à la place des plinthes.
+    const st = C.measure(r).stair;
+    plRow.querySelector('dt').textContent = 'Garde-corps · main courante';
+    q('#mw-recap-plinths').textContent =
+      (st.guard ? fmt(st.guard) + ' ml' : '—') + ' · ' + (st.rail ? fmt(st.rail) + ' ml' : '—');
+  } else {
+    plRow.querySelector('dt').textContent = 'Plinthes (calculées)';
+    q('#mw-recap-plinths').textContent = pl === null ? '—' : fmt(pl) + ' ml';
+  }
   if (pickedWall && !r.surfaces[pickedWall]) pickedWall = null;
   qa('[data-surface-key]').forEach((n) =>
     n.classList.toggle('is-picked', n.dataset.surfaceKey === pickedWall),
@@ -347,7 +357,9 @@ function smokeShown(p, r) {
 const SMOKE_CIBLE = { smoke: true },
   SMOKE_CLASS = ['s0', 's1', 's2', 's3', 's4'];
 const smokeMissing = (p, r) =>
-  !Number.isInteger(r.enfumage) && C.missionOf(p).sinistres.includes('Suies / incendie');
+  r.shape !== 'stair' &&
+  !Number.isInteger(r.enfumage) &&
+  C.missionOf(p).sinistres.includes('Suies / incendie');
 // ── 0.10.2 : tout ce qui est « à préciser » mène au champ (demande AvG) ─────────────────
 // Bonne pièce, bon onglet, éditeur ouvert, curseur dans le champ, champ surligné.
 function firstIssue(r) {
@@ -421,7 +433,12 @@ const fixAttrs = (b, f, r, cible) =>
   r.id +
   '"' +
   (cible ? ' data-cible="' + esc(JSON.stringify(cible)) + '"' : '');
-function roomPill(m) {
+function roomPill(m, r) {
+  // Cage d'escalier : « complet » quand chaque niveau est relevé, sinon « en cours ».
+  if (r?.shape === 'stair')
+    return r.stair.levels.every((lv) => C.stairLevelState(r, lv) === 'fait')
+      ? '<span class="room-pill ok">complet</span>'
+      : '<span class="room-pill warn">en cours</span>';
   if (m.error) return '<span class="room-pill">à saisir</span>';
   if (!m.valid || m.estimated || m.warning)
     return '<span class="room-pill warn">à confirmer</span>';
@@ -540,8 +557,12 @@ function renderTree() {
           '><span class="room-name">' +
           esc(r.name) +
           '</span><span class="room-meta"><small>' +
-          fmt(r.shape === 'facade' ? m.wallNet : m.area) +
-          (r.shape === 'facade' ? ' m² de mur' : ' m²') +
+          (r.shape === 'stair'
+            ? m.stair.steps
+              ? m.stair.steps + ' marches'
+              : r.stair.levels.length + ' niveaux'
+            : fmt(r.shape === 'facade' ? m.wallNet : m.area) +
+              (r.shape === 'facade' ? ' m² de mur' : ' m²')) +
           '</small>' +
           (m.error || !m.valid || m.estimated || m.warning
             ? roomPill(m).replace(
@@ -550,7 +571,7 @@ function renderTree() {
                   fixAttrs(b, f, r) +
                   ' class="room-pill is-fix',
               )
-            : roomPill(m)) +
+            : roomPill(m, r)) +
           (smokeMissing(ctx().p, r)
             ? '<span role="link" title="Niveau d’enfumage à renseigner (sinistre incendie)"' +
               fixAttrs(b, f, r, SMOKE_CIBLE) +

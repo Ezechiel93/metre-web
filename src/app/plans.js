@@ -458,6 +458,11 @@ function wallStateMarkup(r, m, pts) {
 }
 function renderPlan(r, m) {
   if (!r) return;
+  // Cage d'escalier : pas de plan calculé, le schéma est dans l'éditeur de la cage.
+  if (r.shape === 'stair') {
+    q('#mw-plan').innerHTML = '';
+    return;
+  }
   renderPlanShape(r, m);
   if (isDde()) q('#mw-plan').insertAdjacentHTML('beforeend', humidityMarkup(r, q('#mw-plan')));
 }

@@ -10,6 +10,7 @@
 let humSurface = 'wallA';
 const pct = (v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' %';
 function humSurfaces(r) {
+  if (r.shape === 'stair') return ['floor', 'ceiling'];
   const g = C.geometry({ ...r, h: 1 });
   const walls = g.error ? 4 : g.lengths.length;
   return [
@@ -193,6 +194,7 @@ const suspBadges = (r, key, anyWall = false) =>
     )
     .join('');
 function suspPlaces(r) {
+  if (r.shape === 'stair') return ['piece', 'floor', 'walls', 'ceiling'];
   const m = C.measure(r),
     walls = (m.error ? [] : m.rows).filter((x) => /^wall/.test(x.key)).map((x) => x.key);
   return [

@@ -5,6 +5,8 @@
 
 let supportRoom = null;
 function renderSurfaces(r, m) {
+  // Cage d'escalier : seulement les surfaces du niveau choisi (on sait toujours où on est).
+  if (r?.shape === 'stair') m = { ...m, rows: m.rows.filter((x) => x.lid === r.stair.current) };
   if (r?.id !== supportRoom) supportPick = null;
   supportRoom = r?.id;
   renderBulk(m);
@@ -406,8 +408,10 @@ function render() {
       l: 'En L',
       facade: 'Façade / mur',
       free: 'Libre',
+      stair: 'Cage d’escalier',
     }[r.shape];
-    if (r.shape !== 'rect' || C.quadMode(r)) q('#mw-shape-methods').open = true;
+    if (r.shape !== 'rect' && r.shape !== 'stair') q('#mw-shape-methods').open = true;
+    else if (C.quadMode(r)) q('#mw-shape-methods').open = true;
   }
   q('.project-identity').hidden = !p;
   if (!r) {
@@ -416,7 +420,11 @@ function render() {
   }
   q('#mw-empty-state').hidden = true;
   q('#mw-context-label').textContent =
-    r.shape === 'facade' ? 'Relevé du mur isolé' : 'Relevé de la pièce';
+    r.shape === 'facade'
+      ? 'Relevé du mur isolé'
+      : r.shape === 'stair'
+        ? 'Relevé de la cage d’escalier'
+        : 'Relevé de la pièce';
   q('#mw-projects').disabled = false;
   q('#mw-head-ceiling-tile').hidden = false;
   q('.room-tools').hidden = false;
@@ -484,6 +492,7 @@ function render() {
   q('#mw-stat-treated').innerHTML =
     r.shape === 'facade' ? 'Sans objet' : area(m.error ? NaN : m.ceilingArea);
   renderTree();
+  renderStair(r);
   renderPlan(r, m);
   renderSurfaces(r, m);
   renderOpenings(r, m);

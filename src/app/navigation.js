@@ -69,7 +69,7 @@ function prepareCreated(item) {
   return ctx().p?.uxDefaults === U.policy ? U.neutralize(item, C) : item;
 }
 function checkCreation(action, data) {
-  if (action === 'add-facade') action = 'add-room';
+  if (action === 'add-facade' || action === 'add-stair') action = 'add-room';
   const { p, b, f, r } = ctx();
   let added = 0;
   if (action === 'add-building' || action === 'copy-building') {
@@ -128,12 +128,19 @@ function navigate(bid, fid, rid) {
 // 0.23.0 : onglet Humidité seulement quand le sinistre est un dégât des eaux.
 const ALL_TABS = ['geometry', 'openings', 'surfaces', 'mobilier', 'humidite', 'notes', 'summary'];
 const isDde = (p = ctx().p) => C.missionOf(p).sinistres.includes('Dégât des eaux');
-const tabsNow = () => ALL_TABS.filter((t) => t !== 'humidite' || isDde());
+// 0.38.0 : une cage d'escalier n'a ni ouvertures ni mobilier.
+const isStair = () => ctx().r?.shape === 'stair';
+const tabsNow = () =>
+  ALL_TABS.filter(
+    (t) => (t !== 'humidite' || isDde()) && !(isStair() && (t === 'openings' || t === 'mobilier')),
+  );
 function setTab(value) {
-  if (value === 'humidite' && !isDde()) value = 'geometry';
+  if (!tabsNow().includes(value)) value = 'geometry';
   tab = value;
   const TABS = tabsNow();
   q('#mw-tab-humidite').hidden = !TABS.includes('humidite');
+  q('#mw-tab-openings').hidden = !TABS.includes('openings');
+  q('#mw-tab-mobilier').hidden = !TABS.includes('mobilier');
   qa('.steps [data-tab]:not([hidden]) .step-number').forEach(
     (n, i) => (n.textContent = String(i + 1)),
   );
@@ -150,13 +157,15 @@ function setTab(value) {
   });
   const nextTab = q('#mw-next-tab');
   if (nextTab) {
-    const after = {
-      geometry: 'Ouvertures',
-      openings: 'Surfaces',
-      surfaces: 'Mobilier',
-      mobilier: TABS.includes('humidite') ? 'Humidité' : 'Notes',
-      humidite: 'Notes',
-    }[tab];
+    const NAMES = {
+        openings: 'Ouvertures',
+        surfaces: 'Surfaces',
+        mobilier: 'Mobilier',
+        humidite: 'Humidité',
+        notes: 'Notes',
+      },
+      i = TABS.indexOf(tab),
+      after = i >= 0 && tab !== 'notes' ? NAMES[TABS[i + 1]] : undefined;
     nextTab.hidden = !after;
     nextTab.textContent = after ? after + ' →' : '';
     q('#mw-next-room').classList.toggle('primary', !after);

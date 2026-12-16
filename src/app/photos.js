@@ -16,6 +16,13 @@ function findRoomById(rid) {
 function photoTags(r) {
   const m = C.measure(r),
     rows = m.error ? [] : m.rows;
+  // Cage d'escalier : photo rangée dans le niveau, ou sur une surface d'un niveau.
+  if (r.shape === 'stair')
+    return [
+      ['general', 'Vue générale'],
+      ...r.stair.levels.map((lv) => ['niv_' + lv.lid, lv.name]),
+      ...rows.map((s) => [s.key, s.label]),
+    ];
   return [
     ['general', 'Vue générale'],
     // Pièce pas encore mesurée : repères usuels quand même.
@@ -58,6 +65,10 @@ function pickPhotos(input) {
 // plateforme quand le coffre est actif. Renvoie le nombre de photos ajoutées.
 async function addPhotos(rid, blobs, tag = '') {
   let added = 0;
+  // 0.38.0 : dans une cage d'escalier, la photo va dans le niveau en cours.
+  const stairHit = findRoomById(rid)?.r;
+  if (stairHit?.shape === 'stair' && (!tag || tag === 'general'))
+    tag = 'niv_' + stairHit.stair.current;
   for (const file of blobs) {
     const name = photoName(),
       full = await shrinkImage(file, 1600, 0.82),

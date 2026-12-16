@@ -590,6 +590,8 @@ const MetreCore = (() => {
 
   function geometry(r) {
     if (r.shape === 'free') return freeGeometry(r);
+    if (r.shape === 'stair')
+      return { l: 0, w: 0, h: 0, points: [], lengths: [], area: 0, perimeter: 0 };
     if (r.shape === 'facade') {
       if (![r.l, r.h].every((v) => Number.isFinite(v) && v > 0 && v <= 100000))
         return { error: 'Longueur et hauteur positives requises pour la façade.' };
@@ -675,6 +677,10 @@ const MetreCore = (() => {
     );
   }
   function ensureSurfaces(r) {
+    if (r.shape === 'stair') {
+      stairMeasure(r);
+      return;
+    }
     const g = geometry(r);
     if (g.error) return;
     [
@@ -685,6 +691,10 @@ const MetreCore = (() => {
     });
   }
   function wallProfile(r, key) {
+    if (r.shape === 'stair') {
+      const h = stairWallHeight(r, key) || 0;
+      return { start: h, end: h, max: h, sloped: false };
+    }
     const heights = r.shape === 'circle' ? [r.h, r.h] : r.wallHeights?.[key] || [r.h, r.h];
     return {
       start: heights[0],
@@ -792,7 +802,335 @@ const MetreCore = (() => {
   function openingArea(o) {
     return o.width * o.height * o.qty;
   }
+  // ── 0.38.0 (AvG) : cage d'escalier ─────────────────────────────────────────────────────
+  // Une seule « pièce » pour toute la cage, rangée par niveau (RDC, R+1…). Méthode d'AvG :
+  // 1 marche = 1 m² de sol (réglable), même surface au plafond (sous-face), murs = longueur ×
+  // hauteur prise au milieu du mur (rampant : surface exacte d'un trapèze), garde-corps et
+  // main courante en ml. Chaque niveau a ses marches (volée vers le niveau du dessus), son
+  // palier, ses murs, son enfumage et sa note. Rien d'obligatoire : un champ vide ne compte pas.
+  // Clés des surfaces : floorS_<n> (marches), floorP_<n> (palier), ceilingS_<n> (sous-face),
+  // ceilingP_<n> (plafond du palier), wallA_<n>… (murs) ; <n> = repère du niveau (lid).
+  const STAIR_MODELS = ['droit', 'quart', 'demi', 'helico', 'libre'],
+    STAIR_LID = /^[a-z0-9]{2,12}$/,
+    STAIR_KEY = /^(floor[SP]|ceiling[SP]|wall[A-P])_([a-z0-9]{2,12})$/,
+    MAX_STAIR_LEVELS = 40,
+    MAX_STAIR_WALLS = 16,
+    MAX_STAIR_LANDINGS = 4,
+    MAX_SKETCH = 200;
+  const stairLid = () => 'n' + Math.random().toString(36).slice(2, 9);
+  function stairLevel(name) {
+    return {
+      lid: stairLid(),
+      name,
+      steps: null,
+      landings: [{ l: null, w: null }],
+      walls: [
+        { l: null, h: null },
+        { l: null, h: null },
+        { l: null, h: null },
+      ],
+      guard: null,
+      rail: null,
+      smoke: null,
+      note: '',
+    };
+  }
+  // Nom du niveau au-dessus (RDC → R+1, R+3 → R+4, Sous-sol → RDC).
+  function stairNextName(name, count) {
+    const n = /^R\+(\d{1,2})$/.exec(name || '');
+    if (n) return 'R+' + (+n[1] + 1);
+    if (name === 'RDC') return 'R+1';
+    if (/^sous-sol$/i.test(name || '')) return 'RDC';
+    return 'Niveau ' + (count + 1);
+  }
+  function stairBelowName(name) {
+    const n = /^R\+(\d{1,2})$/.exec(name || '');
+    if (n) return +n[1] === 1 ? 'RDC' : 'R+' + (+n[1] - 1);
+    if (name === 'RDC') return 'Sous-sol';
+    return 'Niveau inférieur';
+  }
+  function stairRoom(name = 'Cage d’escalier') {
+    const r = room(name);
+    const levels = [stairLevel('RDC'), stairLevel('R+1')];
+    Object.assign(r, {
+      type: 'Cage d’escalier',
+      shape: 'stair',
+      surfaces: {},
+      stair: {
+        model: 'demi',
+        dir: 'up',
+        perStep: 1,
+        ceilingSame: true,
+        current: levels[0].lid,
+        levels,
+        sketch: [],
+      },
+    });
+    return r;
+  }
+  const okNum = (v) => Number.isFinite(v) && v > 0 && v <= 100000;
+  const stairLetter = (i) => String.fromCharCode(65 + i);
+  // Quantités d'un niveau (null = pas saisi).
+  function stairLevelSums(s, lv) {
+    const steps = Number.isInteger(lv.steps) && lv.steps > 0 ? lv.steps : null;
+    const per = okNum(s.perStep) ? s.perStep : 1;
+    const landing = (lv.landings || []).filter((x) => okNum(x.l) && okNum(x.w));
+    const walls = (lv.walls || [])
+      .map((w, i) => ({ ...w, letter: stairLetter(i) }))
+      .filter((w) => okNum(w.l) && okNum(w.h));
+    return {
+      steps,
+      stepArea: steps === null ? null : steps * per,
+      landingArea: landing.length ? landing.reduce((a, x) => a + x.l * x.w, 0) : null,
+      walls: walls.map((w) => ({ ...w, area: w.l * w.h })),
+      wallArea: walls.length ? walls.reduce((a, w) => a + w.l * w.h, 0) : null,
+      guard: okNum(lv.guard) ? lv.guard : null,
+      rail: okNum(lv.rail) ? lv.rail : null,
+    };
+  }
+  // Ce qui reste à relever sur un niveau (jamais bloquant : simple repère « à relever »).
+  function stairLevelState(r, lv) {
+    const s = r.stair,
+      i = s.levels.indexOf(lv),
+      top = i === s.levels.length - 1,
+      x = stairLevelSums(s, lv);
+    const filled = [x.steps !== null, x.landingArea !== null, x.wallArea !== null].filter(
+      Boolean,
+    ).length;
+    const expected = top ? 2 : 3;
+    if (!filled && x.guard === null && x.rail === null && !Number.isInteger(lv.smoke))
+      return 'vide';
+    return filled >= expected ? 'fait' : 'en partie';
+  }
+  function stairRows(r) {
+    const s = r.stair,
+      rows = [];
+    s.levels.forEach((lv, i) => {
+      const x = stairLevelSums(s, lv),
+        next = s.levels[i + 1],
+        meta = { niveau: lv.name, lid: lv.lid };
+      if (x.stepArea !== null)
+        rows.push({
+          key: 'floorS_' + lv.lid,
+          label: lv.name + ' · Marches' + (next ? ' → ' + next.name : '') + ' (' + x.steps + ')',
+          family: 'marches',
+          area: x.stepArea,
+          ...meta,
+        });
+      if (x.landingArea !== null)
+        rows.push({
+          key: 'floorP_' + lv.lid,
+          label: lv.name + ' · Palier',
+          family: 'paliers',
+          area: x.landingArea,
+          ...meta,
+        });
+      for (const w of x.walls)
+        rows.push({
+          key: 'wall' + w.letter + '_' + lv.lid,
+          label: lv.name + ' · Mur ' + w.letter,
+          family: 'murs',
+          wall: true,
+          length: w.l,
+          height: w.h,
+          letter: w.letter,
+          ...meta,
+        });
+      if (s.ceilingSame !== false && x.stepArea !== null)
+        rows.push({
+          key: 'ceilingS_' + lv.lid,
+          label: lv.name + ' · Sous-face des marches',
+          family: 'sousface',
+          area: x.stepArea,
+          ...meta,
+        });
+      if (s.ceilingSame !== false && x.landingArea !== null)
+        rows.push({
+          key: 'ceilingP_' + lv.lid,
+          label: lv.name + ' · Plafond du palier',
+          family: 'plafondPaliers',
+          area: x.landingArea,
+          ...meta,
+        });
+    });
+    return rows;
+  }
+  function stairWallHeight(r, key) {
+    const k = STAIR_KEY.exec(key || '');
+    if (!k || !/^wall/.test(k[1])) return null;
+    const lv = r.stair?.levels.find((x) => x.lid === k[2]);
+    const w = lv?.walls?.[k[1].charCodeAt(4) - 65];
+    return w && okNum(w.h) ? w.h : null;
+  }
+  function stairMeasure(r) {
+    const base = stairRows(r);
+    for (const x of base)
+      if (!r.surfaces[x.key])
+        r.surfaces[x.key] = {
+          // Murs et plafonds : mêmes valeurs par défaut qu'une pièce ; marches et paliers sans
+          // revêtement (à préciser sur place : carrelage, bois, moquette…).
+          zones: [/^floor/.test(x.key) ? zone('', '') : zone()],
+        };
+    const rows = base.map((x) => {
+      const surface = r.surfaces[x.key];
+      if (!x.wall) {
+        const z = surface.zones[0];
+        const out = { ...z, height: null, bottom: 0, gross: x.area, deduction: 0, net: x.area };
+        Object.assign(out, { valid: true, problem: '', heightProblem: false });
+        return {
+          key: x.key,
+          label: x.label,
+          family: x.family,
+          niveau: x.niveau,
+          lid: x.lid,
+          wall: false,
+          length: null,
+          profile: null,
+          panel: undefined,
+          gross: x.area,
+          deduction: 0,
+          net: x.area,
+          treated: z.treat ? x.area : 0,
+          zones: [out],
+        };
+      }
+      const profile = { start: x.height, end: x.height, max: x.height, sloped: false };
+      let bottom = 0;
+      const zones = surface.zones.map((z, zi) => {
+        const height = zi === surface.zones.length - 1 ? profile.max - bottom : z.height;
+        const ok = Number.isFinite(height) && height > 0;
+        const gross = ok ? wallBandArea(x.length, profile, bottom, bottom + height) : 0;
+        const res = {
+          ...z,
+          height,
+          bottom,
+          gross,
+          deduction: 0,
+          net: gross,
+          valid: ok,
+          problem: ok ? '' : 'hauteur des revêtements à revoir',
+          heightProblem: !ok,
+        };
+        if (ok) bottom += height;
+        return res;
+      });
+      return {
+        key: x.key,
+        label: x.label,
+        family: 'murs',
+        niveau: x.niveau,
+        lid: x.lid,
+        letter: x.letter,
+        wall: true,
+        length: x.length,
+        profile,
+        panel: undefined,
+        gross: x.length * x.height,
+        deduction: 0,
+        net: x.length * x.height,
+        treated: zones.reduce((a, z) => a + (z.treat && z.valid ? z.net : 0), 0),
+        zones,
+      };
+    });
+    const sum = (fam) => {
+      const list = rows.filter((x) => x.family === fam);
+      return list.length ? list.reduce((a, x) => a + x.net, 0) : 0;
+    };
+    const per = r.stair.levels.map((lv) => ({
+      lid: lv.lid,
+      name: lv.name,
+      ...stairLevelSums(r.stair, lv),
+    }));
+    const steps = per.reduce((a, x) => a + (x.steps || 0), 0);
+    const guard = per.reduce((a, x) => a + (x.guard || 0), 0),
+      rail = per.reduce((a, x) => a + (x.rail || 0), 0);
+    return {
+      l: 0,
+      w: 0,
+      h: 0,
+      points: [],
+      lengths: [],
+      perimeter: null,
+      area: sum('marches') + sum('paliers'),
+      ceilingArea: sum('sousface') + sum('plafondPaliers'),
+      ceilingEstimated: false,
+      estimated: false,
+      warning: '',
+      rows,
+      issues: [],
+      valid: true,
+      wallGross: sum('murs'),
+      wallNet: sum('murs'),
+      treated: rows.reduce((a, x) => a + x.treated, 0),
+      stair: {
+        levels: per,
+        steps,
+        stepArea: sum('marches'),
+        landingArea: sum('paliers'),
+        underArea: sum('sousface'),
+        landingCeilArea: sum('plafondPaliers'),
+        wallArea: sum('murs'),
+        guard,
+        rail,
+      },
+    };
+  }
+  // Lecture d'une cage d'escalier importée (sauvegarde, reprise tablette → PC).
+  function parseStair(v) {
+    if (!v || typeof v !== 'object' || !Array.isArray(v.levels) || !v.levels.length)
+      throw Error('Cage d’escalier invalide.');
+    if (v.levels.length > MAX_STAIR_LEVELS) throw Error('Trop de niveaux dans la cage.');
+    const n = (x) => (okNum(x) ? x : null);
+    const seen = new Set();
+    const levels = v.levels.map((lv) => {
+      if (!lv || typeof lv !== 'object' || !STAIR_LID.test(lv.lid) || seen.has(lv.lid))
+        throw Error('Niveau de la cage invalide.');
+      seen.add(lv.lid);
+      if (typeof lv.name !== 'string' || !lv.name.trim() || lv.name.length > 40)
+        throw Error('Nom de niveau invalide.');
+      const list = (a, max) => {
+        if (a === undefined) return [];
+        if (!Array.isArray(a) || a.length > max) throw Error('Mesures de la cage invalides.');
+        return a;
+      };
+      return {
+        lid: lv.lid,
+        name: lv.name,
+        steps: Number.isInteger(lv.steps) && lv.steps > 0 && lv.steps <= 10000 ? lv.steps : null,
+        landings: list(lv.landings, MAX_STAIR_LANDINGS).map((x) => ({ l: n(x?.l), w: n(x?.w) })),
+        walls: list(lv.walls, MAX_STAIR_WALLS).map((x) => ({ l: n(x?.l), h: n(x?.h) })),
+        guard: n(lv.guard),
+        rail: n(lv.rail),
+        smoke: Number.isInteger(lv.smoke) && lv.smoke >= 0 && lv.smoke <= 4 ? lv.smoke : null,
+        note: typeof lv.note === 'string' ? noteText(lv.note) : '',
+      };
+    });
+    const sketch = list2(v.sketch);
+    function list2(a) {
+      if (a === undefined) return [];
+      if (!Array.isArray(a) || a.length > MAX_SKETCH) throw Error('Schéma invalide.');
+      return a.map((st) => {
+        if (!Array.isArray(st) || st.length > 800 || st.length % 2)
+          throw Error('Trait du schéma invalide.');
+        return st.map((c) => {
+          if (typeof c !== 'number' || !Number.isFinite(c) || c < -50 || c > 1000)
+            throw Error('Trait du schéma invalide.');
+          return Math.round(c * 10) / 10;
+        });
+      });
+    }
+    return {
+      model: STAIR_MODELS.includes(v.model) ? v.model : 'demi',
+      dir: v.dir === 'down' ? 'down' : 'up',
+      perStep: okNum(v.perStep) && v.perStep <= 100 ? v.perStep : 1,
+      ceilingSame: v.ceilingSame !== false,
+      current: seen.has(v.current) ? v.current : levels[0].lid,
+      levels,
+      sketch,
+    };
+  }
   function measure(r) {
+    if (r.shape === 'stair') return stairMeasure(r);
     const g = geometry(r);
     if (g.error) return { error: g.error, rows: [] };
     const heightIssues = profileIssues(r);
@@ -1232,8 +1570,9 @@ const MetreCore = (() => {
                     r.free.diagonals[key] = num(value);
                   }
                 }
-                if (!['rect', 'square', 'circle', 'l', 'free', 'facade'].includes(r.shape))
+                if (!['rect', 'square', 'circle', 'l', 'free', 'facade', 'stair'].includes(r.shape))
                   throw Error('Forme inconnue.');
+                if (r.shape === 'stair') r.stair = parseStair(v.stair);
                 if (!Array.isArray(v.openings) || v.openings.length > 200)
                   throw Error('Ouvertures invalides.');
                 r.openings = v.openings.map((o) => {
@@ -1258,7 +1597,11 @@ const MetreCore = (() => {
                   return out;
                 });
                 for (const [key, s] of Object.entries(v.surfaces || {})) {
-                  if (!/^(floor|ceiling(?:[1-9]|1[0-6])?|wall[A-Z])$/.test(key)) continue;
+                  if (
+                    !/^(floor|ceiling(?:[1-9]|1[0-6])?|wall[A-Z])$/.test(key) &&
+                    !(r.shape === 'stair' && STAIR_KEY.test(key))
+                  )
+                    continue;
                   if (
                     !Array.isArray(s.zones) ||
                     !s.zones.length ||
@@ -1371,7 +1714,7 @@ const MetreCore = (() => {
   }
   // Plinthes : périmètre mesuré moins la largeur des portes. null si la pièce n'est pas mesurée.
   function plinthes(r) {
-    if (r.shape === 'facade') return null;
+    if (r.shape === 'facade' || r.shape === 'stair') return null;
     const m = measure(r);
     if (m.error || !Number.isFinite(m.perimeter)) return null;
     const doors = (r.openings || [])
@@ -1382,7 +1725,8 @@ const MetreCore = (() => {
   // Photos (0.12.0) : la pièce ne garde que des références ; les images sont des fichiers
   // gérés par la plateforme (jamais dans la sauvegarde JSON).
   const PHOTO_FILE = /^ph-[a-z0-9-]{6,60}\.jpg$/,
-    PHOTO_TAG = /^(|general|meuble|floor|ceiling(?:[1-9]|1[0-6])?|wall[A-Z])$/,
+    PHOTO_TAG =
+      /^(|general|meuble|floor|ceiling(?:[1-9]|1[0-6])?|wall[A-Z]|(?:floor[SP]|ceiling[SP]|wall[A-P]|niv)_[a-z0-9]{2,12})$/,
     MAX_PHOTOS = 400;
   function parsePhotos(list) {
     if (!Array.isArray(list) || list.length > MAX_PHOTOS) throw Error('Photos invalides.');
@@ -1466,7 +1810,7 @@ const MetreCore = (() => {
   // Volume intérieur : sol × hauteur, seulement quand le plafond est horizontal et uniforme.
   // Sinon null (à confirmer) : jamais de volume inventé.
   function volume(r) {
-    if (r.shape === 'facade' || r.ceiling?.enabled) return null;
+    if (r.shape === 'facade' || r.shape === 'stair' || r.ceiling?.enabled) return null;
     const m = measure(r);
     if (m.error || m.area === null || !Number.isFinite(m.area) || m.estimated) return null;
     const g = geometry(r);
@@ -1697,7 +2041,33 @@ const MetreCore = (() => {
           const m = measure(r);
           const unknown = m.error ? 'À confirmer : ' + m.error : 'À confirmer';
           const known = (v) => (m.error || v === null || v === undefined ? null : v);
-          if (r.shape !== 'facade') {
+          const st = r.shape === 'stair' ? m.stair : null;
+          if (st) {
+            // Cage d'escalier : repères de la cage entière ; le détail par niveau suit dans les
+            // lignes de surfaces (« R+1 · Marches », « R+1 · Mur A »…).
+            const lv = (k, unit) =>
+              st.levels
+                .filter((x) => x[k] !== null)
+                .map(
+                  (x) =>
+                    x.name + ' ' + String(Math.round(x[k] * 100) / 100).replace('.', ',') + unit,
+                )
+                .join(' · ');
+            add('Mesure', 'Marches (nombre)', st.steps || null, 'u', lv('steps', ''));
+            add('Mesure', 'Marches', st.stepArea || null, 'm²', '');
+            add('Mesure', 'Paliers', st.landingArea || null, 'm²', '');
+            add('Mesure', 'Sous-face des marches', st.underArea || null, 'm²', '');
+            add('Mesure', 'Plafond des paliers', st.landingCeilArea || null, 'm²', '');
+            add('Mesure', 'Murs nets', st.wallArea || null, 'm²', '');
+            add('Quantité', 'Garde-corps', st.guard || null, 'ml', lv('guard', ' ml'));
+            add('Quantité', 'Main courante', st.rail || null, 'ml', lv('rail', ' ml'));
+            for (const x of r.stair.levels)
+              if (Number.isInteger(x.smoke))
+                add('Constat', 'Niveau d’enfumage · ' + x.name, null, '', ENFUMAGE[x.smoke], {
+                  niveau: x.lid,
+                });
+          }
+          if (r.shape !== 'facade' && !st) {
             add('Mesure', 'Sol', known(m.area), 'm²', known(m.area) === null ? unknown : '');
             add(
               'Mesure',
@@ -1707,8 +2077,9 @@ const MetreCore = (() => {
               known(m.ceilingArea) === null ? unknown : '',
             );
           }
-          add('Mesure', 'Murs nets', m.error ? null : m.wallNet, 'm²', m.error ? unknown : '');
-          if (r.shape !== 'facade') {
+          if (!st)
+            add('Mesure', 'Murs nets', m.error ? null : m.wallNet, 'm²', m.error ? unknown : '');
+          if (r.shape !== 'facade' && !st) {
             const v = volume(r);
             add('Mesure', 'Volume', v, 'm³', v === null ? 'À confirmer' : '');
           }
@@ -1750,6 +2121,7 @@ const MetreCore = (() => {
                     surface: srow.key,
                     index: srow.zones.indexOf(treated[0]),
                     manque: manque(treated),
+                    ...(srow.family ? { famille: srow.family, niveau: srow.niveau } : {}),
                   },
                 );
                 add(
@@ -1762,6 +2134,7 @@ const MetreCore = (() => {
                     surface: srow.key,
                     index: srow.zones.indexOf(treated[0]),
                     manque: manque(treated),
+                    ...(srow.family ? { famille: srow.family, niveau: srow.niveau } : {}),
                   },
                 );
                 continue;
@@ -1775,7 +2148,12 @@ const MetreCore = (() => {
                   z.valid ? z.net : null,
                   'm²',
                   [z.support, z.finish].filter((v) => v && v.trim()).join(' · '),
-                  { surface: srow.key, index: i, manque: manque([z]) },
+                  {
+                    surface: srow.key,
+                    index: i,
+                    manque: manque([z]),
+                    ...(srow.family ? { famille: srow.family, niveau: srow.niveau } : {}),
+                  },
                 );
               });
             }
@@ -1821,6 +2199,9 @@ const MetreCore = (() => {
               { list: 'suspicions', id: x.id },
             );
           if (r.notes && r.notes.trim()) add('Note', 'Note de la pièce', null, '', r.notes.trim());
+          if (st)
+            for (const x of r.stair.levels)
+              if (x.note && x.note.trim()) add('Note', 'Note · ' + x.name, null, '', x.note.trim());
         }
     return lines;
   }
@@ -1835,8 +2216,28 @@ const MetreCore = (() => {
     if (/^Mur /.test(libelle)) return 'murs';
     return 'autre';
   }
-  const DEVIS_FAMILY_ORDER = { sol: 0, murs: 1, plafond: 2, autre: 3 },
-    DEVIS_FAMILY_LABEL = { sol: 'Sol', murs: 'Murs', plafond: 'Plafond', autre: 'Autre surface' };
+  // Cage d'escalier (0.38.0) : marches, paliers, sous-face et plafond des paliers sont des
+  // familles à part (jamais additionnées entre elles) ; les murs restent groupés par niveau.
+  const DEVIS_FAMILY_ORDER = {
+      sol: 0,
+      marches: 0,
+      paliers: 0.5,
+      murs: 1,
+      plafond: 2,
+      sousface: 2,
+      plafondPaliers: 2.5,
+      autre: 3,
+    },
+    DEVIS_FAMILY_LABEL = {
+      sol: 'Sol',
+      murs: 'Murs',
+      plafond: 'Plafond',
+      autre: 'Autre surface',
+      marches: 'Marches',
+      paliers: 'Paliers',
+      sousface: 'Sous-face des marches',
+      plafondPaliers: 'Plafond des paliers',
+    };
   // Lignes devis d'UNE pièce (servent aussi à l'écran Bureau).
   function devisRoomLines(p, b, f, r) {
     const lines = exportLines({ ...p, buildings: [{ ...b, floors: [{ ...f, rooms: [r] }] }] }),
@@ -1850,14 +2251,18 @@ const MetreCore = (() => {
       groups = new Map();
     for (const l of lines) {
       if (l.categorie !== 'À nettoyer' && l.categorie !== 'À déposer') continue;
-      const family = devisFamily(l.libelle),
+      const family = l.cible?.famille || devisFamily(l.libelle),
+        stair = !!l.cible?.famille,
+        niveau = stair && family === 'murs' ? l.cible.niveau : '',
         parts = (l.note || '').split(' · '),
         support = parts.filter((x) => x && x !== 'reste' && !/^portions /.test(x)).join(' · '),
-        k = [family, l.categorie, support].join('\u0000');
+        k = [family, niveau, l.categorie, support].join('\u0000');
       if (!groups.has(k))
         groups.set(k, {
           base: l,
           family,
+          stair,
+          niveau,
           categorie: l.categorie,
           support,
           quantite: 0,
@@ -1866,7 +2271,15 @@ const MetreCore = (() => {
         });
       const g = groups.get(k);
       g.quantite = g.quantite === null || l.quantite === null ? null : g.quantite + l.quantite;
-      g.names.push(family === 'murs' ? l.libelle.replace(/^Mur /, '') : l.libelle);
+      g.names.push(
+        stair
+          ? family === 'murs'
+            ? l.libelle.replace(/^.* · Mur /, '')
+            : l.cible.niveau
+          : family === 'murs'
+            ? l.libelle.replace(/^Mur /, '')
+            : l.libelle,
+      );
       if (l.cible?.surface && !g.keys.includes(l.cible.surface)) g.keys.push(l.cible.surface);
     }
     const surfaceLines = [...groups.values()]
@@ -1878,8 +2291,11 @@ const MetreCore = (() => {
       .map((g) => ({
         ...g.base,
         categorie: g.categorie,
-        libelle:
-          g.family === 'murs'
+        libelle: g.stair
+          ? g.family === 'murs'
+            ? (g.names.length > 1 ? 'Murs ' : 'Mur ') + g.niveau + ' · ' + g.names.join(', ')
+            : DEVIS_FAMILY_LABEL[g.family] + ' · ' + [...new Set(g.names)].join(', ')
+          : g.family === 'murs'
             ? (g.names.length > 1 ? 'Murs ' : 'Mur ') + g.names.join(', ')
             : g.family === 'autre' || g.names.length > 1
               ? g.names.join(' + ')
@@ -2033,6 +2449,8 @@ const MetreCore = (() => {
   }
 
   function stepIssues(r, step) {
+    // Cage d'escalier : aucune mesure obligatoire (règle AvG) ; seul le revêtement est rappelé.
+    if (r.shape === 'stair' && step !== 'surfaces') return [];
     const issues = step === 'geometry' ? [...profileIssues(r), ...ceilingIssues(r)] : [];
     const add = (message, field, extra = {}) => issues.push({ step, message, field, ...extra });
     if (step === 'geometry' && r.shape === 'free') {
@@ -2141,6 +2559,18 @@ const MetreCore = (() => {
   }
 
   return {
+    stairRoom,
+    stairLevel,
+    stairNextName,
+    stairBelowName,
+    stairLevelSums,
+    stairLevelState,
+    parseStair,
+    STAIR_MODELS,
+    MAX_STAIR_LEVELS,
+    MAX_STAIR_WALLS,
+    MAX_STAIR_LANDINGS,
+    MAX_SKETCH,
     ceilingPanels,
     panelArea,
     ceilingKeys,

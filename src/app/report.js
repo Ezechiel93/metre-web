@@ -19,7 +19,13 @@ const rpDate = (v) => {
 const RP_FAMILY = { floor: 'Sol', walls: 'Murs', ceiling: 'Plafond' };
 const rpFamily = (l) => {
   const k = l.surfaces?.[0] || '';
-  return /^wall/.test(k) ? 'walls' : k === 'floor' ? 'floor' : k === 'ceiling' ? 'ceiling' : '';
+  return /^wall/.test(k)
+    ? 'walls'
+    : /^floor([SP]_|$)/.test(k)
+      ? 'floor'
+      : /^ceiling([SP]_|$)/.test(k)
+        ? 'ceiling'
+        : '';
 };
 const rpQty = (l) =>
   l.quantite === null || l.quantite === undefined
@@ -176,37 +182,68 @@ function reportHtml(p) {
           .join('') +
         '</dl>'
       : '<p class="rp-muted">Non renseigné.</p>';
+  // Cage d'escalier : l'enfumage est par niveau ; en garde, le niveau le plus fort.
+  const stairSmoke = (r) =>
+    r.shape === 'stair'
+      ? r.stair.levels.reduce(
+          (a, lv) => (Number.isInteger(lv.smoke) && lv.smoke > (a ?? -1) ? lv.smoke : a),
+          null,
+        )
+      : null;
   const smoke = (r, long) =>
-    Number.isInteger(r.enfumage)
-      ? '<span class="rp-smoke s' +
-        r.enfumage +
-        '">' +
-        esc(long ? 'Enfumage ' + lowerFirst(C.ENFUMAGE[r.enfumage]) : C.ENFUMAGE[r.enfumage]) +
-        '</span>'
-      : '';
+    r.shape === 'stair'
+      ? stairSmoke(r) === null
+        ? ''
+        : '<span class="rp-smoke s' +
+          stairSmoke(r) +
+          '">' +
+          esc((long ? 'Enfumage jusqu’à ' : 'jusqu’à ') + lowerFirst(C.ENFUMAGE[stairSmoke(r)])) +
+          '</span>'
+      : Number.isInteger(r.enfumage)
+        ? '<span class="rp-smoke s' +
+          r.enfumage +
+          '">' +
+          esc(long ? 'Enfumage ' + lowerFirst(C.ENFUMAGE[r.enfumage]) : C.ENFUMAGE[r.enfumage]) +
+          '</span>'
+        : '';
   const surfaceLines = (x) =>
     x.lines.filter((l) => l.categorie === 'À nettoyer' || l.categorie === 'À déposer');
   // Tableau de garde : par pièce, par famille (sol, murs, plafond) et par action. Les murs
   // d'une même action sont regroupés (total des murs de la pièce, comme au Bureau).
+  // Cage d'escalier : marches et paliers (ou sous-face et plafond des paliers) restent sur des
+  // lignes séparées dans la même case, jamais additionnés.
+  const STAIR_SUB = {
+    floorS: 'Marches',
+    floorP: 'Paliers',
+    ceilingS: 'Sous-face',
+    ceilingP: 'Paliers',
+  };
+  const stairSub = (l) => STAIR_SUB[(l.surfaces?.[0] || '').split('_')[0]] || '';
   const cell = (x, fam) => {
     if (!x.complete) return '<td class="rp-muted">—</td>';
     const out = [];
-    for (const cat of ['À nettoyer', 'À déposer']) {
-      const ls = surfaceLines(x).filter((l) => rpFamily(l) === fam && l.categorie === cat);
-      if (!ls.length) continue;
-      const q0 = ls.some((l) => l.quantite === null)
-        ? null
-        : Math.round(ls.reduce((s, l) => s + l.quantite, 0) * 100) / 100;
-      out.push(
-        '<div class="rp-cell-line"><span class="' +
-          (cat === 'À nettoyer' ? 'rp-c' : 'rp-r') +
-          '">' +
-          (cat === 'À nettoyer' ? 'Nettoyer' : 'Déposer') +
-          '</span>' +
-          rpQty({ quantite: q0, unite: 'm²' }) +
-          '</div>',
-      );
-    }
+    const subs =
+      x.r.shape === 'stair' && fam !== 'walls' ? ['Marches', 'Sous-face', 'Paliers'] : [''];
+    for (const sub of subs)
+      for (const cat of ['À nettoyer', 'À déposer']) {
+        const ls = surfaceLines(x).filter(
+          (l) => rpFamily(l) === fam && l.categorie === cat && (!sub || stairSub(l) === sub),
+        );
+        if (!ls.length) continue;
+        const q0 = ls.some((l) => l.quantite === null)
+          ? null
+          : Math.round(ls.reduce((s, l) => s + l.quantite, 0) * 100) / 100;
+        out.push(
+          '<div class="rp-cell-line"><span class="' +
+            (cat === 'À nettoyer' ? 'rp-c' : 'rp-r') +
+            '">' +
+            (cat === 'À nettoyer' ? 'Nettoyer' : 'Déposer') +
+            (sub ? ' ' + sub.toLowerCase() : '') +
+            '</span>' +
+            rpQty({ quantite: q0, unite: 'm²' }) +
+            '</div>',
+        );
+      }
     return '<td>' + (out.join('') || '<span class="rp-muted">—</span>') + '</td>';
   };
   const title = [mission.client, mission.adresse].filter(Boolean).join(', ') || p.name || 'Relevé';
@@ -366,7 +403,8 @@ function reportHtml(p) {
         .map(([l]) => l),
       wallLines = surfaces.filter((l) => rpFamily(l) === 'walls'),
       wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
-      note = x.lines.find((l) => l.categorie === 'Note'),
+      note = x.lines.find((l) => l.categorie === 'Note' && l.libelle === 'Note de la pièce'),
+      stair = x.r.shape === 'stair',
       photos = x.r.photos || [];
     const table = surfaces.length
       ? '<table class="rp-table rp-lines"><thead><tr><th>Action</th><th>Surface</th><th>Revêtement · support</th><th class="rp-num">Quantité</th></tr></thead><tbody>' +
@@ -400,23 +438,26 @@ function reportHtml(p) {
         ? '<p class="rp-muted">Aucune surface à nettoyer ni à déposer.</p>'
         : '';
     const refBox =
-      '<div class="rp-box rp-refs"><h3>Mesures de la pièce</h3>' +
+      '<div class="rp-box rp-refs"><h3>Mesures de ' +
+      (stair ? 'la cage' : 'la pièce') +
+      '</h3>' +
       (x.complete && ref.length
         ? '<dl>' +
           ref.map((l) => '<dt>' + esc(l.libelle) + '</dt><dd>' + rpQty(l) + '</dd>').join('') +
-          (x.r.h > 0 && x.r.shape !== 'facade'
+          (x.r.h > 0 && x.r.shape !== 'facade' && !stair
             ? '<dt>Hauteur des murs</dt><dd>' + esc(fmt(x.r.h)) + ' m</dd>'
             : '') +
           '</dl>'
         : '<p class="rp-todo">' + esc(x.reason) + '</p>') +
       (x.r.type ? '<p class="rp-muted rp-type">' + esc(x.r.type) + '</p>' : '') +
       '</div>';
-    const planBox =
-      '<div class="rp-box rp-plan">' +
-      (x.complete || x.r.free?.points?.length
-        ? reportPlan(x.r, surfaces)
-        : '<p class="rp-muted">Plan en attente de mesures.</p>') +
-      '<div class="rp-legend"><span><i class="is-clean"></i>À nettoyer</span><span><i class="is-remove"></i>À déposer (tout ou partie)</span></div></div>';
+    const planBox = stair
+      ? '<div class="rp-box rp-plan rp-stair-sketch">' + stairSketchSvg(x.r) + '</div>'
+      : '<div class="rp-box rp-plan">' +
+        (x.complete || x.r.free?.points?.length
+          ? reportPlan(x.r, surfaces)
+          : '<p class="rp-muted">Plan en attente de mesures.</p>') +
+        '<div class="rp-legend"><span><i class="is-clean"></i>À nettoyer</span><span><i class="is-remove"></i>À déposer (tout ou partie)</span></div></div>';
     return (
       '<section class="rp-page rp-room">' +
       '<header class="rp-room-head"><h1>' +
@@ -429,6 +470,7 @@ function reportHtml(p) {
       planBox +
       refBox +
       '</div>' +
+      (stair ? stairLevelTable(x.r) : '') +
       table +
       humTable(x) +
       suspTable(x) +
@@ -460,6 +502,52 @@ function reportHtml(p) {
     title,
     html: cover + rooms.map(roomPage).join(''),
   };
+}
+// 0.38.0 : cage d'escalier, un tableau par niveau (marches de la volée vers le niveau du dessus,
+// palier, murs, garde-corps, main courante, enfumage, note).
+function stairLevelTable(r) {
+  const s = r.stair,
+    n = (v, unit) => (v === null || v === undefined ? '—' : esc(fmt(v) + ' ' + unit));
+  return (
+    '<table class="rp-table rp-stair"><thead><tr><th>Niveau</th><th class="rp-num">Marches</th><th class="rp-num">Palier</th><th class="rp-num">Murs</th><th class="rp-num">Garde-corps</th><th class="rp-num">Main courante</th><th>Enfumage</th><th>Note</th></tr></thead><tbody>' +
+    [...s.levels]
+      .reverse()
+      .map((lv) => {
+        const x = C.stairLevelSums(s, lv);
+        return (
+          '<tr><td><b>' +
+          esc(lv.name) +
+          '</b></td><td class="rp-num">' +
+          (x.steps === null ? '—' : x.steps + ' · ' + n(x.stepArea, 'm²')) +
+          '</td><td class="rp-num">' +
+          n(x.landingArea, 'm²') +
+          '</td><td class="rp-num">' +
+          (x.walls.length
+            ? n(x.wallArea, 'm²') +
+              '<br><small class="rp-muted">' +
+              esc(x.walls.map((w) => w.letter + ' ' + fmt(w.l) + ' × ' + fmt(w.h)).join(' · ')) +
+              '</small>'
+            : '—') +
+          '</td><td class="rp-num">' +
+          n(x.guard, 'ml') +
+          '</td><td class="rp-num">' +
+          n(x.rail, 'ml') +
+          '</td><td>' +
+          (Number.isInteger(lv.smoke)
+            ? '<span class="rp-smoke s' + lv.smoke + '">' + esc(C.ENFUMAGE[lv.smoke]) + '</span>'
+            : '—') +
+          '</td><td>' +
+          esc(lv.note || '') +
+          '</td></tr>'
+        );
+      })
+      .join('') +
+    '</tbody></table><p class="rp-fine">Marches comptées ' +
+    esc(fmt(s.perStep)) +
+    ' m² chacune' +
+    (s.ceilingSame ? ', même surface en sous-face' : '') +
+    ' ; murs = longueur × hauteur prise au milieu du mur.</p>'
+  );
 }
 // ── 0.28.0 (AvG) : « Dossier photographique » ──────────────────────────────────────────
 // Second PDF : seulement les photos, une section par pièce (nom, niveau), chaque photo avec

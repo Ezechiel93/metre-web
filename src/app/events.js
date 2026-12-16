@@ -131,6 +131,13 @@ function setupEvents() {
           selectedF = x.id;
           selectedR = null;
         }
+        if (d.action === 'add-stair') {
+          const n = f.rooms.filter((room) => room.shape === 'stair').length;
+          const x = C.stairRoom(n ? 'Cage d’escalier ' + (n + 1) : 'Cage d’escalier');
+          prepareCreated(x);
+          f.rooms.push(x);
+          selectedR = x.id;
+        }
         if (d.action === 'add-facade') {
           const x = C.room(
             'Façade ' + (f.rooms.filter((room) => room.shape === 'facade').length + 1),

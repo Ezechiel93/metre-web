@@ -91,6 +91,9 @@ function renderUX(r) {
         ? '—'
         : 'À confirmer'
       : fmt(v) + ' <small>m³</small>';
+  q('#mw-head-volume').previousElementSibling.textContent = 'Volume';
+  q('#mw-head-ceiling-tile span').textContent = 'Plafond';
+  if (r.shape === 'stair') renderStairHead(r, m);
   renderTabDots(r, m, t);
   if (q('#mw-tab-humidite').hidden === isDde() || (tab === 'humidite' && !isDde())) setTab(tab);
   renderHumidite(r);

@@ -519,7 +519,8 @@ function renderVisitExtras(r) {
   const todo = smokeMissing(ctx().p, r);
   // 0.23.1 (AvG) : pas d'enfumage en dégât des eaux seul. Gardé si « Suies / incendie » est
   // aussi coché, ou si la pièce a déjà un niveau (pour pouvoir le voir et le changer).
-  q('.smoke-block').hidden = !smokeShown(ctx().p, r);
+  // Cage d'escalier : enfumage par niveau, dans la carte du niveau (0.38.0).
+  q('.smoke-block').hidden = r.shape === 'stair' || !smokeShown(ctx().p, r);
   q('.smoke-block').classList.toggle('is-todo', todo);
   q('.smoke-block .question').textContent = todo ? 'Enfumage à renseigner' : 'Niveau d’enfumage';
 }
