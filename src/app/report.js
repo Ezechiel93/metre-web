@@ -526,6 +526,25 @@ function stairLevelTable(r) {
             ? n(x.wallArea, 'm²') +
               '<br><small class="rp-muted">' +
               esc(x.walls.map((w) => w.letter + ' ' + fmt(w.l) + ' × ' + fmt(w.h)).join(' · ')) +
+              (x.openings.length
+                ? '<br>' +
+                  esc(
+                    'Ouvertures déduites : ' +
+                      x.openings
+                        .map(
+                          (o) =>
+                            (o.n > 1 ? o.n + ' × ' : '') +
+                            o.type.toLowerCase() +
+                            ' (' +
+                            o.letter +
+                            ') ' +
+                            fmt(o.w) +
+                            ' × ' +
+                            fmt(o.h),
+                        )
+                        .join(' · '),
+                  )
+                : '') +
               '</small>'
             : '—') +
           '</td><td class="rp-num">' +

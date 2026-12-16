@@ -6434,3 +6434,17 @@ html.metre-locked #mw-backup-nudge {
 #mw-report .rp-stair td small {
   font-size: 9px;
 }
+#metre-workbench .st-table.st-open select {
+  padding: 6px 4px;
+  width: 100%;
+}
+#metre-workbench .st-table.st-open td:nth-child(1) {
+  min-width: 8.5em;
+}
+#metre-workbench .st-table.st-open td:nth-child(2) {
+  min-width: 4.4em;
+}
+#metre-workbench .st-table.st-open td:nth-child(3) input {
+  width: 3.6em;
+  padding-inline: 6px;
+}

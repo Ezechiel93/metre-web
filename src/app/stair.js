@@ -312,7 +312,7 @@ function renderStair(r) {
   const wallAcc = acc(
     'walls',
     '▯',
-    'Murs',
+    'Murs (volée + palier)',
     x.walls.length
       ? x.walls.length +
           ' mur' +
@@ -344,6 +344,79 @@ function renderStair(r) {
         ? '<button type="button" class="st-add cursor-interaction" data-st-add="wall">+ Mur</button>'
         : '') +
       '<p class="field-help">Hauteur prise au milieu du mur (rampant compris). Les lettres sont celles du schéma.</p>',
+  );
+  const opens = lv.openings || [];
+  const letters = walls.map((_, i) => String.fromCharCode(65 + i));
+  const sel = (field, i, value, opts, label) =>
+    '<td><select data-st="' +
+    field +
+    '" data-i="' +
+    i +
+    '" aria-label="' +
+    label +
+    '">' +
+    opts
+      .map(
+        ([v, t]) =>
+          '<option value="' +
+          esc(String(v)) +
+          '"' +
+          (v === value ? ' selected' : '') +
+          '>' +
+          esc(t) +
+          '</option>',
+      )
+      .join('') +
+    '</select></td>';
+  const openCut = x.openings.reduce((a, o) => a + o.n * o.w * o.h, 0);
+  const openAcc = acc(
+    'openings',
+    '▢',
+    'Ouvertures',
+    opens.length
+      ? opens.length +
+          ' ouverture' +
+          (opens.length > 1 ? 's' : '') +
+          (openCut ? ' · <b>−' + stM2(openCut) + '</b>' : '')
+      : '—',
+    (opens.length
+      ? '<table class="st-table st-open"><thead><tr><th>Type</th><th>Mur</th><th>Nb</th><th>Largeur</th><th>Hauteur</th><th></th></tr></thead><tbody>' +
+        opens
+          .map(
+            (o, i) =>
+              '<tr>' +
+              sel(
+                'open-type',
+                i,
+                o.type,
+                C.STAIR_OPENING_TYPES.map((t) => [t, t]),
+                'Type de l’ouverture ' + (i + 1),
+              ) +
+              sel(
+                'open-wall',
+                i,
+                o.wall,
+                (letters.length ? letters : ['A']).map((t, k) => [k, t]),
+                'Mur de l’ouverture ' + (i + 1),
+              ) +
+              '<td><input data-st="open-n" data-i="' +
+              i +
+              '" type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="Nombre" value="' +
+              o.n +
+              '"></td>' +
+              cellInput('open-w', i, o.w, 'Largeur de l’ouverture ' + (i + 1)) +
+              cellInput('open-h', i, o.h, 'Hauteur de l’ouverture ' + (i + 1)) +
+              '<td><button type="button" class="link-action cursor-interaction" data-st-del="opening" data-i="' +
+              i +
+              '" aria-label="Retirer cette ouverture">✕</button></td></tr>',
+          )
+          .join('') +
+        '</tbody></table>'
+      : '<p class="muted">Aucune ouverture à ce niveau.</p>') +
+      (opens.length < C.MAX_STAIR_OPENINGS
+        ? '<button type="button" class="st-add cursor-interaction" data-st-add="opening">+ Ouverture</button>'
+        : '') +
+      '<p class="field-help">Largeur et hauteur en mètres. La surface est retirée du mur choisi.</p>',
   );
   const guardAcc = acc(
     'guard',
@@ -437,6 +510,7 @@ function renderStair(r) {
     stepsAcc +
     landingAcc +
     wallAcc +
+    openAcc +
     guardAcc +
     noteAcc +
     '<div class="st-foot"><span class="st-photos">📷 ' +
@@ -468,6 +542,7 @@ function renderStair(r) {
 function copyStairLevel(s, from, to) {
   to.landings = from.landings.map((y) => ({ ...y }));
   to.walls = from.walls.map((y) => ({ ...y }));
+  to.openings = (from.openings || []).map((y) => ({ ...y }));
   to.guard = from.guard;
   to.rail = from.rail;
   const a = stFlight(s, from),
@@ -538,6 +613,12 @@ function setupStair() {
       else if (f === 'landing-w') lv.landings[i].w = pos;
       else if (f === 'wall-l') lv.walls[i].l = pos;
       else if (f === 'wall-h') lv.walls[i].h = pos;
+      else if (f === 'open-type')
+        lv.openings[i].type = C.STAIR_OPENING_TYPES.includes(n.value) ? n.value : 'Autre';
+      else if (f === 'open-wall') lv.openings[i].wall = Math.max(0, parseInt(n.value, 10) || 0);
+      else if (f === 'open-n') lv.openings[i].n = pos ? Math.min(100, Math.round(pos)) : 1;
+      else if (f === 'open-w') lv.openings[i].w = pos;
+      else if (f === 'open-h') lv.openings[i].h = pos;
       else if (f === 'guard') lv.guard = pos;
       else if (f === 'rail') lv.rail = pos;
       else if (f === 'note') lv.note = n.value.slice(0, 4000);
@@ -584,13 +665,18 @@ function setupStair() {
           lv.walls.push({ l: null, h: null });
         if (d.stAdd === 'landing' && lv.landings.length < C.MAX_STAIR_LANDINGS)
           lv.landings.push({ l: null, w: null });
-        stairOpen = d.stAdd === 'wall' ? 'walls' : 'landing';
+        if (d.stAdd === 'opening') {
+          lv.openings ||= [];
+          if (lv.openings.length < C.MAX_STAIR_OPENINGS)
+            lv.openings.push({ type: 'Porte palière', wall: 0, n: 1, w: null, h: null });
+        }
+        stairOpen = d.stAdd === 'wall' ? 'walls' : d.stAdd === 'opening' ? 'openings' : 'landing';
       });
     if (d.stDel)
       return mutate(() => {
         const r = r0(),
           lv = stLevel(r),
-          list = d.stDel === 'wall' ? lv.walls : lv.landings,
+          list = d.stDel === 'wall' ? lv.walls : d.stDel === 'opening' ? lv.openings : lv.landings,
           i = +d.i;
         if (d.stDel === 'wall') {
           // Les murs suivants changent de lettre : on décale leurs revêtements avec eux.
@@ -601,6 +687,10 @@ function setupStair() {
             else delete r.surfaces[to];
           }
           delete r.surfaces['wall' + String.fromCharCode(65 + list.length - 1) + '_' + lv.lid];
+          // Ouvertures du mur retiré : retirées aussi ; celles des murs suivants suivent leur mur.
+          lv.openings = (lv.openings || [])
+            .filter((o) => o.wall !== i)
+            .map((o) => (o.wall > i ? { ...o, wall: o.wall - 1 } : o));
         }
         list.splice(i, 1);
       });

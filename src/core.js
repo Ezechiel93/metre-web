@@ -816,6 +816,8 @@ const MetreCore = (() => {
     MAX_STAIR_LEVELS = 40,
     MAX_STAIR_WALLS = 16,
     MAX_STAIR_LANDINGS = 4,
+    MAX_STAIR_OPENINGS = 12,
+    STAIR_OPENING_TYPES = ['Porte palière', 'Porte', 'Fenêtre', 'Trappe / gaine', 'Autre'],
     MAX_SKETCH = 200;
   const stairLid = () => 'n' + Math.random().toString(36).slice(2, 9);
   function stairLevel(name) {
@@ -829,6 +831,7 @@ const MetreCore = (() => {
         { l: null, h: null },
         { l: null, h: null },
       ],
+      openings: [],
       guard: null,
       rail: null,
       smoke: null,
@@ -875,15 +878,28 @@ const MetreCore = (() => {
     const steps = Number.isInteger(lv.steps) && lv.steps > 0 ? lv.steps : null;
     const per = okNum(s.perStep) ? s.perStep : 1;
     const landing = (lv.landings || []).filter((x) => okNum(x.l) && okNum(x.w));
+    // Ouvertures (porte palière, fenêtre…) : retirées du mur où elles sont, jamais en dessous de 0.
+    const openings = (lv.openings || []).filter(
+      (o) => okNum(o.w) && okNum(o.h) && Number.isInteger(o.wall) && o.wall >= 0,
+    );
+    const cut = (i) =>
+      openings
+        .filter((o) => o.wall === i)
+        .reduce((a, o) => a + (Number.isInteger(o.n) && o.n > 0 ? o.n : 1) * o.w * o.h, 0);
     const walls = (lv.walls || [])
-      .map((w, i) => ({ ...w, letter: stairLetter(i) }))
+      .map((w, i) => ({ ...w, letter: stairLetter(i), cut: cut(i) }))
       .filter((w) => okNum(w.l) && okNum(w.h));
     return {
       steps,
       stepArea: steps === null ? null : steps * per,
       landingArea: landing.length ? landing.reduce((a, x) => a + x.l * x.w, 0) : null,
-      walls: walls.map((w) => ({ ...w, area: w.l * w.h })),
-      wallArea: walls.length ? walls.reduce((a, w) => a + w.l * w.h, 0) : null,
+      walls: walls.map((w) => ({ ...w, area: Math.max(0, w.l * w.h - w.cut) })),
+      wallArea: walls.length ? walls.reduce((a, w) => a + Math.max(0, w.l * w.h - w.cut), 0) : null,
+      openings: openings.map((o) => ({
+        ...o,
+        n: Number.isInteger(o.n) && o.n > 0 ? o.n : 1,
+        letter: stairLetter(o.wall),
+      })),
       guard: okNum(lv.guard) ? lv.guard : null,
       rail: okNum(lv.rail) ? lv.rail : null,
     };
@@ -933,6 +949,7 @@ const MetreCore = (() => {
           wall: true,
           length: w.l,
           height: w.h,
+          cut: w.cut,
           letter: w.letter,
           ...meta,
         });
@@ -995,18 +1012,21 @@ const MetreCore = (() => {
         };
       }
       const profile = { start: x.height, end: x.height, max: x.height, sloped: false };
-      let bottom = 0;
+      let bottom = 0,
+        left = x.cut || 0; // surface des ouvertures, retirée en partant du bas du mur
       const zones = surface.zones.map((z, zi) => {
         const height = zi === surface.zones.length - 1 ? profile.max - bottom : z.height;
         const ok = Number.isFinite(height) && height > 0;
         const gross = ok ? wallBandArea(x.length, profile, bottom, bottom + height) : 0;
+        const deduction = Math.min(gross, left);
+        left -= deduction;
         const res = {
           ...z,
           height,
           bottom,
           gross,
-          deduction: 0,
-          net: gross,
+          deduction,
+          net: gross - deduction,
           valid: ok,
           problem: ok ? '' : 'hauteur des revêtements à revoir',
           heightProblem: !ok,
@@ -1026,8 +1046,8 @@ const MetreCore = (() => {
         profile,
         panel: undefined,
         gross: x.length * x.height,
-        deduction: 0,
-        net: x.length * x.height,
+        deduction: Math.min(x.length * x.height, x.cut || 0),
+        net: Math.max(0, x.length * x.height - (x.cut || 0)),
         treated: zones.reduce((a, z) => a + (z.treat && z.valid ? z.net : 0), 0),
         zones,
       };
@@ -1059,7 +1079,7 @@ const MetreCore = (() => {
       rows,
       issues: [],
       valid: true,
-      wallGross: sum('murs'),
+      wallGross: rows.filter((x) => x.wall).reduce((a, x) => a + x.gross, 0),
       wallNet: sum('murs'),
       treated: rows.reduce((a, x) => a + x.treated, 0),
       stair: {
@@ -1099,6 +1119,13 @@ const MetreCore = (() => {
         steps: Number.isInteger(lv.steps) && lv.steps > 0 && lv.steps <= 10000 ? lv.steps : null,
         landings: list(lv.landings, MAX_STAIR_LANDINGS).map((x) => ({ l: n(x?.l), w: n(x?.w) })),
         walls: list(lv.walls, MAX_STAIR_WALLS).map((x) => ({ l: n(x?.l), h: n(x?.h) })),
+        openings: list(lv.openings, MAX_STAIR_OPENINGS).map((o) => ({
+          type: STAIR_OPENING_TYPES.includes(o?.type) ? o.type : 'Autre',
+          wall: Number.isInteger(o?.wall) && o.wall >= 0 && o.wall < MAX_STAIR_WALLS ? o.wall : 0,
+          n: Number.isInteger(o?.n) && o.n > 0 && o.n <= 100 ? o.n : 1,
+          w: n(o?.w),
+          h: n(o?.h),
+        })),
         guard: n(lv.guard),
         rail: n(lv.rail),
         smoke: Number.isInteger(lv.smoke) && lv.smoke >= 0 && lv.smoke <= 4 ? lv.smoke : null,
@@ -2312,6 +2339,13 @@ const MetreCore = (() => {
       const t = (o.type || 'Ouverture').trim();
       menuiseries.set(t, (menuiseries.get(t) || 0) + (o.qty > 0 ? o.qty : 1));
     }
+    // Cage d'escalier : ouvertures par niveau, une ligne par niveau et par type.
+    if (r.shape === 'stair')
+      for (const lv of r.stair.levels)
+        for (const o of stairLevelSums(r.stair, lv).openings) {
+          const t = o.type + ' · ' + lv.name;
+          menuiseries.set(t, (menuiseries.get(t) || 0) + o.n);
+        }
     return [
       ...keep((c) => c === 'Mesure'),
       ...(pl === null
@@ -2570,6 +2604,8 @@ const MetreCore = (() => {
     MAX_STAIR_LEVELS,
     MAX_STAIR_WALLS,
     MAX_STAIR_LANDINGS,
+    MAX_STAIR_OPENINGS,
+    STAIR_OPENING_TYPES,
     MAX_SKETCH,
     ceilingPanels,
     panelArea,
