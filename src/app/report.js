@@ -294,7 +294,7 @@ function reportHtml(p) {
       rowsOf = [
         ['Menuiseries', of((c) => c === 'Menuiserie')],
         ['Éléments', of((c) => c === 'Élément')],
-        ['Mobilier rattaché', of((c) => c === 'Meuble rattaché')],
+        ['Mobilier fixe', of((c) => c === 'Meuble rattaché')],
         ['Mobilier libre', of((c) => c === 'Meuble libre')],
         ['Quantités', of((c) => c === 'Quantité')],
       ].filter(([, ls]) => ls.length);

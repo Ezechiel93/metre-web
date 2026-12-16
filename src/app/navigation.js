@@ -183,7 +183,7 @@ function setTab(value) {
       geometry: 'Toutes les mesures sont en mètres',
       openings: 'Sans ouverture ? Passez à la suite.',
       surfaces: 'Seules les surfaces cochées seront à traiter',
-      mobilier: 'Mobilier rattaché et libre',
+      mobilier: 'Mobilier fixe et libre',
       humidite: 'Valeurs en %, sans seuil',
       notes: 'Notes et quantités de la pièce',
       summary: 'Sauvegarde locale sur cet appareil',

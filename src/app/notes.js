@@ -190,6 +190,17 @@ const MOBILIER = {
     'Applique',
     'Plafonnier',
     'Étagère fixée',
+    // 0.36.0 (AvG, lot C) : salle de bains, WC, cuisine, buanderie, séjour.
+    'Lavabo',
+    'Baignoire',
+    'Bac à douche',
+    'Paroi de douche',
+    'Sèche-serviettes',
+    'Miroir',
+    'Lave-mains',
+    'Évier',
+    'Bac à laver',
+    'Cheminée',
   ],
   Libre: [
     'Canapé',
@@ -202,8 +213,134 @@ const MOBILIER = {
     'Buffet',
     'Bibliothèque',
     'Meuble TV',
+    'Table de chevet',
+    'Bureau (meuble)',
+    'Meuble à chaussures',
+    'Console',
+    'Étagère',
+    'Établi',
   ],
 };
+// 0.36.0 (AvG, retours tablette lot C) : le mobilier proposé dépend de la pièce. Le type de
+// pièce (ou, à défaut, son nom) donne l'ordre des boutons : les meubles habituels de la pièce
+// d'abord, tout le reste derrière « Autres ». Fixe / libre : chaque meuble a sa famille.
+const PIECES = [
+  {
+    key: 'sdb',
+    nom: 'Salle de bains',
+    re: /salle (de )?bains?|salle d.eau|\bsdb\b|douche/i,
+    Rattaché: [
+      'Meuble vasque',
+      'Lavabo',
+      'Baignoire',
+      'Bac à douche',
+      'Paroi de douche',
+      'Bloc WC',
+      'Sèche-serviettes',
+      'Miroir',
+    ],
+    Appareil: ['Lave-linge', 'Sèche-linge'],
+  },
+  {
+    key: 'wc',
+    nom: 'WC',
+    re: /\bwc\b|toilettes/i,
+    Rattaché: ['Bloc WC', 'Lave-mains', 'Étagère fixée'],
+  },
+  {
+    key: 'cuisine',
+    nom: 'Cuisine',
+    re: /cuisine|kitchenette/i,
+    Rattaché: [
+      'Meuble bas de cuisine',
+      'Meuble haut de cuisine',
+      'Plan de travail',
+      'Évier',
+      'Meuble colonne',
+    ],
+    Libre: ['Table', 'Chaise'],
+    Appareil: [
+      'Réfrigérateur',
+      'Four',
+      'Plaque de cuisson',
+      'Hotte',
+      'Lave-vaisselle',
+      'Micro-ondes',
+    ],
+  },
+  {
+    key: 'chambre',
+    nom: 'Chambre',
+    re: /chambre/i,
+    Rattaché: ['Placard', 'Dressing', 'Radiateur', 'Plafonnier'],
+    Libre: ['Lit', 'Table de chevet', 'Armoire', 'Commode', 'Bureau (meuble)', 'Chaise'],
+  },
+  {
+    key: 'sejour',
+    nom: 'Salon / séjour',
+    re: /s[ée]jour|salon|salle à manger|living/i,
+    Rattaché: ['Radiateur', 'Plafonnier', 'Applique', 'Cheminée'],
+    Libre: ['Canapé', 'Fauteuil', 'Table', 'Chaise', 'Meuble TV', 'Buffet', 'Bibliothèque'],
+  },
+  {
+    key: 'entree',
+    nom: 'Entrée',
+    re: /entr[ée]e|couloir|d[ée]gagement|palier|\bhall\b/i,
+    Rattaché: ['Placard', 'Radiateur', 'Plafonnier'],
+    Libre: ['Meuble à chaussures', 'Console'],
+  },
+  {
+    key: 'buanderie',
+    nom: 'Buanderie',
+    re: /buanderie|cellier/i,
+    Rattaché: ['Bac à laver', 'Étagère fixée', 'Placard'],
+    Appareil: ['Lave-linge', 'Sèche-linge', 'Réfrigérateur'],
+  },
+  {
+    key: 'bureau',
+    nom: 'Bureau',
+    re: /^bureau\b/i,
+    Rattaché: ['Placard', 'Étagère fixée'],
+    Libre: ['Bureau (meuble)', 'Chaise', 'Bibliothèque', 'Étagère'],
+  },
+  {
+    key: 'cave',
+    nom: 'Cave / garage',
+    re: /cave|garage|sous-sol|combles|grenier/i,
+    Rattaché: ['Étagère fixée'],
+    Libre: ['Étagère', 'Établi'],
+  },
+];
+// Le type choisi compte d'abord, puis le nom de la pièce (« Salle de bains 1er », « Cuisine »).
+const pieceOf = (r) =>
+  PIECES.find((x) => x.re.test(r?.type || '')) || PIECES.find((x) => x.re.test(r?.name || ''));
+let mobTypeOpen = false;
+function renderMobRoom(r) {
+  const piece = pieceOf(r),
+    box = q('#mw-mob-room');
+  box.innerHTML =
+    (piece
+      ? '<span class="mob-room-label">Meubles d’une <b>' +
+        esc(piece.nom.toLowerCase()) +
+        '</b> en premier</span><button type="button" class="link-action cursor-interaction" data-mob-type-toggle aria-expanded="' +
+        mobTypeOpen +
+        '">Changer</button>'
+      : '<span class="mob-room-label">Quelle pièce ? Les meubles habituels viendront en premier.</span>') +
+    (!piece || mobTypeOpen
+      ? '<div class="chips mob-room-types" role="group" aria-label="Type de pièce">' +
+        PIECES.map(
+          (x) =>
+            '<button type="button" class="chip cursor-interaction" data-mob-type="' +
+            esc(x.nom) +
+            '" aria-pressed="' +
+            (piece === x) +
+            '">' +
+            esc(x.nom) +
+            '</button>',
+        ).join('') +
+        '</div>'
+      : '');
+}
 // 0.18.0 (AvG) : l'électroménager détaillé, dans son propre bloc. Libre par défaut (un four
 // encastré passe en rattaché). « Électroménager » seul reste reconnu pour les anciens relevés.
 const APPAREILS = [
@@ -249,7 +386,9 @@ function mobPill(x) {
   );
 }
 function renderMobilier(r) {
-  const list = r.meubles || [];
+  const list = r.meubles || [],
+    piece = pieceOf(r);
+  renderMobRoom(r);
   for (const [kind, key] of [
     ['Rattaché', 'rattache'],
     ['Libre', 'libre'],
@@ -264,9 +403,12 @@ function renderMobilier(r) {
       ? mine.map(mobPill).join('')
       : '<p class="muted mob-empty">Aucun.</p>';
     const addKind = kind === 'Appareil' ? 'Libre' : kind,
-      names = kind === 'Appareil' ? APPAREILS : MOBILIER[kind],
-      folded = !mobMore.has(key) && names.length > MOB_SHOWN + 1,
-      shown = folded ? names.slice(0, MOB_SHOWN) : names;
+      family = kind === 'Appareil' ? APPAREILS : MOBILIER[kind],
+      first = piece ? piece[kind] || [] : family.slice(0, MOB_SHOWN),
+      names = [...new Set([...first, ...family])],
+      // Pièce connue : seulement ses meubles habituels (même aucun), le reste dans « Autres ».
+      folded = !mobMore.has(key) && names.length > first.length + 1,
+      shown = folded ? first : names;
     q('#mw-mob-add-' + key).innerHTML =
       shown
         .map(
@@ -284,7 +426,7 @@ function renderMobilier(r) {
         ? '<button type="button" class="chip chip-more cursor-interaction" data-mob-more="' +
           key +
           '" aria-expanded="false">Autres (' +
-          (names.length - MOB_SHOWN) +
+          (names.length - first.length) +
           ') ▾</button>'
         : '') +
       (kind === 'Appareil' || folded
@@ -327,7 +469,7 @@ function renderMobilier(r) {
         ? open.kind === 'Rattaché'
           ? 'Pas encastré'
           : 'Encastré'
-        : 'Passer en ' + (open.kind === 'Rattaché' ? 'libre' : 'rattaché')) +
+        : 'Passer en ' + (open.kind === 'Rattaché' ? 'libre' : 'fixe')) +
       '</button><button type="button" data-mob-delete class="quiet cursor-interaction">Retirer</button><button type="button" data-mob-close class="primary cursor-interaction">OK</button></div></div>'
     : '';
 }
@@ -449,11 +591,24 @@ function setupNotes() {
     if (!btn) return;
     const pill = btn.closest('[data-meuble]'),
       id = pill?.dataset.meuble || btn.closest('[data-item]')?.dataset.item;
+    if (btn.hasAttribute('data-mob-type-toggle')) {
+      mobTypeOpen = !mobTypeOpen;
+      renderMobilier(ctx().r);
+      return;
+    }
+    if (btn.hasAttribute('data-mob-type')) {
+      mobTypeOpen = false;
+      mobMore.clear();
+      const type = btn.dataset.mobType;
+      mutate(() => (ctx().r.type = type));
+      return;
+    }
     if (btn.hasAttribute('data-mob-more')) {
+      const before = qa('#mw-mob-add-' + btn.dataset.mobMore + ' [data-mob-add]').length;
       mobMore.add(btn.dataset.mobMore);
       renderMobilier(ctx().r);
       q(
-        '#mw-mob-add-' + btn.dataset.mobMore + ' [data-mob-add]:nth-child(' + (MOB_SHOWN + 1) + ')',
+        '#mw-mob-add-' + btn.dataset.mobMore + ' [data-mob-add]:nth-child(' + (before + 1) + ')',
       )?.focus();
       return;
     }

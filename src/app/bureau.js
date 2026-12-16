@@ -322,7 +322,7 @@ function renderBureau(p) {
       ) +
       list(
         x,
-        'Mobilier rattaché',
+        'Mobilier fixe',
         of((c) => c === 'Meuble rattaché'),
       ) +
       list(

@@ -6059,3 +6059,20 @@ html.metre-locked #mw-backup-nudge {
     align-self: center;
   }
 }
+
+/* --- 0.36.0 (AvG, retours tablette lot C) : mobilier selon la pièce --- */
+#metre-workbench .mob-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#metre-workbench .mob-room b {
+  color: var(--ink);
+}
+#metre-workbench .mob-room .mob-room-types {
+  flex: 1 1 100%;
+}
