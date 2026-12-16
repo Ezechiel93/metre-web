@@ -9,9 +9,11 @@
 // note). Sens du relevé au choix (« Je monte » / « Je descends »). Rien d'obligatoire.
 
 const STAIR_MODEL_LABEL = {
+  upal: 'Demi-tournant avec palier',
+  ubal: 'Demi-tournant balancé',
   droit: 'Droit',
   quart: 'Quart tournant',
-  demi: 'Demi-tournant',
+  demi: 'Deux volées (ancien modèle)',
   helico: 'Hélicoïdal',
   libre: 'Main levée',
 };
@@ -22,7 +24,32 @@ const STAIR_STEPS = (x, y, w, h, n, vertical = true) =>
       ? 'M' + x + ' ' + (y + ((i + 1) * h) / (n + 1)) + 'h' + w
       : 'M' + (x + ((i + 1) * w) / (n + 1)) + ' ' + y + 'v' + h,
   ).join('');
+// Demi-tournants « cas classique » (croquis d'AvG) : palier 1 en bas à gauche, volée qui
+// monte, demi-palier ou marches balancées en haut, volée qui revient vers le palier 2.
 const STAIR_MODELS_SVG = {
+  upal:
+    '<rect x="60" y="30" width="270" height="185"/><path d="M185 175V95H205V175M60 175H185M205 175H330M195 175V215' +
+    STAIR_STEPS(60, 95, 125, 80, 6) +
+    STAIR_STEPS(205, 95, 125, 80, 6) +
+    'M122 165V108m-8 10l8-10l8 10M268 108V165m-8-10l8 10l8-10M60 95H185M205 95H330' +
+    '"/>',
+  ubal:
+    '<rect x="60" y="30" width="270" height="185"/><path d="M185 175V95H205V175M60 175H185M205 175H330M195 175V215' +
+    STAIR_STEPS(60, 95, 125, 80, 6) +
+    STAIR_STEPS(205, 95, 125, 80, 6) +
+    'M122 165V108m-8 10l8-10l8 10M268 108V165m-8-10l8 10l8-10' +
+    [
+      [60, 62],
+      [95, 30],
+      [150, 30],
+      [195, 30],
+      [240, 30],
+      [295, 30],
+      [330, 62],
+    ]
+      .map(([x, y]) => 'M195 95L' + x + ' ' + y)
+      .join('') +
+    '"/>',
   droit:
     '<rect x="60" y="30" width="270" height="185"/><path d="M150 32V213M240 32V213' +
     STAIR_STEPS(150, 32, 90, 181, 9) +
@@ -56,6 +83,10 @@ const STAIR_MODELS_SVG = {
     '"/>',
   libre: '',
 };
+const STAIR_MODEL_TEXT = {
+  upal: '<text x="122" y="202">P1</text><text x="268" y="202">P2</text><text x="195" y="68" font-size="12" font-weight="400">demi-palier</text>',
+  ubal: '<text x="122" y="202">P1</text><text x="268" y="202">P2</text>',
+};
 const STAIR_LETTERS =
   '<text x="195" y="22">A</text><text x="345" y="127">B</text><text x="195" y="236">C</text><text x="45" y="127">D</text>';
 // Schéma complet (modèle + traits au doigt) ; sert à l'écran et dans le rapport PDF.
@@ -70,6 +101,7 @@ function stairSketchSvg(r, id = '') {
     (STAIR_MODELS_SVG[s.model] || '') +
     '</g><g class="st-letters" text-anchor="middle" font-size="14" font-weight="700">' +
     (s.model === 'libre' ? '' : STAIR_LETTERS) +
+    (STAIR_MODEL_TEXT[s.model] || '') +
     '</g><g class="st-strokes" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
     (s.sketch || []).map(strokePath).join('') +
     '</g></svg>'
@@ -348,16 +380,18 @@ function renderStair(r) {
     esc(STAIR_MODEL_LABEL[s.model]) +
     (s.sketch.length ? ' · annoté' : '') +
     '</span></summary><div class="st-body"><label class="st-field">Modèle<select data-st="model">' +
-    C.STAIR_MODELS.map(
-      (k) =>
-        '<option value="' +
-        k +
-        '"' +
-        (k === s.model ? ' selected' : '') +
-        '>' +
-        STAIR_MODEL_LABEL[k] +
-        '</option>',
-    ).join('') +
+    C.STAIR_MODELS.filter((k) => k !== 'demi' || k === s.model)
+      .map(
+        (k) =>
+          '<option value="' +
+          k +
+          '"' +
+          (k === s.model ? ' selected' : '') +
+          '>' +
+          STAIR_MODEL_LABEL[k] +
+          '</option>',
+      )
+      .join('') +
     '</select></label><div class="st-sketch-wrap' +
     (stDrawOn(r) ? ' is-drawing' : '') +
     '">' +
@@ -483,7 +517,7 @@ function setupStair() {
         v = C.draftNumber(n.value),
         pos = v !== null && Number.isFinite(v) && v > 0 && v <= 100000 ? v : null,
         i = +n.dataset.i;
-      if (f === 'model') s.model = C.STAIR_MODELS.includes(n.value) ? n.value : 'demi';
+      if (f === 'model') s.model = C.STAIR_MODELS.includes(n.value) ? n.value : 'upal';
       else if (f === 'ceilingSame') s.ceilingSame = n.checked;
       else if (f === 'perStep') s.perStep = pos && pos <= 100 ? pos : 1;
       else if (f === 'steps') {

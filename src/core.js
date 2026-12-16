@@ -810,7 +810,7 @@ const MetreCore = (() => {
   // palier, ses murs, son enfumage et sa note. Rien d'obligatoire : un champ vide ne compte pas.
   // Clés des surfaces : floorS_<n> (marches), floorP_<n> (palier), ceilingS_<n> (sous-face),
   // ceilingP_<n> (plafond du palier), wallA_<n>… (murs) ; <n> = repère du niveau (lid).
-  const STAIR_MODELS = ['droit', 'quart', 'demi', 'helico', 'libre'],
+  const STAIR_MODELS = ['upal', 'ubal', 'droit', 'quart', 'helico', 'libre', 'demi'],
     STAIR_LID = /^[a-z0-9]{2,12}$/,
     STAIR_KEY = /^(floor[SP]|ceiling[SP]|wall[A-P])_([a-z0-9]{2,12})$/,
     MAX_STAIR_LEVELS = 40,
@@ -857,7 +857,7 @@ const MetreCore = (() => {
       shape: 'stair',
       surfaces: {},
       stair: {
-        model: 'demi',
+        model: 'upal',
         dir: 'up',
         perStep: 1,
         ceilingSame: true,
@@ -1120,7 +1120,7 @@ const MetreCore = (() => {
       });
     }
     return {
-      model: STAIR_MODELS.includes(v.model) ? v.model : 'demi',
+      model: STAIR_MODELS.includes(v.model) ? v.model : 'upal',
       dir: v.dir === 'down' ? 'down' : 'up',
       perStep: okNum(v.perStep) && v.perStep <= 100 ? v.perStep : 1,
       ceilingSame: v.ceilingSame !== false,
