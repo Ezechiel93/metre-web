@@ -570,6 +570,62 @@ function itemInput(e) {
 // seuls, collés au-dessus du clavier Samsung (gardé pour la dictée, les accents, la
 // correction), avec « ✓ OK » pour revenir à la pièce. Plus rien ne saute ni ne se cache.
 // Au doigt seulement ; sur PC, rien ne change.
+// 0.40.1 (AvG « j'aimais bien ça ») : gros bouton « 🎤 Dicter ». Dictée de Chrome (le son part
+// chez Google, AvG prévenu) ; au doigt seulement et si Chrome la propose, sinon rien ne s'affiche.
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechOk = () => !!Speech && !!window.matchMedia?.('(pointer: coarse)').matches;
+let dict = null;
+function dictPaint() {
+  qa('[data-note-dict]').forEach((b) => {
+    b.classList.toggle('is-rec', !!dict);
+    b.textContent = dict
+      ? '■ Arrêter'
+      : b.closest('.note-head')
+        ? '🎤 Dicter'
+        : '🎤 Dicter une note';
+  });
+}
+function dictStop() {
+  if (!dict) return;
+  const d = dict;
+  dict = null;
+  try {
+    d.stop();
+  } catch {}
+  dictPaint();
+}
+function dictStart() {
+  const ta = q('#mw-room-notes');
+  dict = new Speech();
+  dict.lang = 'fr-FR';
+  dict.continuous = true;
+  dict.interimResults = false;
+  dict.onresult = (e) => {
+    let said = '';
+    for (let i = e.resultIndex; i < e.results.length; i++)
+      if (e.results[i].isFinal) said += e.results[i][0].transcript;
+    said = said.trim();
+    if (!said) return;
+    const v = ta.value.replace(/\s+$/, ''),
+      cap = !v || /[.!?\n]$/.test(v);
+    ta.value = (v + (v ? ' ' : '') + (cap ? said[0].toUpperCase() + said.slice(1) : said)).slice(
+      0,
+      4000,
+    );
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  dict.onend = () => {
+    dict = null;
+    dictPaint();
+  };
+  dict.onerror = dict.onend;
+  try {
+    dict.start();
+  } catch {
+    dict = null;
+  }
+  dictPaint();
+}
 let noteHead = null;
 function noteModeOn() {
   const field = q('#mw-room-notes').closest('label');
@@ -577,7 +633,10 @@ function noteModeOn() {
     noteHead = document.createElement('div');
     noteHead.className = 'note-head';
     noteHead.innerHTML =
-      '<strong></strong><span class="note-mic">🎤 micro du clavier pour dicter</span>' +
+      '<strong></strong>' +
+      (speechOk()
+        ? '<button type="button" class="note-dict cursor-interaction" data-note-dict>🎤 Dicter</button>'
+        : '<span class="note-mic">🎤 micro du clavier pour dicter</span>') +
       '<button type="button" class="note-ok cursor-interaction">✓ OK</button>';
   }
   noteHead.querySelector('strong').textContent = 'Notes · ' + (ctx().r.name || 'Pièce');
@@ -587,6 +646,7 @@ function noteModeOn() {
   root.classList.add('note-mode');
 }
 function noteModeOff() {
+  dictStop();
   if (!root.classList.contains('note-mode')) return;
   const field = q('#mw-room-notes').closest('label');
   root.classList.remove('note-mode');
@@ -606,7 +666,25 @@ function setupNoteMode() {
   };
   field.addEventListener('pointerdown', keep);
   field.addEventListener('mousedown', keep);
+  if (speechOk()) {
+    const big = document.createElement('button');
+    big.type = 'button';
+    big.className = 'note-dict note-dict-big cursor-interaction';
+    big.dataset.noteDict = '';
+    big.textContent = '🎤 Dicter une note';
+    field.after(big);
+    big.addEventListener('click', () => {
+      ta.focus();
+      if (!dict) dictStart();
+    });
+  }
   field.addEventListener('click', (e) => {
+    if (e.target.closest('[data-note-dict]')) {
+      e.preventDefault();
+      if (dict) dictStop();
+      else dictStart();
+      return;
+    }
     if (e.target.closest('.note-ok')) {
       e.preventDefault();
       ta.blur();
