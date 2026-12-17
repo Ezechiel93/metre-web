@@ -239,7 +239,6 @@ function renderEmpty() {
   q('#mw-building-name').value = b?.name || '';
   q('#mw-floor-name').value = f?.name || '';
   q('#mw-head-ceiling-tile').hidden = true;
-  q('.room-tools').hidden = true;
   q('.steps').hidden = true;
   q('.next-bar').hidden = true;
   qa('[role="tabpanel"]').forEach((n) => (n.hidden = true));

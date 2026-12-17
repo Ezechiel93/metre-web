@@ -72,7 +72,7 @@ function keyboardCheck() {
   }
   const focused = typing(document.activeElement);
   if (!focused) fullHeight = Math.max(fullHeight, h);
-  const open = compactTop() && focused && fullHeight - h > 150;
+  const open = compactTop() && focused && (fullHeight - h > 150 || padFor(document.activeElement));
   if (open === root.classList.contains('kb-open')) return;
   // 0.34.0 (AvG, point 10) : ouvrir ou fermer le clavier masque ou remet l'en-tête au-dessus
   // du champ, et la page sautait. Le champ en cours (ou le dernier touché) reste à sa place.
@@ -91,14 +91,19 @@ function keepFieldVisible(el) {
   // 0.34.0 (AvG, point 10) : on ne fait défiler que si le champ est caché (sous le clavier
   // ou sous l'en-tête collé), et juste ce qu'il faut. Avant, chaque champ touché était
   // ramené en bas de l'écran : la page montait ou descendait à chaque toucher.
-  const box = (el.closest('label') || el).getBoundingClientRect(),
-    bottom = (window.visualViewport?.height || window.innerHeight) - 12,
+  // 0.39.0 (AvG) : pour une ouverture, on garde aussi le choix du mur visible sous le plan.
+  const form = el.closest('#mw-opening-form'),
+    near = form?.querySelector('#mw-opening-wall')?.closest('label'),
+    box = (el.closest('label') || el).getBoundingClientRect(),
+    bottom = (window.visualViewport?.height || window.innerHeight) - padHeight() - 12,
     stuck = ['.workspace-context', root.classList.contains('is-opening') && '.visit-plan .plan-box']
       .filter(Boolean)
       .map((sel) => q(sel)?.getBoundingClientRect().bottom || 0),
     top = Math.max(0, ...stuck) + 8;
+  const nb = near?.offsetParent ? near.getBoundingClientRect() : null,
+    first = nb && box.bottom - nb.top <= bottom - top ? Math.min(nb.top, box.top) : box.top;
   if (box.bottom > bottom) window.scrollBy(0, box.bottom - bottom);
-  else if (box.top < top) window.scrollBy(0, box.top - top);
+  else if (first < top) window.scrollBy(0, first - top);
 }
 // Le mur en cours de saisie est marqué sur le plan.
 let wallInFocus = '';
@@ -714,6 +719,7 @@ function setupVisit() {
   fullWidth = window.innerWidth;
   window.visualViewport?.addEventListener('resize', keyboardCheck);
   window.addEventListener('resize', keyboardCheck);
+  setupPad();
   root.addEventListener('focusin', (e) => {
     if (typing(e.target)) lastField = e.target;
     keyboardCheck();
@@ -828,4 +834,292 @@ function setupVisit() {
     true,
   );
   darkQuery = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+}
+
+// ── 0.39.0 : pavé Métré (vidéo AvG du 17/12) ───────────────────────────────────────────
+// Sur tablette, le clavier Samsung prenait la moitié de l'écran et Chrome recadrait la page
+// à chaque ouverture : « on voit plus du tout ce qu'on fait ». Au doigt, les mesures se
+// tapent sur un pavé compact de l'appli : Chrome n'ouvre plus son clavier (inputmode none),
+// la page ne bouge plus, le plan reste visible. Le clavier texte reste pour les noms/notes.
+const pad = document.createElement('div');
+let padField = null,
+  padHeld = false,
+  padBuf = '',
+  padFresh = true;
+const padTouch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
+const padEligible = (el) =>
+  !!el?.matches?.('input[type="number"]') &&
+  root.contains(el) &&
+  !el.readOnly &&
+  !el.disabled &&
+  padTouch();
+function padFor(el) {
+  return !!el && el === padField && !pad.hidden;
+}
+function padHeight() {
+  return pad.hidden ? 0 : pad.offsetHeight;
+}
+function padLabel(el) {
+  const label = el.closest('label');
+  let name = el.getAttribute('aria-label') || '';
+  if (!name && label) {
+    const span = label.querySelector(':scope > span:not(.unit-input)'),
+      copy = (span || label).cloneNode(true);
+    copy.querySelectorAll('.unit-input, input, select, small, .muted').forEach((n) => n.remove());
+    name = copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+  name = name.replace(/\s*\((m|cm|m²|ml|u|m³|%)\)\s*$/, '');
+  const w = wallOf(el),
+    walls =
+      w.length > 1
+        ? ' · murs <b>' + w[0] + '</b> et <b>' + w[1] + '</b>'
+        : w && !/^mur\b/i.test(name)
+          ? ' · mur <b>' + w + '</b>'
+          : '';
+  return esc(name || 'Mesure') + walls;
+}
+const padShown = () => (padBuf === '' ? '' : padBuf.replace('.', ','));
+function padPaint() {
+  if (!padField) return;
+  pad.querySelector('.pad-name').innerHTML = padLabel(padField);
+  pad.querySelector('.pad-value').textContent = padShown() || '—';
+  pad.querySelector('.pad-unit').textContent = padUnit();
+  pad.querySelector('[data-pad="prev"]').disabled = !padSibling(-1);
+  // Raccourcis terrain : hauteur de la pièce d'avant ; « 360 » tapé en cm → 3,60 m.
+  const quick = [],
+    unit = pad.querySelector('.pad-unit').textContent,
+    n = Number(padBuf);
+  if (unit === 'm' && !padBuf.includes('.') && n >= 20 && n < 10000)
+    quick.push([String(n / 100), 'en cm ? → ' + fmt(n / 100) + ' m', 'warn']);
+  else if (padFresh) quick.push(...padSuggest(padField));
+  const row = pad.querySelector('.pad-quick');
+  row.hidden = !quick.length;
+  // Beaucoup de valeurs (hauteurs) : elles passent sur leur propre ligne, toutes visibles.
+  row.classList.toggle('is-wide', quick.length > 4);
+  row.innerHTML = quick
+    .map(
+      ([v, t, cls]) =>
+        '<button type="button" class="' +
+        (cls || '') +
+        '" data-pad="quick" data-quick="' +
+        esc(v) +
+        '" aria-pressed="' +
+        (Number(v) === Number(padField.value) && padField.value !== '') +
+        '">' +
+        esc(t) +
+        '</button>',
+    )
+    .join('');
+}
+// Valeurs du métier proposées en un toucher (rien n'est rempli d'office, AvG).
+const PAD_USUAL = {
+  h: ['2.3', '2.4', '2.5', '2.6', '2.7', '2.8', '2.9', '3'], // AvG : de 2,30 à 3 m
+  Porte: { width: ['0.73', '0.83', '0.93', '0.63'], height: ['2.04', '2.15'] },
+  Fenêtre: {
+    width: ['0.6', '0.8', '1', '1.2'],
+    height: ['1.15', '1.35', '0.95'],
+    bottom: ['0.9', '1'],
+  },
+  'Porte-fenêtre': { width: ['1.2', '1.4', '0.8'], height: ['2.15', '2.25'] },
+  marches: ['13', '14', '15', '16', '17'],
+};
+function padSuggest(el) {
+  const out = [],
+    add = (v, label) => {
+      if (v === '' || v == null || out.some((x) => Number(x[0]) === Number(v))) return;
+      out.push([String(v), label || fmt(Number(v))]);
+    };
+  if (el.id === 'mw-h') {
+    const prev = q('#mw-suggest-height [data-suggest-height]');
+    // ↺ = hauteur de la pièce d'avant.
+    if (prev) add(prev.dataset.suggestHeight, fmt(+prev.dataset.suggestHeight) + ' ↺');
+    PAD_USUAL.h.forEach((v) => add(v));
+  } else if (/^mw-opening-(width|height|bottom)$/.test(el.id)) {
+    const kind = PAD_USUAL[q('#mw-opening-type').value];
+    (kind?.[el.id.slice(11)] || []).forEach((v) => add(v));
+  } else if (el.closest('#mw-pane-geometry')) {
+    // Murs : les longueurs déjà tapées dans la pièce (mur opposé, même côté).
+    qa('#mw-pane-geometry input[type=number]')
+      .filter((n) => n !== el && n.id !== 'mw-h' && n.offsetParent !== null && Number(n.value) > 0)
+      .slice(0, 4)
+      .forEach((n) => add(n.value));
+  } else if (
+    /marche/i.test(el.closest('label')?.textContent || el.getAttribute('aria-label') || '')
+  )
+    PAD_USUAL.marches.forEach((v) => add(v));
+  return out.slice(0, 9);
+}
+function padSibling(dir) {
+  if (!padField) return null;
+  const scope = padField.closest('[role="tabpanel"], dialog, form, .card') || root;
+  const list = [...scope.querySelectorAll('input[type="number"]')].filter(
+    (n) => n.offsetParent !== null && !n.disabled && !n.readOnly,
+  );
+  const i = list.indexOf(padField);
+  return i < 0 ? null : list[i + dir] || null;
+}
+function padOpen(el) {
+  padField = el;
+  padBuf = el.value;
+  padHeld = false;
+  padFresh = true;
+  pad.hidden = false;
+  root.classList.add('pad-open');
+  root.style.setProperty('--pad-h', pad.offsetHeight + 'px');
+  padPaint();
+  keyboardCheck();
+  requestAnimationFrame(() => {
+    keepFieldVisible(el);
+    padShowPlan(el);
+  });
+}
+// En Mesures, on garde le plan entier au-dessus des champs quand la place le permet.
+function padShowPlan(el) {
+  const plan = el.closest('#mw-pane-geometry') && q('.visit-plan .plan-box');
+  if (!plan?.offsetParent) return;
+  const top = (q('.workspace-context')?.getBoundingClientRect().bottom || 0) + 6,
+    p = plan.getBoundingClientRect(),
+    f = (el.closest('label') || el).getBoundingClientRect(),
+    bottom = window.innerHeight - padHeight() - 8;
+  if (p.top >= top || f.top < p.top) return;
+  const shift = Math.min(top - p.top, bottom - f.bottom);
+  if (shift > 0) window.scrollBy(0, -shift);
+}
+function padClose() {
+  if (pad.hidden) return;
+  pad.hidden = true;
+  padField = null;
+  root.classList.remove('pad-open');
+  keyboardCheck();
+}
+function padWrite() {
+  const el = padField;
+  if (!el) return;
+  // « 3, » s'affiche sur le pavé ; le champ reçoit déjà « 3 » (un champ nombre refuse « 3. »).
+  const v = padBuf.endsWith('.') ? padBuf.slice(0, -1) : padBuf;
+  // Vidéo AvG : « 360 » tapé pour 3,60 m faisait passer le plan à 360 m le temps de la frappe.
+  // Une mesure en mètres de 20 ou plus attend d'être confirmée (« en cm ? » ou Suivant).
+  padHeld = padUnit() === 'm' && Number(v) >= 20;
+  if (!padHeld) {
+    el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  padPaint();
+}
+function padCommit() {
+  const el = padField;
+  if (!el) return;
+  if (padHeld) {
+    padHeld = false;
+    el.value = padBuf.endsWith('.') ? padBuf.slice(0, -1) : padBuf;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+const padUnit = () =>
+  padField?.closest('.unit-input')?.querySelector('.unit')?.textContent ||
+  (padField?.closest('label')?.textContent.match(/\((m|cm|m²|ml|m³|%)\)/) || [])[1] ||
+  '';
+function padKey(k) {
+  const el = padField;
+  if (!el) return;
+  if (k === 'ok') {
+    padCommit();
+    el.blur();
+    return padClose();
+  }
+  if (k === 'next' || k === 'prev') {
+    const geo = el.closest('#mw-pane-geometry');
+    if (k === 'next' && geo) {
+      if (padHeld) padCommit();
+      // Même enchaînement que la touche Entrée (dernier champ : onglet suivant).
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      if (document.activeElement === el) {
+        el.blur();
+        padClose();
+      }
+      return;
+    }
+    const to = padSibling(k === 'next' ? 1 : -1);
+    padCommit();
+    if (to) to.focus();
+    else {
+      el.blur();
+      padClose();
+    }
+    return;
+  }
+  if (k === 'del') padBuf = padFresh ? '' : padBuf.slice(0, -1);
+  else if (k === 'sep') {
+    if (padFresh) padBuf = '0.';
+    else if (!padBuf.includes('.')) padBuf = (padBuf || '0') + '.';
+  } else if (/^\d$/.test(k)) {
+    padBuf = padFresh ? k : padBuf === '0' ? k : padBuf + k;
+    const [, dec = ''] = padBuf.split('.');
+    if (dec.length > 2 || padBuf.length > 9) padBuf = padBuf.slice(0, -1);
+  }
+  padFresh = false;
+  padWrite();
+}
+function setupPad() {
+  pad.id = 'mw-pad';
+  pad.className = 'num-pad';
+  pad.hidden = true;
+  pad.setAttribute('role', 'group');
+  pad.setAttribute('aria-label', 'Pavé numérique');
+  const key = (k, label, cls = '') =>
+    '<button type="button" class="' + cls + '" data-pad="' + k + '">' + label + '</button>';
+  // v2 (AvG : « pratique, pas toute la place, suggestions terrain et métier ») : touches
+  // compactes, « Suivant » sous le pouce, valeurs usuelles du champ en un toucher.
+  // v3 (AvG : « la tablette est petite ») : deux rangées seulement, valeurs du métier
+  // sur la ligne du titre. ≈ 150 px de haut.
+  pad.innerHTML =
+    '<div class="pad-head"><span class="pad-name"></span><span class="pad-quick" hidden></span><strong class="pad-value"></strong><span class="pad-unit">m</span>' +
+    key('ok', '✓ OK', 'pad-close') +
+    '</div><div class="pad-keys">' +
+    [1, 2, 3, 4, 5].map((n) => key(n, n)).join('') +
+    key('sep', ',') +
+    key('del', '⌫', 'pad-side" aria-label="Effacer') +
+    [6, 7, 8, 9, 0].map((n) => key(n, n)).join('') +
+    key('prev', '‹', 'pad-side" aria-label="Mesure précédente') +
+    key('next', 'Suiv. ›', 'pad-next') +
+    '</div>';
+  root.append(pad);
+  // Le pavé ne prend jamais le focus : le champ reste actif pendant la frappe.
+  pad.addEventListener('pointerdown', (e) => e.preventDefault());
+  pad.addEventListener('mousedown', (e) => e.preventDefault());
+  pad.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pad]');
+    if (!b || b.disabled) return;
+    navigator.vibrate?.(8);
+    if (b.dataset.quick !== undefined) {
+      padBuf = b.dataset.quick;
+      padFresh = false;
+      return padWrite();
+    }
+    padKey(b.dataset.pad);
+  });
+  // Avant que Chrome n'ouvre son clavier : au doigt, les champs nombre passent en inputmode none.
+  root.addEventListener(
+    'pointerdown',
+    (e) => {
+      const el = e.target.closest?.('input[type="number"]');
+      if (el && e.pointerType !== 'mouse' && padEligible(el)) el.setAttribute('inputmode', 'none');
+    },
+    true,
+  );
+  root.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (padEligible(el)) {
+      el.setAttribute('inputmode', 'none');
+      padOpen(el);
+    } else if (!pad.contains(el)) padClose();
+  });
+  root.addEventListener('focusout', (e) => {
+    if (e.target !== padField) return;
+    if (padHeld) padCommit();
+    setTimeout(() => {
+      if (document.activeElement !== padField) padClose();
+    }, 0);
+  });
 }

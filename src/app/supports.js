@@ -438,7 +438,10 @@ function setupSupports() {
       editorOpen = true;
       render();
       if (d.pickBands !== undefined) q('#mw-zone-add')?.click();
-      q('[data-zone-field="finish"][data-zone-index="0"]')?.focus();
+      // Au doigt, la liste s'affiche sous le champ : pas de clavier tant qu'on n'écrit pas.
+      const field = q('[data-zone-field="finish"][data-zone-index="0"]');
+      if (padTouch()) field?.closest('.zone-row')?.scrollIntoView({ block: 'nearest' });
+      else field?.focus();
       return;
     }
     render();

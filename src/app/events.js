@@ -28,8 +28,6 @@ function setupEvents() {
     const btn = e.target.closest('button');
     if (!btn || btn.disabled) return;
     if (btn.closest('.file-dropdown')) btn.closest('details').open = false;
-    const roomTools = btn.closest('.room-tools');
-    if (roomTools) roomTools.open = false;
     const d = btn.dataset;
     if (d.delete) {
       requestDeletion(d.delete);
@@ -52,6 +50,14 @@ function setupEvents() {
       return;
     }
     if (d.shape) {
+      // 0.39.0 (AvG) : changer de forme ne fait plus sauter la page ; le bouton touché
+      // reste sous le doigt même si le dessin au-dessus change de hauteur.
+      const sel = '#mw-shapes [data-shape="' + d.shape + '"]',
+        before = btn.closest('#mw-shapes') ? btn.getBoundingClientRect().top : null;
+      requestAnimationFrame(() => {
+        const after = before === null ? null : q(sel)?.getBoundingClientRect();
+        if (after?.height) window.scrollBy(0, after.top - before);
+      });
       mutate(() => {
         const r = ctx().r,
           previous = r.shape;
@@ -204,6 +210,13 @@ function setupEvents() {
       editorOpen = true;
       renderSurfaces(ctx().r, C.measure(ctx().r));
       q('#mw-zone-wall').focus();
+      return;
+    }
+    if (d.zonePick !== undefined) {
+      mutate(() => {
+        const z = ctx().r.surfaces[zoneWall]?.zones[+d.zonePick];
+        if (z) z.finish = d.value;
+      });
       return;
     }
     if (d.removeZone !== undefined) {

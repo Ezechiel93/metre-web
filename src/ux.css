@@ -6448,3 +6448,192 @@ html.metre-locked #mw-backup-nudge {
   width: 3.6em;
   padding-inline: 6px;
 }
+
+/* 0.39.0 : pavé Métré (au doigt, à la place du clavier Samsung pour les mesures).
+   Deux rangées (≈ 150 px contre ≈ 480 pour Samsung), valeurs du métier sur la ligne du titre. */
+#metre-workbench .num-pad {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--bar);
+  border-top: 2px solid var(--brand);
+  box-shadow: 0 -8px 24px light-dark(#19302220, #0008);
+}
+#metre-workbench .num-pad .pad-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 640px;
+  margin: 0 auto 6px;
+  min-height: 36px;
+  color: var(--sub);
+  font-size: 15px;
+}
+#metre-workbench .num-pad .pad-name {
+  flex: 0 1 auto;
+  max-width: 45%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#metre-workbench .num-pad .pad-name b {
+  color: var(--brand);
+}
+#metre-workbench .num-pad .pad-quick {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#metre-workbench .num-pad .pad-quick[hidden] {
+  display: none;
+}
+#metre-workbench .num-pad .pad-quick button {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+#metre-workbench .num-pad .pad-quick button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .num-pad .pad-quick button.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#metre-workbench .num-pad .pad-value {
+  margin-left: auto;
+  color: var(--ink);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+#metre-workbench .num-pad .pad-unit {
+  min-width: 22px;
+}
+#metre-workbench .num-pad .pad-close {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+#metre-workbench .num-pad .pad-keys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr) 1.5fr;
+  grid-auto-rows: 44px;
+  gap: 6px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+#metre-workbench .num-pad .pad-keys button {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+#metre-workbench .num-pad .pad-keys button:active {
+  background: var(--sel-soft);
+  transform: scale(0.97);
+}
+#metre-workbench .num-pad .pad-keys .pad-side {
+  background: var(--soft);
+  font-size: 19px;
+}
+#metre-workbench .num-pad .pad-keys .pad-next {
+  background: var(--brand);
+  color: var(--on-brand);
+  border-color: transparent;
+  font-size: 20px;
+}
+#metre-workbench .num-pad button:disabled {
+  opacity: 0.35;
+}
+#metre-workbench.pad-open {
+  padding-bottom: var(--pad-h, 300px);
+}
+#metre-workbench .num-pad[hidden] {
+  display: none !important;
+}
+/* 0.39.0 : revêtement en un toucher dans l'éditeur détaillé (au doigt). */
+#metre-workbench .zone-row .zone-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+#metre-workbench .zone-row .zone-chips button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+#metre-workbench .zone-row .zone-chips button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+/* Pavé ouvert en Mesures : plan réduit au-dessus des champs, sans légende. */
+@media (max-width: 900px) {
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    height: clamp(120px, calc(100dvh - var(--pad-h, 300px) - 330px), 300px);
+  }
+  #metre-workbench.pad-open[data-tab='geometry'] #mw-free-canvas {
+    height: clamp(130px, calc(100dvh - var(--pad-h, 300px) - 320px), 320px);
+  }
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-heading,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-legend,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan #mw-plan-legend,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-pick,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan #mw-draw-shape {
+    display: none !important;
+  }
+}
+#metre-workbench .num-pad .pad-head > :not(.pad-quick) {
+  flex: none;
+  white-space: nowrap;
+}
+#metre-workbench .num-pad .pad-head .pad-name {
+  max-width: 40%;
+}
+#metre-workbench .num-pad .pad-head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+#metre-workbench .num-pad .pad-quick.is-wide {
+  order: 5;
+  flex-basis: 100%;
+  justify-content: space-between;
+}
+#metre-workbench .num-pad .pad-quick.is-wide button {
+  flex: 1 1 0;
+  padding: 0 4px;
+}

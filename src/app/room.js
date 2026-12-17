@@ -130,6 +130,25 @@ function renderSurfaces(r, m) {
             '" maxlength="120" value="' +
             esc(z.finish) +
             '" placeholder="Choisir ou écrire…"></label>' +
+            // 0.39.0 (AvG) : au doigt, le revêtement se choisit en un toucher, sans clavier.
+            (padTouch()
+              ? '<div class="zone-chips">' +
+                [...FINISH_BY[surfaceFamily(zoneWall, r)], ...finishes]
+                  .map(
+                    (v) =>
+                      '<button type="button" class="cursor-interaction" data-zone-pick="' +
+                      i +
+                      '" data-value="' +
+                      esc(v) +
+                      '" aria-pressed="' +
+                      (v === z.finish) +
+                      '">' +
+                      esc(v) +
+                      '</button>',
+                  )
+                  .join('') +
+                '</div>'
+              : '') +
             // 0.10.3 (AvG) : le revêtement compte ; le support est facultatif. 0.18.0 : toujours
             // affiché à côté du revêtement (replié, il tombait de travers sur PC).
             '<label>Support <small class="muted">(facultatif)</small><input data-zone-field="support" data-zone-index="' +
@@ -427,7 +446,6 @@ function render() {
         : 'Relevé de la pièce';
   q('#mw-projects').disabled = false;
   q('#mw-head-ceiling-tile').hidden = false;
-  q('.room-tools').hidden = false;
   q('.steps').hidden = false;
   q('.next-bar').hidden = false;
   if (r.shape === 'l' && !Array.isArray(r.lWalls)) r.lWalls = C.lWallValues(r);
