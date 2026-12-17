@@ -606,7 +606,8 @@ const tapOk = document.createElement('div');
 const coarse = window.matchMedia('(pointer: coarse)');
 let tapOkTimer = 0;
 function tapLabel(btn) {
-  const text = (btn.textContent || '').replace(/^\+\s*/, '').trim();
+  let text = (btn.textContent || '').replace(/^\+\s*/, '').trim();
+  if (btn.closest('.deposit-sub')) text = 'Déposer ' + text.toLowerCase();
   if (btn.matches('[data-smoke]')) return 'Enfumage : ' + text;
   if (btn.matches('[data-walls-action]')) return 'Murs : ' + text;
   if (btn.matches('[data-surface-action]')) {
@@ -663,7 +664,7 @@ function setupVisit() {
   planLegend.id = 'mw-plan-legend';
   planLegend.className = 'plan-legend';
   planLegend.innerHTML =
-    '<span class="is-nettoyer">nettoyer</span><span class="is-deposer">déposer</span><span class="is-mixte">déposer une partie</span><span class="is-rien">rien</span><span class="is-todo">revêtement à préciser</span>';
+    '<span class="is-nettoyer">nettoyer</span><span class="is-deposer">déposer</span><span class="is-mixte">déposer une partie</span><span class="is-depnet">déposer + nettoyer</span><span class="is-rien">rien</span><span class="is-todo">revêtement à préciser</span>';
   planPick.before(planLegend);
   recap.className = 'visit-recap';
   recap.innerHTML =

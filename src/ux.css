@@ -6717,3 +6717,43 @@ html.metre-locked #mw-backup-nudge {
   font-size: 17px;
   line-height: 1.4;
 }
+
+/* 0.41.0 (AvG) : « Déposer + nettoyer » (orange avec un trait bleu). */
+#metre-workbench .surface-action button.is-depnet[aria-pressed='true'],
+#metre-workbench .plan-pick .surface-action button.is-depnet[aria-pressed='true'] {
+  background: var(--warn);
+  border-color: var(--warn);
+  box-shadow: inset 0 -4px 0 var(--brand);
+  color: var(--page);
+}
+#metre-workbench #mw-plan .plan-state.is-depnet,
+#metre-workbench #mw-free-canvas .plan-state.is-depnet {
+  stroke: var(--warn);
+  stroke-dasharray: 18 4 4 4;
+}
+#metre-workbench .plan-legend .is-depnet::before {
+  border-top: 4px dotted var(--warn);
+}
+#metre-workbench .surface-action:has(.deposit-sub) {
+  flex-wrap: wrap;
+}
+#metre-workbench .surface-action .deposit-sub {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+#metre-workbench .surface-action .deposit-sub button {
+  flex: 0 1 140px;
+  min-height: 30px;
+}
+#metre-workbench .surface-action .deposit-sub button[aria-pressed='true'] {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+#metre-workbench[data-step='visite'] .surface-action .deposit-sub button {
+  min-height: 36px;
+  padding: 2px 12px;
+  font-size: 13px;
+}

@@ -1712,7 +1712,8 @@ const MetreCore = (() => {
   }
   // Action par surface traitée : nettoyer (défaut), déposer, ou les deux (portions à déposer,
   // le reste à nettoyer). Une portion = L × H, ou une surface en m² saisie directement.
-  const SURFACE_ACTIONS = ['deposer', 'mixte'];
+  // 0.41.0 (AvG) : « depnet » = déposer le revêtement puis nettoyer le support (deux lignes).
+  const SURFACE_ACTIONS = ['deposer', 'mixte', 'depnet'];
   const MAX_PARTS = 20;
   function parseParts(list) {
     if (!Array.isArray(list) || list.length > MAX_PARTS) throw Error('Portions invalides.');
@@ -2169,6 +2170,31 @@ const MetreCore = (() => {
               srow.zones.forEach((z, i) => {
                 if (!z.treat) return;
                 const label = srow.label + (srow.zones.length > 1 ? ' · zone ' + (i + 1) : '');
+                if (z.action === 'depnet') {
+                  const meta = {
+                    surface: srow.key,
+                    index: i,
+                    manque: manque([z]),
+                    ...(srow.family ? { famille: srow.family, niveau: srow.niveau } : {}),
+                  };
+                  add(
+                    'À déposer',
+                    label,
+                    z.valid ? z.net : null,
+                    'm²',
+                    [z.support, z.finish].filter((v) => v && v.trim()).join(' · '),
+                    meta,
+                  );
+                  add(
+                    'À nettoyer',
+                    label,
+                    z.valid ? z.net : null,
+                    'm²',
+                    [z.support, 'après dépose'].filter((v) => v && v.trim()).join(' · '),
+                    { ...meta },
+                  );
+                  return;
+                }
                 add(
                   z.action === 'deposer' ? 'À déposer' : 'À nettoyer',
                   label,

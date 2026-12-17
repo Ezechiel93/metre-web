@@ -23,7 +23,9 @@ const SURFACE_CHOICES = [
   ['nettoyer', 'Nettoyer', ''],
   ['deposer', 'Déposer', ' is-remove'],
   // 0.19.0 : « Les deux » devient « Déposer une partie » (AvG : le reste est nettoyé).
-  ['mixte', 'Déposer une partie', ' is-mixed'],
+  // 0.41.0 (AvG) : plus de bouton à part, c'est « Déposer » puis « Une partie » (depositSub).
+  // 0.41.0 (AvG) : dépose du revêtement puis nettoyage du support, sur toute la surface.
+  ['depnet', 'Déposer + nettoyer', ' is-depnet'],
 ];
 function surfaceCurrent(s) {
   const treated = s.zones.filter((z) => z.treat);
@@ -33,10 +35,38 @@ function surfaceCurrent(s) {
       ? 'deposer'
       : treated.every((z) => z.action === 'mixte')
         ? 'mixte'
-        : 'nettoyer';
+        : treated.every((z) => z.action === 'depnet')
+          ? 'depnet'
+          : 'nettoyer';
 }
 // 0.22.0 (AvG) : une seule ligne « Murs » par défaut ; le détail mur par mur sur demande.
 // Les murs restent dépliés d'office quand ils sont réglés différemment (rien de caché).
+// 0.41.0 (AvG, place) : « Déposer » reste allumé pour une dépose partielle ; dessous, deux
+// petits choix « Tout » / « Une partie ». attr = data-surface-action="clé" data-value ou
+// data-walls-action.
+const choicePressed = (v, current) => v === current || (v === 'deposer' && current === 'mixte');
+function depositSub(current, attr) {
+  if (current !== 'deposer' && current !== 'mixte') return '';
+  return (
+    '<div class="deposit-sub" role="group" aria-label="Déposer">' +
+    [
+      ['deposer', 'Tout'],
+      ['mixte', 'Une partie'],
+    ]
+      .map(
+        ([v, text]) =>
+          '<button type="button" class="cursor-interaction" ' +
+          attr(v) +
+          ' aria-pressed="' +
+          (v === current) +
+          '">' +
+          text +
+          '</button>',
+      )
+      .join('') +
+    '</div>'
+  );
+}
 const zoneKey = (z) => (z.support || '') + '\u0001' + (z.finish || '');
 function wallsDiffer(r, wallRows) {
   const surfs = wallRows.map((w) => r.surfaces[w.key]);
@@ -132,11 +162,12 @@ function allWallsHtml(m, walls, unfold) {
         '" data-walls-action="' +
         v +
         '" aria-pressed="' +
-        (v === same) +
+        choicePressed(v, same) +
         '">' +
         text +
         '</button>',
     ).join('') +
+    depositSub(same, (v) => 'data-walls-action="' + v + '"') +
     '</div>' +
     supportButtonHtml({ label: 'tous les murs', zones: [] }, 'walls', label) +
     '</div>'
@@ -240,11 +271,12 @@ function surfaceActionHtml(s) {
         '" data-value="' +
         v +
         '" aria-pressed="' +
-        (v === current) +
+        choicePressed(v, current) +
         '">' +
         label +
         '</button>',
     ).join('') +
+    depositSub(current, (v) => 'data-surface-action="' + s.key + '" data-value="' + v + '"') +
     '</div>';
   if (current !== 'mixte') return html;
   const parts = ctx().r.surfaces[s.key]?.parts || [];
