@@ -850,9 +850,27 @@ const padTouch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
 const padEligible = (el) =>
   !!el?.matches?.('input[type="number"]') &&
   root.contains(el) &&
-  !el.readOnly &&
+  (!el.readOnly || el.dataset.padRo === '1') &&
   !el.disabled &&
   padTouch();
+// Retour AvG (0.39.0, Samsung) : inputmode « none » ne suffit pas, le clavier s'ouvrait aussi
+// (surtout sur un champ atteint par « Suiv. »). Un champ en lecture seule n'ouvre jamais le
+// clavier : pendant que le pavé sert, les champs nombre passent en lecture seule (marqués).
+function padLock(el) {
+  if (el.readOnly && el.dataset.padRo !== '1') return;
+  el.readOnly = true;
+  el.dataset.padRo = '1';
+  el.setAttribute('inputmode', 'none');
+}
+function padLockAll() {
+  qa('input[type="number"]').forEach((n) => padEligible(n) && padLock(n));
+}
+function padUnlockAll() {
+  qa('input[data-pad-ro="1"]').forEach((n) => {
+    n.readOnly = false;
+    delete n.dataset.padRo;
+  });
+}
 function padFor(el) {
   return !!el && el === padField && !pad.hidden;
 }
@@ -953,12 +971,13 @@ function padSibling(dir) {
   if (!padField) return null;
   const scope = padField.closest('[role="tabpanel"], dialog, form, .card') || root;
   const list = [...scope.querySelectorAll('input[type="number"]')].filter(
-    (n) => n.offsetParent !== null && !n.disabled && !n.readOnly,
+    (n) => n.offsetParent !== null && !n.disabled && (!n.readOnly || n.dataset.padRo === '1'),
   );
   const i = list.indexOf(padField);
   return i < 0 ? null : list[i + dir] || null;
 }
 function padOpen(el) {
+  padLockAll();
   padField = el;
   padBuf = el.value;
   padHeld = false;
@@ -988,6 +1007,7 @@ function padShowPlan(el) {
 function padClose() {
   if (pad.hidden) return;
   pad.hidden = true;
+  padUnlockAll();
   padField = null;
   root.classList.remove('pad-open');
   keyboardCheck();
@@ -1029,6 +1049,7 @@ function padKey(k) {
     return padClose();
   }
   if (k === 'next' || k === 'prev') {
+    padLockAll(); // le champ suivant ne doit pas ouvrir le clavier au moment du focus
     const geo = el.closest('#mw-pane-geometry');
     if (k === 'next' && geo) {
       if (padHeld) padCommit();
@@ -1085,6 +1106,10 @@ function setupPad() {
     key('next', 'Suiv. ›', 'pad-next') +
     '</div>';
   root.append(pad);
+  // Champs redessinés pendant la saisie : verrouillés aussitôt tant que le pavé sert.
+  new MutationObserver(() => {
+    if (!pad.hidden) padLockAll();
+  }).observe(root, { childList: true, subtree: true });
   // Le pavé ne prend jamais le focus : le champ reste actif pendant la frappe.
   pad.addEventListener('pointerdown', (e) => e.preventDefault());
   pad.addEventListener('mousedown', (e) => e.preventDefault());
@@ -1104,14 +1129,14 @@ function setupPad() {
     'pointerdown',
     (e) => {
       const el = e.target.closest?.('input[type="number"]');
-      if (el && e.pointerType !== 'mouse' && padEligible(el)) el.setAttribute('inputmode', 'none');
+      if (el && e.pointerType !== 'mouse' && padEligible(el)) padLock(el);
     },
     true,
   );
   root.addEventListener('focusin', (e) => {
     const el = e.target;
     if (padEligible(el)) {
-      el.setAttribute('inputmode', 'none');
+      padLock(el);
       padOpen(el);
     } else if (!pad.contains(el)) padClose();
   });
