@@ -6757,3 +6757,61 @@ html.metre-locked #mw-backup-nudge {
   padding: 2px 12px;
   font-size: 13px;
 }
+
+/* 0.42.0 (AvG) : déblais en tête de l'onglet Notes. */
+#metre-workbench .deblais {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#metre-workbench .deblais-title {
+  font-weight: 700;
+  margin-right: 4px;
+}
+#metre-workbench .deblais .unit-input {
+  width: 110px;
+}
+#metre-workbench .deblais-quick {
+  display: flex;
+  gap: 4px;
+}
+#metre-workbench .deblais-quick button,
+#metre-workbench .deblais-dims-btn {
+  min-height: 36px;
+  padding: 2px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+#metre-workbench .deblais-quick button[aria-pressed='true'],
+#metre-workbench .deblais-dims-btn[aria-expanded='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .deblais-dims {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#metre-workbench .deblais-dims[hidden] {
+  display: none;
+}
+#metre-workbench .deblais-dims label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#metre-workbench .deblais-dims .unit-input {
+  width: 90px;
+}

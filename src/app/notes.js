@@ -128,11 +128,115 @@ function renderConstats(r) {
       )
       .join('');
 }
+// 0.42.0 (AvG) : déblais en m³ sans passer par la note. Rangés comme une quantité
+// « Déblais » (m³) de la pièce : Bureau et export inchangés (ligne Quantité).
+const debItem = (r) =>
+  (r.items || []).find((x) => x.unit === 'm³' && /^d[ée]blais$/i.test((x.label || '').trim()));
+let debDimsOpen = false;
+function renderDeblais(r) {
+  let box = q('#mw-deblais');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'mw-deblais';
+    box.className = 'deblais';
+    box.innerHTML =
+      '<span class="deblais-title">Déblais</span>' +
+      '<span class="unit-input"><input id="mw-deb-qty" type="number" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="—" aria-label="Déblais (m³)"><span class="unit" aria-hidden="true">m³</span></span>' +
+      '<span class="deblais-quick">' +
+      ['0.5', '1', '2', '3']
+        .map(
+          (v) =>
+            '<button type="button" class="cursor-interaction" data-deb-set="' +
+            v +
+            '">' +
+            v.replace('.', ',') +
+            '</button>',
+        )
+        .join('') +
+      '</span><button type="button" class="deblais-dims-btn cursor-interaction" data-deb-dims aria-expanded="false">L × l × h</button>' +
+      '<div class="deblais-dims" hidden>' +
+      ['Long.', 'Larg.', 'Haut.']
+        .map(
+          (t, i) =>
+            '<label>' +
+            t +
+            '<span class="unit-input"><input type="number" min="0" max="1000" step="0.01" inputmode="decimal" data-deb-dim="' +
+            i +
+            '" aria-label="' +
+            t +
+            ' du tas (m)"><span class="unit" aria-hidden="true">m</span></span></label>',
+        )
+        .join('') +
+      '</div>';
+    q('#mw-pane-notes .notes-main').prepend(box);
+  }
+  const x = debItem(r),
+    input = q('#mw-deb-qty');
+  if (document.activeElement !== input && !input.classList.contains('pad-target'))
+    input.value = x?.qty ?? '';
+  box
+    .querySelectorAll('[data-deb-set]')
+    .forEach((b) => b.setAttribute('aria-pressed', String(x?.qty === Number(b.dataset.debSet))));
+  box.querySelector('.deblais-dims').hidden = !debDimsOpen;
+  box.querySelector('[data-deb-dims]').setAttribute('aria-expanded', String(debDimsOpen));
+}
+function setDeblais(qty, note, quiet) {
+  mutate(
+    () => {
+      const r = ctx().r;
+      r.items ||= [];
+      let x = debItem(r);
+      if (qty === null && !(note ?? x?.note)) {
+        if (x) r.items.splice(r.items.indexOf(x), 1);
+        return;
+      }
+      if (!x) {
+        x = { id: C.uid(), label: 'Déblais', qty: null, unit: 'm³', note: '' };
+        r.items.push(x);
+      }
+      x.qty = qty;
+      if (note !== undefined) x.note = note;
+    },
+    quiet ? () => renderDeblais(ctx().r) : undefined,
+  );
+}
+function setupDeblais() {
+  const pane = q('#mw-pane-notes');
+  pane.addEventListener('input', (e) => {
+    if (e.target.id === 'mw-deb-qty') {
+      const raw = e.target.value.trim(),
+        n = Number(raw);
+      setDeblais(raw !== '' && Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null, '', true);
+    } else if (e.target.matches('[data-deb-dim]')) {
+      const d = qa('#mw-deblais [data-deb-dim]').map((n) => Number(n.value));
+      if (d.every((v) => v > 0)) {
+        const v = Math.round(d[0] * d[1] * d[2] * 100) / 100;
+        q('#mw-deb-qty').value = v;
+        setDeblais(v, 'tas ' + d.map((n) => fmt(n)).join(' × ') + ' m', true);
+      }
+    }
+  });
+  pane.addEventListener('click', (e) => {
+    const set = e.target.closest('[data-deb-set]');
+    if (set) {
+      const v = Number(set.dataset.debSet),
+        x = debItem(ctx().r);
+      setDeblais(x?.qty === v ? null : v, '');
+      return;
+    }
+    if (e.target.closest('[data-deb-dims]')) {
+      debDimsOpen = !debDimsOpen;
+      renderDeblais(ctx().r);
+    }
+  });
+}
 function renderNotes(r, m) {
   const notes = q('#mw-room-notes');
   if (document.activeElement !== notes) notes.value = r.notes || '';
+  renderDeblais(r);
   renderConstats(r);
-  const items = r.items || [];
+  const deb = debItem(r),
+    items = (r.items || []).filter((x) => x !== deb);
   renderVisitExtras(r);
   q('#mw-items').innerHTML = items.length
     ? items.map((x) => itemRow(x, 'items')).join('')
@@ -647,6 +751,7 @@ function setupNotes() {
     }
   });
   setupNoteMode();
+  setupDeblais();
   q('#mw-room-notes').addEventListener('input', (e) =>
     mutate(
       () => (ctx().r.notes = e.target.value.slice(0, 4000)),

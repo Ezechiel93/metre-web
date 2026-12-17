@@ -956,6 +956,8 @@ function padSuggest(el) {
   } else if (/^mw-opening-(width|height|bottom)$/.test(el.id)) {
     const kind = PAD_USUAL[q('#mw-opening-type').value];
     (kind?.[el.id.slice(11)] || []).forEach((v) => add(v));
+  } else if (el.id === 'mw-deb-qty') {
+    ['0.5', '1', '2', '3', '5'].forEach((v) => add(v));
   } else if (el.closest('#mw-pane-geometry')) {
     // Murs : les longueurs déjà tapées dans la pièce (mur opposé, même côté).
     qa('#mw-pane-geometry input[type=number]')
