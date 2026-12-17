@@ -72,7 +72,7 @@ function keyboardCheck() {
   }
   const focused = typing(document.activeElement);
   if (!focused) fullHeight = Math.max(fullHeight, h);
-  const open = compactTop() && focused && (fullHeight - h > 150 || padFor(document.activeElement));
+  const open = compactTop() && ((focused && fullHeight - h > 150) || !pad.hidden);
   if (open === root.classList.contains('kb-open')) return;
   // 0.34.0 (AvG, point 10) : ouvrir ou fermer le clavier masque ou remet l'en-tête au-dessus
   // du champ, et la page sautait. Le champ en cours (ou le dernier touché) reste à sa place.
@@ -967,6 +967,13 @@ function padSuggest(el) {
     PAD_USUAL.marches.forEach((v) => add(v));
   return out.slice(0, 9);
 }
+function padGeoSibling(el, dir) {
+  const fields = qa('#mw-pane-geometry input[type=number]').filter(
+    (n) => n.offsetParent !== null && !n.disabled,
+  );
+  const i = fields.indexOf(el);
+  return i < 0 ? null : fields[i + dir] || null;
+}
 function padSibling(dir) {
   if (!padField) return null;
   const scope = padField.closest('[role="tabpanel"], dialog, form, .card') || root;
@@ -978,7 +985,13 @@ function padSibling(dir) {
 }
 function padOpen(el) {
   padLockAll();
+  padField?.classList.remove('pad-target');
   padField = el;
+  el.classList.add('pad-target');
+  // Aucun champ ne garde le focus : sans focus, Chrome n'a aucune raison d'ouvrir son clavier.
+  const a = document.activeElement;
+  if (a && a !== el && a !== document.body && !pad.contains(a) && a.blur) a.blur();
+  markWall(el);
   padBuf = el.value;
   padHeld = false;
   padFresh = true;
@@ -1008,7 +1021,10 @@ function padClose() {
   if (pad.hidden) return;
   pad.hidden = true;
   padUnlockAll();
+  padField?.classList.remove('pad-target');
+  if (document.activeElement === padField) padField.blur();
   padField = null;
+  markWall(document.activeElement);
   root.classList.remove('pad-open');
   keyboardCheck();
 }
@@ -1045,29 +1061,16 @@ function padKey(k) {
   if (!el) return;
   if (k === 'ok') {
     padCommit();
-    el.blur();
     return padClose();
   }
   if (k === 'next' || k === 'prev') {
-    padLockAll(); // le champ suivant ne doit pas ouvrir le clavier au moment du focus
-    const geo = el.closest('#mw-pane-geometry');
-    if (k === 'next' && geo) {
-      if (padHeld) padCommit();
-      // Même enchaînement que la touche Entrée (dernier champ : onglet suivant).
-      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      if (document.activeElement === el) {
-        el.blur();
-        padClose();
-      }
-      return;
-    }
-    const to = padSibling(k === 'next' ? 1 : -1);
     padCommit();
-    if (to) to.focus();
-    else {
-      el.blur();
-      padClose();
-    }
+    const geo = el.closest('#mw-pane-geometry');
+    const to = geo ? padGeoSibling(el, k === 'next' ? 1 : -1) : padSibling(k === 'next' ? 1 : -1);
+    if (to) return padOpen(to);
+    padClose();
+    // Après la dernière mesure de la pièce : onglet suivant (comme la touche Entrée).
+    if (geo && k === 'next') requestTab('openings');
     return;
   }
   if (k === 'del') padBuf = padFresh ? '' : padBuf.slice(0, -1);
@@ -1124,27 +1127,48 @@ function setupPad() {
     }
     padKey(b.dataset.pad);
   });
-  // Avant que Chrome n'ouvre son clavier : au doigt, les champs nombre passent en inputmode none.
+  // 0.39.2 (AvG : « toujours pareil ») : au doigt, toucher une mesure NE LA FOCALISE PAS.
+  // Le toucher est intercepté (touchend annulé : ni clic ni focus), le pavé s'ouvre sur ce
+  // champ, encadré comme s'il était actif. Sans focus, aucun clavier ne peut s'ouvrir.
+  let touchAt = null;
+  root.addEventListener(
+    'touchstart',
+    (e) => {
+      const t = e.touches[0];
+      touchAt = t ? [t.clientX, t.clientY] : null;
+    },
+    { capture: true, passive: true },
+  );
+  root.addEventListener(
+    'touchend',
+    (e) => {
+      const el = e.target.closest?.('input[type="number"]'),
+        t = e.changedTouches[0];
+      if (!el || !padEligible(el) || !t || !touchAt) return;
+      if (Math.hypot(t.clientX - touchAt[0], t.clientY - touchAt[1]) > 12) return; // défilement
+      e.preventDefault();
+      if (padField && padField !== el) padCommit();
+      padOpen(el);
+    },
+    { capture: true, passive: false },
+  );
+  // Toucher ailleurs (hors pavé et hors mesures) : la valeur est validée, le pavé se ferme.
   root.addEventListener(
     'pointerdown',
     (e) => {
-      const el = e.target.closest?.('input[type="number"]');
-      if (el && e.pointerType !== 'mouse' && padEligible(el)) padLock(el);
+      if (pad.hidden || pad.contains(e.target)) return;
+      if (e.target.closest?.('input[type="number"]') && e.pointerType !== 'mouse') return;
+      padCommit();
+      padClose();
     },
     true,
   );
+  // Champ atteint autrement (lien « à préciser », clavier physique) : même pavé, verrouillé.
   root.addEventListener('focusin', (e) => {
     const el = e.target;
     if (padEligible(el)) {
       padLock(el);
       padOpen(el);
     } else if (!pad.contains(el)) padClose();
-  });
-  root.addEventListener('focusout', (e) => {
-    if (e.target !== padField) return;
-    if (padHeld) padCommit();
-    setTimeout(() => {
-      if (document.activeElement !== padField) padClose();
-    }, 0);
   });
 }

@@ -6637,3 +6637,9 @@ html.metre-locked #mw-backup-nudge {
   flex: 1 1 0;
   padding: 0 4px;
 }
+/* 0.39.2 : mesure en cours de saisie au pavé (sans focus, donc sans clavier). */
+#metre-workbench input.pad-target {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
