@@ -85,7 +85,7 @@ function keyboardCheck() {
 }
 let lastField = null;
 function keepFieldVisible(el) {
-  if (!el || !root.classList.contains('kb-open')) return;
+  if (!el || !root.classList.contains('kb-open') || root.classList.contains('note-mode')) return;
   // Hauteur de l'en-tête collé en haut : le plan d'une ouverture se colle juste dessous.
   root.style.setProperty('--kb-context-h', (q('.workspace-context')?.offsetHeight || 48) + 'px');
   // 0.34.0 (AvG, point 10) : on ne fait défiler que si le champ est caché (sous le clavier

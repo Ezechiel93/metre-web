@@ -59,6 +59,15 @@ function itemRow(x, list = 'items') {
 }
 // 0.21.0 (AvG) : constats rapides selon le sinistre de la mission. Un toucher ajoute la
 // phrase à la note de la pièce, un second toucher l'enlève. Liste à affiner avec AvG.
+// 0.40.0 (AvG) : « Chantier » toujours proposé, quel que soit le sinistre.
+const CONSTATS_CHANTIER = [
+  'Pièce encombrée',
+  'Prévoir manutention',
+  'Meubles à protéger',
+  'Accès difficile',
+  'Papier peint irrécupérable',
+  'Plafond irrécupérable',
+];
 const CONSTATS = {
   'Suies / incendie': [
     'Suie grasse',
@@ -92,7 +101,9 @@ function renderConstats(r) {
     q('#mw-room-notes').closest('label').before(box);
   }
   const chosen = C.missionOf(ctx().p).sinistres,
-    groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]);
+    groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]),
+    lists = { Chantier: CONSTATS_CHANTIER, ...CONSTATS };
+  groups.unshift('Chantier');
   box.innerHTML =
     '<span class="constats-title">Constats rapides</span>' +
     groups
@@ -101,7 +112,7 @@ function renderConstats(r) {
           '<div class="constats-group"><span>' +
           esc(k) +
           '</span>' +
-          CONSTATS[k]
+          lists[k]
             .map(
               (c) =>
                 '<button type="button" class="cursor-interaction" data-constat="' +
@@ -555,6 +566,57 @@ function itemInput(e) {
   );
 }
 
+// 0.40.0 (AvG, tablette) : toucher la note ouvre le « mode note » : la note et les constats
+// seuls, collés au-dessus du clavier Samsung (gardé pour la dictée, les accents, la
+// correction), avec « ✓ OK » pour revenir à la pièce. Plus rien ne saute ni ne se cache.
+// Au doigt seulement ; sur PC, rien ne change.
+let noteHead = null;
+function noteModeOn() {
+  const field = q('#mw-room-notes').closest('label');
+  if (!noteHead) {
+    noteHead = document.createElement('div');
+    noteHead.className = 'note-head';
+    noteHead.innerHTML =
+      '<strong></strong><span class="note-mic">🎤 micro du clavier pour dicter</span>' +
+      '<button type="button" class="note-ok cursor-interaction">✓ OK</button>';
+  }
+  noteHead.querySelector('strong').textContent = 'Notes · ' + (ctx().r.name || 'Pièce');
+  field.prepend(noteHead);
+  noteHead.after(q('#mw-constats'));
+  root.style.setProperty('--note-h', (window.visualViewport?.height || window.innerHeight) + 'px');
+  root.classList.add('note-mode');
+}
+function noteModeOff() {
+  if (!root.classList.contains('note-mode')) return;
+  const field = q('#mw-room-notes').closest('label');
+  root.classList.remove('note-mode');
+  noteHead?.remove();
+  field.before(q('#mw-constats'));
+}
+function setupNoteMode() {
+  const coarse = window.matchMedia?.('(pointer: coarse)'),
+    ta = q('#mw-room-notes'),
+    field = ta.closest('label');
+  ta.addEventListener('focus', () => coarse?.matches && noteModeOn());
+  ta.addEventListener('blur', noteModeOff);
+  // Toucher un constat ou « ✓ OK » ne doit pas retirer le focus (le clavier resterait ouvert
+  // puis se refermerait) : on garde la note active, le clic fait le reste.
+  const keep = (e) => {
+    if (root.classList.contains('note-mode') && e.target.closest('button')) e.preventDefault();
+  };
+  field.addEventListener('pointerdown', keep);
+  field.addEventListener('mousedown', keep);
+  field.addEventListener('click', (e) => {
+    if (e.target.closest('.note-ok')) {
+      e.preventDefault();
+      ta.blur();
+    }
+  });
+  window.visualViewport?.addEventListener('resize', () => {
+    if (root.classList.contains('note-mode'))
+      root.style.setProperty('--note-h', window.visualViewport.height + 'px');
+  });
+}
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
 function setupNotes() {
   q('#mw-pane-notes').addEventListener('click', (e) => {
@@ -577,7 +639,14 @@ function setupNotes() {
         r.notes = (notes.replace(/\s+$/, '') + sep + phrase + '.').slice(0, 4000);
       }
     });
+    // Mode note : la note garde le focus (clavier ouvert), on la met à jour ici.
+    const ta = q('#mw-room-notes');
+    if (document.activeElement === ta) {
+      ta.value = ctx().r.notes || '';
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
   });
+  setupNoteMode();
   q('#mw-room-notes').addEventListener('input', (e) =>
     mutate(
       () => (ctx().r.notes = e.target.value.slice(0, 4000)),
