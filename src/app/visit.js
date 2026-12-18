@@ -1224,8 +1224,10 @@ function renderRoomBar(r) {
   );
 }
 function closeSheets() {
-  root.classList.remove('rooms-open', 'smoke-open');
+  root.classList.remove('rooms-open', 'smoke-open', 'export-open');
 }
+// Lot 3 : au Bureau sur la tablette, Sauvegarder à gauche, « Exporter ⌄ » à droite.
+const bureauBar = document.createElement('div');
 function placeTablet() {
   const on = narrow.matches,
     ctxEl = q('.workspace-context'),
@@ -1285,6 +1287,22 @@ function setupTabletBar() {
   });
   q('#mw-smoke').addEventListener('click', (e) => {
     if (e.target.closest('[data-smoke]')) setTimeout(closeSheets, 0);
+  });
+  bureauBar.id = 'mw-bureau-bar';
+  bureauBar.className = 'bureau-bar';
+  bureauBar.innerHTML =
+    '<button type="button" data-export-dossier class="cursor-interaction"><span aria-hidden="true">💾</span> Sauvegarder</button>' +
+    '<button type="button" class="primary export-open cursor-interaction" data-export-open aria-label="Exporter : devis, rapport, lignes, sauvegarde"><span>Exporter</span><i class="sheet-sign" aria-hidden="true">⌄</i></button>';
+  root.append(bureauBar);
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-export-open]')) {
+      root.classList.remove('rooms-open', 'smoke-open');
+      root.classList.toggle('export-open');
+    } else if (
+      e.target.closest('[data-export-close]') ||
+      (root.classList.contains('export-open') && e.target.closest('#mw-bureau-actions button'))
+    )
+      setTimeout(closeSheets, 0);
   });
   // Une seule feuille à la fois, et on la quitte en changeant d'étape.
   q('#mw-journey')?.addEventListener('click', closeSheets);
