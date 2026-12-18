@@ -67,6 +67,8 @@ const CONSTATS_CHANTIER = [
   'Accès difficile',
   'Papier peint irrécupérable',
   'Plafond irrécupérable',
+  // 0.46.0 : repris dans les « Points d'attention » du rapport.
+  'Solidité à vérifier',
 ];
 const CONSTATS = {
   'Suies / incendie': [

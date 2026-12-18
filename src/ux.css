@@ -7472,3 +7472,85 @@ html.metre-locked #mw-backup-nudge {
     font-weight: 500;
   }
 }
+
+/* ── 0.46.0 (audit du PDF) : points d'attention, déductions, bilan des quantités ── */
+#mw-report .rp-attention {
+  border: 1.5px solid #c2410c;
+  border-left-width: 5px;
+  border-radius: 2mm;
+  background: #fff7ed;
+  padding: 2.5mm 4mm 2mm;
+  margin: 0 0 4mm;
+  break-inside: avoid;
+}
+#mw-report .rp-attention h2 {
+  margin: 0 0 1.5mm;
+  color: #9a3412;
+}
+#mw-report .rp-attention table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+#mw-report .rp-attention th {
+  text-align: left;
+  white-space: nowrap;
+  padding: 0.8mm 3mm 0.8mm 0;
+  width: 1%;
+  vertical-align: top;
+}
+#mw-report .rp-attention td {
+  padding: 0.8mm 2mm 0.8mm 0;
+  vertical-align: top;
+}
+#mw-report .rp-attention td:nth-child(2) {
+  width: 1%;
+  white-space: nowrap;
+}
+#mw-report .rp-status {
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 0.3mm 1.8mm;
+  border-radius: 3mm;
+  background: #fde68a;
+  color: #713f12;
+}
+#mw-report .rp-status.is-high {
+  background: #b91c1c;
+  color: #fff;
+}
+#mw-report .rp-status.is-info {
+  background: #e2e8f0;
+  color: #334155;
+}
+#mw-report .rp-deduct {
+  margin: 0 0 4mm;
+  font-size: 9pt;
+}
+#mw-report .rp-sum td {
+  vertical-align: top;
+}
+#mw-report .rp-sum td:first-child {
+  width: 22%;
+}
+#mw-report .rp-sum-total {
+  font-size: 11pt;
+  font-weight: 700;
+  margin-bottom: 1mm;
+}
+#mw-report .rp-sum-c .rp-sum-total {
+  color: var(--rp-clean);
+}
+#mw-report .rp-sum-r .rp-sum-total {
+  color: var(--rp-remove);
+}
+#mw-report .rp-sum .rp-cell-line {
+  font-size: 8.5pt;
+  color: var(--rp-muted);
+  white-space: normal;
+}
+#mw-report .rp-deb {
+  width: 60%;
+}

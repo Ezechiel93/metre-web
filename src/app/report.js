@@ -314,6 +314,7 @@ function reportHtml(p) {
       ['TVA (indication)', C.tvaHint(appel)],
     ]) +
     '</div></div>' +
+    attentionBox(p, rooms, mission) +
     // 0.45.0 (audit du PDF) : notes de l'appel avant le tableau, pour qu'elles ne partent pas
     // seules sur une page 2 presque vide.
     (appel.notes.trim()
@@ -510,6 +511,7 @@ function reportHtml(p) {
       '</div>' +
       (stair ? stairLevelTable(x.r) : '') +
       table +
+      (stair ? '' : wallDeductions(x)) +
       humTable(x) +
       suspTable(x) +
       extras(x) +
@@ -538,8 +540,266 @@ function reportHtml(p) {
   };
   return {
     title,
-    html: cover + rooms.map(roomPage).join(''),
+    html: cover + rooms.map(roomPage).join('') + summaryPage(rooms, surfaceLines),
   };
+}
+
+// ── 0.46.0 (audit du PDF, AvG 18/12) ──────────────────────────────────────────────────
+const rpM2 = (v) => esc(fmt(Math.round(v * 100) / 100)) + ' m²';
+const rpDeblais = (r) =>
+  (r.items || []).filter(
+    (x) => x.unit === 'm³' && /^d[ée]blais$/i.test((x.label || '').trim()) && x.qty > 0,
+  );
+// Textes de la pièce (note + notes des niveaux d'une cage) où chercher les constats.
+const rpNotes = (r) =>
+  [r.notes || '', ...(r.shape === 'stair' ? r.stair.levels.map((lv) => lv.note || '') : [])].join(
+    '\n',
+  );
+// Constats rapides qui demandent une attention avant les travaux.
+const RP_WATCH = [
+  ['Structure', 'Solidité à vérifier'],
+  ['Accès', 'Accès difficile'],
+  ['Manutention', 'Prévoir manutention'],
+  ['Manutention', 'Pièce encombrée'],
+];
+// Encadré « Points d'attention » de la page 1 : seulement ce qui a été saisi (suspicions,
+// constats, déblais, pièces à compléter), rien d'inventé. Absent si rien à signaler.
+function attentionBox(p, rooms, mission) {
+  const items = [];
+  const add = (kind, status, text) => items.push({ kind, status, text });
+  for (const x of rooms)
+    for (const y of x.r.suspicions || []) {
+      const res = String(y.resultat || '').toLowerCase();
+      add(
+        y.polluant,
+        /positif/.test(res) ? 'Confirmé' : /n[ée]gatif/.test(res) ? 'Négatif' : 'Suspicion',
+        [
+          x.r.name + ' · ' + C.suspicionOuLabel(y.ou),
+          y.materiau,
+          [y.suite, [y.resultat, suspValeur(y)].filter(Boolean).join(' ')]
+            .filter(Boolean)
+            .join(' · '),
+        ]
+          .filter(Boolean)
+          .join(' — '),
+      );
+    }
+  // Amiante : bâtiment d'avant juillet 1997 (ou date inconnue) avec des déposes, sans
+  // résultat amiante saisi : repérage avant travaux à vérifier (information, pas un diagnostic).
+  const deposes = rooms.some((x) =>
+      x.lines.some((l) => l.categorie === 'À déposer' && l.quantite !== 0),
+    ),
+    amianteKnown = rooms.some((x) =>
+      (x.r.suspicions || []).some((y) => /amiante/i.test(y.polluant) && y.resultat),
+    );
+  if (deposes && !amianteKnown && mission.construction && !/après/i.test(mission.construction))
+    add(
+      'Amiante',
+      'À vérifier',
+      (/sais pas/i.test(mission.construction)
+        ? 'Date de construction inconnue'
+        : 'Construction ' + lowerFirst(mission.construction)) +
+        ' et déposes prévues : repérage amiante avant travaux à demander si aucun n’est fourni.',
+    );
+  for (const [kind, phrase] of RP_WATCH) {
+    const where = rooms.filter((x) => noteHas(rpNotes(x.r), phrase)).map((x) => x.r.name);
+    if (where.length) add(kind, 'À vérifier', phrase + ' : ' + where.join(', ') + '.');
+  }
+  const deb = rooms
+    .map((x) => [x.r.name, rpDeblais(x.r).reduce((a, d) => a + d.qty, 0)])
+    .filter(([, v]) => v > 0);
+  if (deb.length)
+    add(
+      'Déblais',
+      'Recensés',
+      fmt(Math.round(deb.reduce((a, [, v]) => a + v, 0) * 100) / 100) +
+        ' m³ au total (' +
+        deb.map(([n, v]) => n + ' ' + fmt(v) + ' m³').join(', ') +
+        ').',
+    );
+  const todo = rooms.filter((x) => !x.complete).map((x) => x.r.name);
+  if (todo.length) add('Relevé', 'À compléter', todo.join(', ') + '.');
+  if (!items.length) return '';
+  const tone = (s) =>
+    s === 'Confirmé' ? 'is-high' : s === 'Négatif' || s === 'Recensés' ? 'is-info' : 'is-warn';
+  return (
+    '<div class="rp-attention"><h2>⚠ Points d’attention</h2><table><tbody>' +
+    items
+      .map(
+        (it) =>
+          '<tr><th>' +
+          esc(it.kind) +
+          '</th><td><span class="rp-status ' +
+          tone(it.status) +
+          '">' +
+          esc(it.status) +
+          '</span></td><td>' +
+          esc(it.text) +
+          '</td></tr>',
+      )
+      .join('') +
+    '</tbody></table></div>'
+  );
+}
+// Fiche pièce : murs bruts − ouvertures = murs nets, mur par mur, avec les cotes de chaque
+// ouverture. Seulement s'il y a des ouvertures (sinon brut = net, déjà dans les mesures).
+function wallDeductions(x) {
+  const r = x.r;
+  if (!(r.openings || []).length || !x.complete) return '';
+  const m = C.measure(r);
+  if (m.error) return '';
+  const walls = m.rows.filter((w) => w.wall);
+  const ops = (key) =>
+    (r.openings || [])
+      .filter((o) => o.wall === key)
+      .map(
+        (o) =>
+          esc(o.type || 'Ouverture') +
+          ' ' +
+          esc(fmt(o.width)) +
+          ' × ' +
+          esc(fmt(o.height)) +
+          ' m' +
+          (o.qty > 1 ? ' ×' + o.qty : ''),
+      )
+      .join('<br>');
+  return (
+    '<table class="rp-table rp-deduct"><thead><tr><th>Mur</th><th class="rp-num">Brut</th><th>Ouvertures</th><th class="rp-num">Déduit</th><th class="rp-num">Net</th></tr></thead><tbody>' +
+    walls
+      .map(
+        (w) =>
+          '<tr><td><b>' +
+          esc(w.label.replace(/^Mur /, '')) +
+          '</b>' +
+          (w.length ? ' <span class="rp-muted">' + esc(fmt(w.length)) + ' m</span>' : '') +
+          '</td><td class="rp-num">' +
+          rpM2(w.gross) +
+          '</td><td>' +
+          (ops(w.key) || '<span class="rp-muted">—</span>') +
+          '</td><td class="rp-num">' +
+          (w.deduction > 0 ? '− ' + rpM2(w.deduction) : '<span class="rp-muted">—</span>') +
+          '</td><td class="rp-num"><b>' +
+          (w.net === null ? '<span class="rp-todo">à confirmer</span>' : rpM2(w.net)) +
+          '</b></td></tr>',
+      )
+      .join('') +
+    '<tr class="rp-fam"><td>Total</td><td class="rp-num">' +
+    rpM2(m.wallGross) +
+    '</td><td></td><td class="rp-num">− ' +
+    rpM2(m.wallGross - m.wallNet) +
+    '</td><td class="rp-num"><b>' +
+    rpM2(m.wallNet) +
+    '</b></td></tr></tbody></table>' +
+    (r.deduct === false
+      ? '<p class="rp-fine">Ouvertures non déduites pour cette pièce (choix du relevé).</p>'
+      : '')
+  );
+}
+// Bilan final : toutes les pièces additionnées, par action et par surface (sol, murs, plafond
+// jamais mélangés), détaillé par revêtement · support ; déblais en m³. Les quantités « à
+// confirmer » ne sont pas comptées : les pièces concernées sont citées.
+function summaryPage(rooms, surfaceLines) {
+  const GROUPS = [
+    ['floor', 'Sols'],
+    ['marches', 'Marches d’escalier'],
+    ['paliers', 'Paliers'],
+    ['walls', 'Murs'],
+    ['ceiling', 'Plafonds'],
+    ['sousface', 'Sous-face d’escalier'],
+    ['plafondPaliers', 'Plafonds des paliers'],
+  ];
+  const group = (l) => {
+    const k = (l.surfaces?.[0] || '').split('_')[0];
+    return k === 'floorS'
+      ? 'marches'
+      : k === 'floorP'
+        ? 'paliers'
+        : k === 'ceilingS'
+          ? 'sousface'
+          : k === 'ceilingP'
+            ? 'plafondPaliers'
+            : rpFamily(l);
+  };
+  const kind = (l) =>
+    (l.note || '')
+      .split(' · ')
+      .filter((v) => v && v !== 'reste' && v !== 'après dépose' && !/^portions /.test(v))
+      .join(' · ') || 'Revêtement non précisé';
+  const sums = {},
+    unknown = new Set();
+  for (const x of rooms)
+    for (const l of surfaceLines(x)) {
+      const g = group(l);
+      if (!g) continue;
+      if (l.quantite === null || l.quantite === undefined) {
+        unknown.add(x.r.name);
+        continue;
+      }
+      if (!l.quantite) continue;
+      const a = l.categorie === 'À déposer' ? 'remove' : 'clean';
+      const box = ((sums[g] ||= { clean: new Map(), remove: new Map() })[a] ||= new Map());
+      box.set(kind(l), (box.get(kind(l)) || 0) + l.quantite);
+    }
+  const total = (m) => [...m.values()].reduce((a, v) => a + v, 0);
+  const cellOf = (m) =>
+    m.size
+      ? '<div class="rp-sum-total">' +
+        rpM2(total(m)) +
+        '</div>' +
+        (m.size > 1 || ![...m.keys()].includes('Revêtement non précisé')
+          ? [...m]
+              .sort((a, b) => b[1] - a[1])
+              .map(
+                ([k, v]) =>
+                  '<div class="rp-cell-line"><span>' +
+                  esc(k) +
+                  '</span><span>' +
+                  rpM2(v) +
+                  '</span></div>',
+              )
+              .join('')
+          : '')
+      : '<span class="rp-muted">—</span>';
+  const rows = GROUPS.filter(([g]) => sums[g]);
+  const deb = rooms
+    .map((x) => [x.r.name, rpDeblais(x.r).reduce((a, d) => a + d.qty, 0)])
+    .filter(([, v]) => v > 0);
+  if (!rows.length && !deb.length) return '';
+  return (
+    '<section class="rp-page rp-summary"><header class="rp-room-head"><h1>Bilan des quantités</h1><span class="rp-muted">toutes pièces additionnées</span></header>' +
+    (rows.length
+      ? '<table class="rp-table rp-sum"><thead><tr><th>Surface</th><th>À nettoyer</th><th>À déposer</th></tr></thead><tbody>' +
+        rows
+          .map(
+            ([g, label]) =>
+              '<tr><td><b>' +
+              esc(label) +
+              '</b></td><td class="rp-sum-c">' +
+              cellOf(sums[g].clean) +
+              '</td><td class="rp-sum-r">' +
+              cellOf(sums[g].remove) +
+              '</td></tr>',
+          )
+          .join('') +
+        '</tbody></table>'
+      : '') +
+    '<p class="rp-fine">Sols, murs et plafonds ne sont jamais additionnés entre eux. Détail par revêtement · support ; détail pièce par pièce en page 1.' +
+    (unknown.size ? ' Non comptées car à confirmer : ' + esc([...unknown].join(', ')) + '.' : '') +
+    '</p>' +
+    (deb.length
+      ? '<h2>Déblais</h2><table class="rp-table rp-deb"><tbody>' +
+        deb
+          .map(
+            ([n, v]) =>
+              '<tr><td>' + esc(n) + '</td><td class="rp-num">' + esc(fmt(v)) + ' m³</td></tr>',
+          )
+          .join('') +
+        '<tr class="rp-fam"><td>Total recensé</td><td class="rp-num"><b>' +
+        esc(fmt(Math.round(deb.reduce((a, [, v]) => a + v, 0) * 100) / 100)) +
+        ' m³</b></td></tr></tbody></table>'
+      : '') +
+    '</section>'
+  );
 }
 // 0.38.0 : cage d'escalier, un tableau par niveau (marches de la volée vers le niveau du dessus,
 // palier, murs, garde-corps, main courante, enfumage, note).
