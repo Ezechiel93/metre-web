@@ -7250,8 +7250,20 @@ html.metre-locked #mw-backup-nudge {
     border-radius: 12px;
     background: var(--field);
     font-size: 15px;
+    line-height: 1.2;
+    text-align: left;
+    white-space: normal;
   }
-  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn svg {
+  /* Retour AvG 0.43.0 : « Définir le support » sortait de la carte. Le texte revient à la
+     ligne au lieu de déborder, le crayon reste à gauche sans trait. */
+  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn .sb-text {
+    flex: 1;
+    min-width: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    .surface-tile
+    > .support-btn
+    svg[viewBox='0 0 12 12'] {
     box-sizing: content-box;
     width: 20px;
     height: 20px;

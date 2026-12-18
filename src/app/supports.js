@@ -90,7 +90,13 @@ function supportLabel(zone) {
   if (!zone.finish)
     return {
       todo: true,
-      html: PEN + (zone.support ? esc(zone.support) + ' · ' : '') + 'Définir le support',
+      // 0.43.0 (charte) : ⌄ à droite comme les autres listes ; le texte peut passer à la ligne.
+      html:
+        PEN +
+        '<span class="sb-text">' +
+        (zone.support ? esc(zone.support) + ' · ' : '') +
+        'Définir le support</span>' +
+        CHEVRON,
     };
   return {
     html:
