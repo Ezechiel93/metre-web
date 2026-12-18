@@ -1965,7 +1965,31 @@ const MetreCore = (() => {
   }
   // 0.37.0 (AvG, lot D) : logement d'habitation, achevé depuis plus de 2 ans (Oui / Non /
   // À vérifier). Simple indication de TVA, jamais obligatoire, aucun prix ni calcul.
-  const APPEL_TEXT = ['occupant', 'embellissements', 'degats', 'rdv', 'habitation', 'plus2ans'];
+  const APPEL_TEXT = [
+    'occupant',
+    'embellissements',
+    'degats',
+    'rdv',
+    'habitation',
+    'plus2ans',
+    // 0.47.0 (audit du PDF) : conditions d'intervention, facultatives.
+    'eau',
+    'electricite',
+    'acces',
+    'stationnement',
+    'benne',
+  ];
+  // Conditions d'intervention : [champ, libellé, choix]. Rien d'obligatoire ; ce qui reste
+  // vide est rappelé en fin de visite.
+  const CONDITIONS = [
+    ['eau', 'Eau', ['Disponible', 'Coupée', 'À confirmer']],
+    ['electricite', 'Électricité', ['Disponible', 'Coupée', 'À confirmer']],
+    ['acces', 'Accès', ['Facile', 'Étage sans ascenseur', 'Difficile']],
+    ['stationnement', 'Stationnement', ['Facile', 'Difficile', 'Impossible']],
+    ['benne', 'Benne', ['Possible', 'Impossible', 'À confirmer']],
+  ];
+  const conditionsMissing = (a) =>
+    CONDITIONS.filter(([k]) => !a[k] || a[k] === 'À confirmer').map(([, label]) => label);
   function tvaHint(a) {
     if (a.habitation === 'Non' || (a.habitation === 'Oui' && a.plus2ans === 'Non'))
       return 'TVA 20 %';
@@ -2052,7 +2076,12 @@ const MetreCore = (() => {
     ...MISSION_COLUMNS,
   ];
   function exportLines(p) {
-    const lines = [];
+    const lines = [],
+      // 0.47.0 (AvG) : en dégât des eaux, sous une dépose on désinfecte (catégorie inchangée
+      // « À nettoyer » pour l'export ; seule la note le dit).
+      afterDepose = missionOf(p).sinistres.includes('Dégât des eaux')
+        ? 'désinfection après dépose'
+        : 'après dépose';
     for (const b of p.buildings)
       for (const f of b.floors)
         for (const r of f.rooms) {
@@ -2190,7 +2219,7 @@ const MetreCore = (() => {
                     label,
                     z.valid ? z.net : null,
                     'm²',
-                    [z.support, 'après dépose'].filter((v) => v && v.trim()).join(' · '),
+                    [z.support, afterDepose].filter((v) => v && v.trim()).join(' · '),
                     { ...meta },
                   );
                   return;
@@ -2713,6 +2742,8 @@ const MetreCore = (() => {
     appelOf,
     tvaHint,
     tvaMissing,
+    CONDITIONS,
+    conditionsMissing,
     item,
     volume,
     exportLines,

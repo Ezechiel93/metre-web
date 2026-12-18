@@ -312,6 +312,8 @@ function reportHtml(p) {
       ['Logement d’habitation', appel.habitation],
       ['Achevé depuis plus de 2 ans', appel.habitation === 'Oui' ? appel.plus2ans : ''],
       ['TVA (indication)', C.tvaHint(appel)],
+      // 0.47.0 : conditions d'intervention saisies à l'appel ou sur place.
+      ...C.CONDITIONS.map(([k, label]) => [label, appel[k]]),
     ]) +
     '</div></div>' +
     attentionBox(p, rooms, mission) +
@@ -459,7 +461,7 @@ function reportHtml(p) {
               '<tr><td><span class="rp-tag ' +
               (clean ? 'is-clean' : 'is-remove') +
               '">' +
-              (clean ? 'Nettoyer' : 'Déposer') +
+              (clean ? cleanVerb(l) : 'Déposer') +
               '</span></td><td><b>' +
               esc(l.libelle) +
               '</b></td><td>' +
@@ -723,7 +725,7 @@ function summaryPage(rooms, surfaceLines) {
   const kind = (l) =>
     (l.note || '')
       .split(' · ')
-      .filter((v) => v && v !== 'reste' && v !== 'après dépose' && !/^portions /.test(v))
+      .filter((v) => v && v !== 'reste' && !/après dépose$/.test(v) && !/^portions /.test(v))
       .join(' · ') || 'Revêtement non précisé';
   const sums = {},
     unknown = new Set();

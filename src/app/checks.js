@@ -116,22 +116,43 @@ function leaveRows(p) {
         const st = roomState(r),
           asks = [];
         if (!st.complete) asks.push([st.reason, null]);
-        else
+        else {
           for (const l of C.devisRoomLines(p, b, f, r))
             if (/^À /.test(l.categorie) && l.cible?.manque === 'revetement')
               asks.push([l.libelle + ' : revêtement ?', l.cible]);
+            // 0.47.0 (audit du PDF) : « Déposer une partie » sans portion saisie.
+            else if (l.categorie === 'À déposer' && l.quantite === 0)
+              asks.push([l.libelle + ' : surface à déposer ?', l.cible]);
+          // Contour qui ne se referme pas : simple information (angles rarement droits).
+          const warn = r.shape === 'free' || r.shape === 'l' ? C.measure(r).warning : '';
+          if (warn && /referm/i.test(warn)) asks.push([contourNote(warn), null]);
+        }
         if (smokeMissing(p, r)) asks.push(['enfumage ?', SMOKE_CIBLE]);
         rows.push({ b, f, r, asks, photos: (r.photos || []).length });
       }
   return rows;
+}
+// « Les longueurs ne referment pas le contour (écart de 0,2 m)… » → « contour : écart 20 cm ».
+function contourNote(warn) {
+  const m = /([\d,]+)\s*(cm|m)\b/.exec(warn);
+  if (!m) return 'contour à vérifier';
+  const cm = m[2] === 'm' ? Math.round(Number(m[1].replace(',', '.')) * 100) : Number(m[1]);
+  return 'contour : écart de ' + cm + ' cm ?';
 }
 function openLeave() {
   const { p } = ctx();
   if (!p) return;
   const rows = leaveRows(p),
     backup = needsBackup(p);
-  const tva = C.tvaMissing(C.appelOf(p));
-  if (!tva && !backup && departDone(p) && rows.every((x) => !x.asks.length && x.photos))
+  const tva = C.tvaMissing(C.appelOf(p)),
+    cond = C.conditionsMissing(C.appelOf(p));
+  if (
+    !tva &&
+    !cond.length &&
+    !backup &&
+    departDone(p) &&
+    rows.every((x) => !x.asks.length && x.photos)
+  )
     return goStep('bureau');
   const several = p.buildings.length > 1 || p.buildings.some((b) => b.floors.length > 1);
   leave.innerHTML =
@@ -184,6 +205,11 @@ function openLeave() {
     // 0.37.0 (AvG, lot D) : jamais bloquant, juste un rappel qui mène à l'appel client.
     (tva
       ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">TVA : logement d’habitation / plus de 2 ans ?</button></p>'
+      : '') +
+    (cond.length
+      ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">Conditions d’intervention : ' +
+        esc(cond.map(lowerFirst).join(', ')) +
+        ' ?</button></p>'
       : '') +
     (backup
       ? '<p class="leave-backup">Ce relevé n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder relevé + photos</button></p>'

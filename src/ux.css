@@ -7554,3 +7554,20 @@ html.metre-locked #mw-backup-nudge {
 #mw-report .rp-deb {
   width: 60%;
 }
+
+/* ── 0.47.0 (audit du PDF) : conditions d'intervention, dépose à préciser ── */
+#metre-workbench .part-sum.is-warn {
+  display: inline-block;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-top: 4px;
+}
+#metre-workbench .conditions {
+  display: grid;
+  gap: 10px;
+}
+#metre-workbench .condition-row .question {
+  margin-bottom: 6px;
+}

@@ -20,6 +20,8 @@ function roomState(r) {
         : (m.error || 'mesures à confirmer').replace(/\.$/, ''),
   };
 }
+// 0.47.0 : « Désinfecter » pour le nettoyage sous une dépose en dégât des eaux.
+const cleanVerb = (l) => (/désinfection/.test(l?.note || '') ? 'Désinfecter' : 'Nettoyer');
 const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
 // Renvoie du HTML (area() met l'unité en <small>).
 const qtyText = (l) =>
@@ -282,7 +284,7 @@ function renderBureau(p) {
                 (wallTotal && family(l) === 1 ? 'is-wall ' : '') +
                 (clean ? 'is-clean' : 'is-remove') +
                 '"><span class="tag">' +
-                (clean ? 'Nettoyer' : 'Déposer') +
+                (clean ? cleanVerb(l) : 'Déposer') +
                 '</span><b>' +
                 esc(l.libelle) +
                 '</b>' +

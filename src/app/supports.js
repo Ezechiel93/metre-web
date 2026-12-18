@@ -27,6 +27,11 @@ const SURFACE_CHOICES = [
   // 0.41.0 (AvG) : dépose du revêtement puis nettoyage du support, sur toute la surface.
   ['depnet', 'Déposer + nettoyer', ' is-depnet'],
 ];
+// 0.47.0 (AvG) : en dégât des eaux, on désinfecte sous la dépose.
+const surfaceChoices = () =>
+  isDde()
+    ? SURFACE_CHOICES.map((c) => (c[0] === 'depnet' ? [c[0], 'Déposer + désinfecter', c[2]] : c))
+    : SURFACE_CHOICES;
 function surfaceCurrent(s) {
   const treated = s.zones.filter((z) => z.treat);
   return !treated.length
@@ -161,18 +166,20 @@ function allWallsHtml(m, walls, unfold) {
     '</button></span><strong class="surface-area">' +
     area(ok ? m.wallNet : NaN) +
     '</strong><div class="surface-action" role="group" aria-label="Action sur tous les murs">' +
-    SURFACE_CHOICES.map(
-      ([v, text, cls]) =>
-        '<button type="button" class="cursor-interaction' +
-        cls +
-        '" data-walls-action="' +
-        v +
-        '" aria-pressed="' +
-        choicePressed(v, same) +
-        '">' +
-        text +
-        '</button>',
-    ).join('') +
+    surfaceChoices()
+      .map(
+        ([v, text, cls]) =>
+          '<button type="button" class="cursor-interaction' +
+          cls +
+          '" data-walls-action="' +
+          v +
+          '" aria-pressed="' +
+          choicePressed(v, same) +
+          '">' +
+          text +
+          '</button>',
+      )
+      .join('') +
     depositSub(same, (v) => 'data-walls-action="' + v + '"') +
     '</div>' +
     supportButtonHtml({ label: 'tous les murs', zones: [] }, 'walls', label) +
@@ -268,20 +275,22 @@ function surfaceActionHtml(s) {
     '<div class="surface-action" role="group" aria-label="Action sur ' +
     esc(s.label) +
     '">' +
-    SURFACE_CHOICES.map(
-      ([v, label, cls]) =>
-        '<button type="button" class="cursor-interaction' +
-        cls +
-        '" data-surface-action="' +
-        s.key +
-        '" data-value="' +
-        v +
-        '" aria-pressed="' +
-        choicePressed(v, current) +
-        '">' +
-        label +
-        '</button>',
-    ).join('') +
+    surfaceChoices()
+      .map(
+        ([v, label, cls]) =>
+          '<button type="button" class="cursor-interaction' +
+          cls +
+          '" data-surface-action="' +
+          s.key +
+          '" data-value="' +
+          v +
+          '" aria-pressed="' +
+          choicePressed(v, current) +
+          '">' +
+          label +
+          '</button>',
+      )
+      .join('') +
     depositSub(current, (v) => 'data-surface-action="' + s.key + '" data-value="' + v + '"') +
     '</div>';
   if (current !== 'mixte') return html;
@@ -313,15 +322,17 @@ function surfaceActionHtml(s) {
         '">+ Portion à déposer</button>'
       : '') +
     '<div class="part-sum' +
-    (over ? ' is-error' : '') +
+    (over ? ' is-error' : dep === 0 ? ' is-warn' : '') +
     '">' +
     (over
       ? 'Les portions dépassent la surface'
-      : 'Déposer <b>' +
-        fmt(dep) +
-        '</b> · Nettoyer <b>' +
-        (total === null ? 'À confirmer' : fmt(Math.round((total - dep) * 100) / 100)) +
-        '</b> m²') +
+      : dep === 0
+        ? 'Déposer : <b>à préciser</b>'
+        : 'Déposer <b>' +
+          fmt(dep) +
+          '</b> · Nettoyer <b>' +
+          (total === null ? 'À confirmer' : fmt(Math.round((total - dep) * 100) / 100)) +
+          '</b> m²') +
     '</div></div>';
   return html;
 }

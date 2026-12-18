@@ -363,6 +363,17 @@ function renderJourney() {
     q('#mw-tva-hint').hidden = !tva;
     q('#mw-tva-hint').textContent = tva ? tva + ' · simple indication pour le devis' : '';
     qa('[data-appel]').forEach((n) => fillField(n, a[n.dataset.appel]));
+    // 0.47.0 (audit du PDF) : conditions d'intervention, une ligne de puces par question.
+    q('#mw-conditions').innerHTML = C.CONDITIONS.map(
+      ([k, label, values]) =>
+        '<div class="condition-row"><p class="question">' +
+        esc(label) +
+        '</p><div class="chips" role="group" aria-label="' +
+        esc(label) +
+        '">' +
+        chipButtons(k, values, a[k]) +
+        '</div></div>',
+    ).join('');
     const { f } = ctx();
     q('#mw-announced').innerHTML = (f?.rooms || [])
       .map((r) => '<span class="chip is-static">' + esc(r.name) + '</span>')
