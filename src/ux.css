@@ -3564,6 +3564,22 @@ body {
 #mw-report .rp-table tr {
   break-inside: avoid;
 }
+/* 0.45.0 (audit du PDF) : tableau de garde groupé par niveau, lignes plus serrées. */
+#mw-report .rp-cover .rp-table td {
+  padding: 1.1mm 2mm;
+}
+#mw-report .rp-table tr.rp-group td {
+  background: #f3f5f8;
+  font-size: 8pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--rp-muted);
+  padding: 0.8mm 2mm;
+}
+#mw-report .rp-table tr.rp-group {
+  break-after: avoid;
+}
 #mw-report .rp-num {
   text-align: right;
   white-space: nowrap;

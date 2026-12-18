@@ -30,13 +30,15 @@ const rpFamily = (l) => {
 const rpQty = (l) =>
   l.quantite === null || l.quantite === undefined
     ? '<span class="rp-todo">à confirmer</span>'
-    : l.unite === '%'
-      ? esc(String(Math.round(l.quantite * 10) / 10).replace('.', ',') + ' %')
-      : esc(
-          (Number.isInteger(l.quantite) && l.unite !== 'm²' && l.unite !== 'ml'
-            ? String(l.quantite)
-            : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
-        );
+    : l.quantite === 0 && l.categorie === 'À déposer'
+      ? '<span class="rp-todo">à préciser</span>'
+      : l.unite === '%'
+        ? esc(String(Math.round(l.quantite * 10) / 10).replace('.', ',') + ' %')
+        : esc(
+            (Number.isInteger(l.quantite) && l.unite !== 'm²' && l.unite !== 'ml'
+              ? String(l.quantite)
+              : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
+          );
 // Plan de la pièce : rendu par le même code que l'écran Visite, puis copié. Les murs sont
 // recolorés selon ce qui part au devis (orange = à déposer en tout ou partie, bleu = à nettoyer).
 function reportPlan(r, lines) {
@@ -58,7 +60,10 @@ function reportPlan(r, lines) {
   for (const l of lines)
     for (const k of l.surfaces || [])
       if (/^wall/.test(k))
-        action[k] = l.categorie === 'À déposer' ? 'remove' : action[k] || 'clean';
+        // 0.45.0 (audit du PDF) : une dépose à 0 m² (« une partie » sans portion saisie) ne
+        // colore pas le mur en orange : le plan suit les mêmes quantités que les tableaux.
+        action[k] =
+          l.categorie === 'À déposer' && l.quantite !== 0 ? 'remove' : action[k] || 'clean';
   const circle = svg.querySelector('circle.outline');
   if (circle && action.wallA) circle.classList.add('rp-wall', 'is-' + action.wallA);
   let pts = outline?.points ? Array.from(outline.points, (p) => [p.x, p.y]) : [];
@@ -128,11 +133,32 @@ function spreadWallLabels(svg) {
       q2 = box(b);
     return p[0] < q2[2] && q2[0] < p[2] && p[1] < q2[3] && q2[1] < p[3];
   };
+  // 0.45.0 (audit du PDF) : une cote qui coupe le trait d'un mur compte aussi comme gênée.
+  const inside = (b, x, y) => x > b[0] && x < b[2] && y > b[1] && y < b[3];
+  const crosses = (b, [x1, y1], [x2, y2]) => {
+    if (inside(b, x1, y1) || inside(b, x2, y2)) return true;
+    const side = (x, y) => Math.sign((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)),
+      corners = [side(b[0], b[1]), side(b[2], b[1]), side(b[0], b[3]), side(b[2], b[3])];
+    return (
+      Math.min(...corners) < 0 &&
+      Math.max(...corners) > 0 &&
+      Math.max(x1, x2) > b[0] &&
+      Math.min(x1, x2) < b[2] &&
+      Math.max(y1, y2) > b[1] &&
+      Math.min(y1, y2) < b[3]
+    );
+  };
+  const onWall = (a) => {
+    const b = box(a);
+    return pts.some((p, i) => crosses(b, p, pts[(i + 1) % pts.length]));
+  };
   const clash = () => {
     const out = new Set();
-    for (let i = 0; i < labels.length; i++)
+    for (let i = 0; i < labels.length; i++) {
+      if (onWall(labels[i])) out.add(labels[i]);
       for (let j = i + 1; j < labels.length; j++)
         if (hit(labels[i], labels[j])) out.add(labels[i]).add(labels[j]);
+    }
     return [...out];
   };
   let crowded = clash();
@@ -140,7 +166,7 @@ function spreadWallLabels(svg) {
   const short = new Set(crowded);
   for (const x of crowded) x.t.textContent = x.m[1];
   for (let step = 0; step < 8 && (crowded = clash()).length; step++)
-    for (const x of crowded.slice(1)) {
+    for (const x of crowded.filter((x, i) => i > 0 || onWall(x))) {
       const tx = +x.t.getAttribute('x'),
         ty = +x.t.getAttribute('y'),
         d = Math.hypot(tx - cx, ty - cy) || 1;
@@ -240,7 +266,7 @@ function reportHtml(p) {
             (cat === 'À nettoyer' ? 'Nettoyer' : 'Déposer') +
             (sub ? ' ' + sub.toLowerCase() : '') +
             '</span>' +
-            rpQty({ quantite: q0, unite: 'm²' }) +
+            rpQty({ quantite: q0, unite: 'm²', categorie: cat }) +
             '</div>',
         );
       }
@@ -288,6 +314,11 @@ function reportHtml(p) {
       ['TVA (indication)', C.tvaHint(appel)],
     ]) +
     '</div></div>' +
+    // 0.45.0 (audit du PDF) : notes de l'appel avant le tableau, pour qu'elles ne partent pas
+    // seules sur une page 2 presque vide.
+    (appel.notes.trim()
+      ? '<h2>Notes de l’appel</h2><p class="rp-note">' + esc(appel.notes.trim()) + '</p>'
+      : '') +
     '<h2>Pièces visitées · ce qui est à faire</h2>' +
     (rooms.length
       ? '<table class="rp-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th>' +
@@ -295,11 +326,19 @@ function reportHtml(p) {
         '</tr></thead><tbody>' +
         rooms
           .map(
-            (x) =>
+            (x, i) =>
+              // 0.45.0 (audit du PDF) : une ligne d'en-tête par niveau au lieu de répéter le
+              // niveau sous chaque pièce : tableau plus court, moins de page presque vide.
+              (x.place && x.place !== rooms[i - 1]?.place
+                ? '<tr class="rp-group"><td colspan="' +
+                  (withPhotos ? 6 : 5) +
+                  '">' +
+                  esc(x.place) +
+                  '</td></tr>'
+                : '') +
               '<tr><td><b>' +
               esc(x.r.name) +
               '</b>' +
-              (x.place ? '<br><small class="rp-muted">' + esc(x.place) + '</small>' : '') +
               (x.complete ? '' : '<br><small class="rp-todo">' + esc(x.reason) + '</small>') +
               '</td><td>' +
               (smoke(x.r) || '<span class="rp-muted">—</span>') +
@@ -313,11 +352,10 @@ function reportHtml(p) {
               '</tr>',
           )
           .join('') +
-        '</tbody></table><p class="rp-fine">Quantités par pièce et par surface, jamais additionnées entre pièces ni entre sol, murs et plafond. Détail, plan et photos de chaque pièce dans les pages suivantes.</p>'
+        '</tbody></table><p class="rp-fine">Quantités par pièce et par surface, jamais additionnées entre pièces ni entre sol, murs et plafond. Détail' +
+        (withPhotos ? ', plan et photos' : ' et plan') +
+        ' de chaque pièce dans les pages suivantes.</p>'
       : '<p class="rp-muted">Aucune pièce.</p>') +
-    (appel.notes.trim()
-      ? '<h2>Notes de l’appel</h2><p class="rp-note">' + esc(appel.notes.trim()) + '</p>'
-      : '') +
     '</section>';
   const extras = (x) => {
     const of = (test) => x.lines.filter((l) => test(l.categorie)),
@@ -684,6 +722,7 @@ async function exportReport(kind = 'report') {
   // Tablette / navigateur : aperçu d'impression de Chrome → « Enregistrer au format PDF ».
   // Sur Android, print() rend la main avant la fin de l'aperçu : le rapport reste en place
   // (invisible à l'écran) jusqu'à « afterprint » ou jusqu'au rapport suivant.
+  reportBox.prepend(reportFooterStyle(label + ' · ' + built.title));
   const before = document.title;
   document.title = name.replace(/\.pdf$/, '');
   window.addEventListener(
@@ -696,6 +735,21 @@ async function exportReport(kind = 'report') {
     { once: true },
   );
   window.print();
+}
+
+// 0.45.0 (audit du PDF) : pied de page « Métré · Rapport de visite · … » et « Page X / Y »
+// aussi sur la tablette. Le PC le met déjà par Electron (printToPDF) ; Chrome le dessine ici
+// avec les zones de marge de @page. Texte passé en chaîne CSS échappée (aucune balise).
+function reportFooterStyle(text) {
+  const str = (v) =>
+    '"' + String(v).replace(/[\\"\n\r]/g, (c) => '\\' + c.charCodeAt(0).toString(16) + ' ') + '"';
+  const style = document.createElement('style');
+  style.textContent =
+    '@page{@bottom-left{content:' +
+    str('Métré · ' + text.slice(0, 200)) +
+    ';font:8pt "Segoe UI",system-ui,sans-serif;color:#5d6878}' +
+    '@bottom-right{content:"Page " counter(page) " / " counter(pages);font:8pt "Segoe UI",system-ui,sans-serif;color:#5d6878}}';
+  return style;
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).

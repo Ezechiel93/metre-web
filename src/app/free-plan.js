@@ -167,7 +167,12 @@ function drawFreeCanvas(r) {
   });
   const numbered = data.closed && !ortho;
   const cx = points.reduce((a, p) => a + p.x, 0) / (points.length || 1),
-    cy = points.reduce((a, p) => a + p.y, 0) / (points.length || 1);
+    cy = points.reduce((a, p) => a + p.y, 0) / (points.length || 1),
+    // Contour fermé : extérieur donné par le sens du tracé (coins rentrants d'un L compris).
+    turn = points.reduce((a, p, i) => {
+      const b = points[(i + 1) % points.length];
+      return a + p.x * b.y - b.x * p.y;
+    }, 0);
   let html =
     gridMarkup() +
     '<' +
@@ -199,7 +204,7 @@ function drawFreeCanvas(r) {
       len = Math.hypot(b.x - p.x, b.y - p.y) || 1;
     let nx = -(b.y - p.y) / len,
       ny = (b.x - p.x) / len;
-    if (nx * (mx - cx) + ny * (my - cy) < 0) [nx, ny] = [-nx, -ny];
+    if (data.closed && turn ? turn > 0 : nx * (mx - cx) + ny * (my - cy) < 0) [nx, ny] = [-nx, -ny];
     const label = String.fromCharCode(65 + i) + (p.length > 0 ? '  ' + fmt(p.length) + ' m' : '');
     const vertical = Math.abs(nx) > 0.7;
     html +=
@@ -471,8 +476,14 @@ function renderFreePlan(r, m, svg, width) {
     '"/>';
   // Murs « A · 5,00 m » à l'extérieur du contour ; numéros d'angles seulement s'il reste des
   // diagonales à mesurer (contour qui n'est pas à angles droits).
-  const cx = points.reduce((a, p) => a + p[0], 0) / points.length,
-    cy = points.reduce((a, p) => a + p[1], 0) / points.length,
+  // 0.45.0 (audit du PDF) : « extérieur » donné par le sens du contour, pas par le centre :
+  // sur un plan en L, les murs du coin rentrant envoyaient leur cote vers l'intérieur, à
+  // travers un autre mur.
+  const turn = points.reduce((a, p, i) => {
+      const b = points[(i + 1) % points.length];
+      return a + p[0] * b[1] - b[0] * p[1];
+    }, 0),
+    outward = turn > 0 ? -1 : 1,
     lengths = draft.map((p) => p.length);
   let html = '';
   points.forEach((p, i) => {
@@ -490,9 +501,8 @@ function renderFreePlan(r, m, svg, width) {
     const mx = (p[0] + b[0]) / 2,
       my = (p[1] + b[1]) / 2,
       len = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
-    let nx = -(b[1] - p[1]) / len,
-      ny = (b[0] - p[0]) / len;
-    if (nx * (mx - cx) + ny * (my - cy) < 0) [nx, ny] = [-nx, -ny];
+    const nx = (outward * -(b[1] - p[1])) / len,
+      ny = (outward * (b[0] - p[0])) / len;
     const vertical = Math.abs(nx) > 0.7;
     html +=
       '<text x="' +
