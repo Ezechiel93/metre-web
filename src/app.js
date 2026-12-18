@@ -29,6 +29,7 @@ const openAbout = () => {
   setupEvents();
   setupJourney();
   setupDeletion();
+  setupTabletBar();
 
   // Les fenêtres de confirmation sont rangées hors de l'écran Visite : sinon, ouvertes depuis
   // Mission, Appel client ou l'accueil (où cet écran est masqué), elles restaient invisibles

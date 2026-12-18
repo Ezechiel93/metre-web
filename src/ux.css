@@ -34,8 +34,11 @@ body {
   --soft: light-dark(#eef1f5, #2b3036);
   --ok: light-dark(#1b7a43, #7fd3a0);
   --ok-soft: light-dark(#e3f2e8, #1f3328);
-  --warn: light-dark(#a75a00, #f0b46a);
-  --warn-soft: light-dark(#fbeedd, #3a2c1a);
+  /* 0.43.0 (AvG, code couleur) : orange = Déposer, jaune = à compléter / attention. */
+  --depose: light-dark(#a75a00, #f0a35a);
+  --depose-soft: light-dark(#fbeedd, #3a2c1a);
+  --warn: light-dark(#7a5d00, #f5d547);
+  --warn-soft: light-dark(#fbf3c4, #36311a);
   --danger: light-dark(#b3261e, #ffb5a8);
   background: var(--page);
   height: 100vh;
@@ -1301,8 +1304,8 @@ body {
   color: var(--on-brand);
 }
 #metre-workbench .surface-action button.is-remove[aria-pressed='true'] {
-  background: var(--warn);
-  border-color: var(--warn);
+  background: var(--depose);
+  border-color: var(--depose);
   color: var(--page);
 }
 #metre-workbench .item-row.has-act {
@@ -1325,9 +1328,9 @@ body {
   border-color: var(--brand);
 }
 #metre-workbench .item-act.is-remove {
-  background: var(--warn-soft);
-  border-color: var(--warn);
-  color: var(--warn);
+  background: var(--depose-soft);
+  border-color: var(--depose);
+  color: var(--depose);
 }
 #metre-workbench .element-suggest {
   margin-top: 8px;
@@ -1346,8 +1349,8 @@ body {
 }
 #metre-workbench .surface-action button.is-mixed[aria-pressed='true'] {
   background: var(--brand);
-  border-color: var(--warn);
-  box-shadow: inset 0 -4px 0 var(--warn);
+  border-color: var(--depose);
+  box-shadow: inset 0 -4px 0 var(--depose);
   color: var(--on-brand);
 }
 #metre-workbench .surface-parts {
@@ -1638,7 +1641,7 @@ body {
   stroke-linecap: butt;
 }
 #metre-workbench .plan-opening.door {
-  stroke: var(--warn);
+  stroke: light-dark(#4a5058, #d8dde3);
 }
 #metre-workbench .plan-opening.window {
   stroke: var(--brand);
@@ -1846,7 +1849,7 @@ body {
   color: var(--brand);
 }
 #metre-workbench .visit-recap .is-remove dd {
-  color: var(--warn);
+  color: var(--depose);
 }
 #metre-workbench .visit-recap .is-empty dt {
   color: var(--sub);
@@ -3843,7 +3846,7 @@ body {
 }
 #metre-workbench #mw-free-canvas .plan-state.is-deposer,
 #metre-workbench #mw-free-canvas .plan-state.is-mixte {
-  stroke: var(--warn);
+  stroke: var(--depose);
 }
 #metre-workbench #mw-free-canvas .plan-state.is-mixte {
   stroke-dasharray: 14 6;
@@ -3863,10 +3866,10 @@ body {
   stroke: var(--brand);
 }
 #metre-workbench #mw-plan .plan-state.is-deposer {
-  stroke: var(--warn);
+  stroke: var(--depose);
 }
 #metre-workbench #mw-plan .plan-state.is-mixte {
-  stroke: var(--warn);
+  stroke: var(--depose);
   stroke-dasharray: 14 6;
 }
 #metre-workbench #mw-plan .plan-state.is-rien {
@@ -3896,10 +3899,10 @@ body {
   border-top: 4px solid var(--brand);
 }
 #metre-workbench .plan-legend .is-deposer::before {
-  border-top-color: var(--warn);
+  border-top-color: var(--depose);
 }
 #metre-workbench .plan-legend .is-mixte::before {
-  border-top: 4px dashed var(--warn);
+  border-top: 4px dashed var(--depose);
 }
 #metre-workbench .plan-legend .is-rien::before {
   border-top-color: light-dark(#9aa3ad, #6b737c);
@@ -3959,8 +3962,8 @@ body {
 }
 #metre-workbench .plan-pick .surface-action button.is-remove[aria-pressed='true'],
 #metre-workbench .plan-pick .surface-action button.is-mixed[aria-pressed='true'] {
-  border-color: var(--warn);
-  background: var(--warn);
+  border-color: var(--depose);
+  background: var(--depose);
   color: #fff;
 }
 #metre-workbench .plan-pick .wall-card-finish {
@@ -6721,18 +6724,18 @@ html.metre-locked #mw-backup-nudge {
 /* 0.41.0 (AvG) : « Déposer + nettoyer » (orange avec un trait bleu). */
 #metre-workbench .surface-action button.is-depnet[aria-pressed='true'],
 #metre-workbench .plan-pick .surface-action button.is-depnet[aria-pressed='true'] {
-  background: var(--warn);
-  border-color: var(--warn);
+  background: var(--depose);
+  border-color: var(--depose);
   box-shadow: inset 0 -4px 0 var(--brand);
   color: var(--page);
 }
 #metre-workbench #mw-plan .plan-state.is-depnet,
 #metre-workbench #mw-free-canvas .plan-state.is-depnet {
-  stroke: var(--warn);
+  stroke: var(--depose);
   stroke-dasharray: 18 4 4 4;
 }
 #metre-workbench .plan-legend .is-depnet::before {
-  border-top: 4px dotted var(--warn);
+  border-top: 4px dotted var(--depose);
 }
 #metre-workbench .surface-action:has(.deposit-sub) {
   flex-wrap: wrap;
@@ -6814,4 +6817,497 @@ html.metre-locked #mw-backup-nudge {
 }
 #metre-workbench .deblais-dims .unit-input {
   width: 90px;
+}
+
+/* ── 0.43.0 (AvG, audit ergonomie 2, lots 1 et 2) : tablette en vertical ───────────────
+   Charte : en haut où je suis, en bas quoi faire (Photo à gauche, la suite à droite),
+   ⌄ dans un carré à droite = ça s'ouvre en liste, corbeille rouge au bout.
+   Code couleur : bleu = se touche / Nettoyer, orange = Déposer, jaune = à compléter,
+   vert = fait, rouge = supprimer, gris = rien. Jamais la couleur seule. */
+#metre-workbench .roombar,
+#metre-workbench .sheet-head,
+#metre-workbench .sheet-shade {
+  display: none;
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet[data-step='visite'] .roombar {
+    display: flex;
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    align-items: stretch;
+    gap: 8px;
+    padding: 0 0 8px;
+  }
+  #metre-workbench.is-tablet .roombar .room-arrow {
+    flex: none;
+    width: 52px;
+    min-height: 56px;
+    padding: 0;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 26px;
+    line-height: 1;
+  }
+  #metre-workbench.is-tablet .roombar .room-arrow.is-off {
+    visibility: hidden;
+  }
+  #metre-workbench.is-tablet .room-pick {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    padding: 0 0 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    text-align: left;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 0;
+  }
+  #metre-workbench.is-tablet .room-pick b {
+    overflow: hidden;
+    font-size: 19px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #metre-workbench.is-tablet .room-pick small {
+    overflow: hidden;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #metre-workbench.is-tablet .rp-state {
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .rp-state.is-ok {
+    color: var(--ok);
+  }
+  #metre-workbench.is-tablet .rp-state.is-todo {
+    color: var(--warn);
+  }
+  #metre-workbench.is-tablet .sheet-sign {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    border-left: 1.5px solid var(--line);
+    color: var(--brand);
+    font-size: 22px;
+    font-style: normal;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .smoke-pill {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .smoke-pill[hidden] {
+    display: none;
+  }
+  #metre-workbench.is-tablet .smoke-pill .smoke-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sm, var(--sub));
+  }
+  #metre-workbench.is-tablet .smoke-pill .sheet-sign {
+    width: 36px;
+    border-left: 0;
+  }
+  #metre-workbench.is-tablet .smoke-pill.is-todo {
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  #metre-workbench.is-tablet .smoke-pill.is-todo .smoke-dot {
+    background: var(--warn);
+  }
+
+  /* L'ancien en-tête (bande des pièces, titre, rangée d'enfumage) part dans les feuilles. */
+  #metre-workbench.is-tablet[data-step='visite'] .shell > aside,
+  #metre-workbench.is-tablet[data-step='visite'] .workspace-context .heading,
+  #metre-workbench.is-tablet[data-step='visite'] .workspace-context .room-metrics,
+  #metre-workbench.is-tablet[data-step='visite'] .breadcrumb,
+  #metre-workbench.is-tablet[data-step='visite'] .smoke-block,
+  #metre-workbench.is-tablet[data-step='visite'] .next-room .room-nav {
+    display: none !important;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Feuilles du bas : pièces et enfumage. */
+  #metre-workbench.is-tablet.rooms-open[data-step='visite'] .sheet-shade,
+  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+  }
+  #metre-workbench.is-tablet.rooms-open[data-step='visite'] .shell > aside,
+  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .smoke-block:not([hidden]) {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 61;
+    max-height: 80dvh;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    background: var(--paper);
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
+  }
+  #metre-workbench.is-tablet.rooms-open[data-step='visite'] .shell > aside > details > summary {
+    display: none;
+  }
+  #metre-workbench.is-tablet.rooms-open .sheet-head {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -16px 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    font-size: 18px;
+  }
+  #metre-workbench.is-tablet .sheet-head button {
+    min-height: 48px;
+    padding: 0 20px;
+  }
+  #metre-workbench.is-tablet.rooms-open .shell > aside .room-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+  #metre-workbench.is-tablet.rooms-open .shell > aside .room-title #mw-room-name {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .shell > aside .room-direct-actions .trash-action {
+    width: 52px;
+    height: 52px;
+    color: var(--danger);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+  }
+  #metre-workbench.is-tablet.rooms-open .shell > aside #mw-tree .room-list {
+    display: grid;
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet.rooms-open .shell > aside .room-link {
+    min-height: 56px;
+    width: 100%;
+    font-size: 17px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chips {
+    display: grid;
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip {
+    min-height: 56px;
+    font-size: 17px;
+    justify-content: flex-start;
+    padding: 0 18px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .question {
+    margin: 16px 0 10px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  /* Bas : Photo à gauche, la suite à droite, même hauteur. */
+  #metre-workbench.is-tablet[data-step='visite'] .next-room {
+    display: flex;
+    gap: 10px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .next-room > button:not([hidden]) {
+    flex: 1;
+    min-height: 56px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .next-room #mw-photo-btn {
+    border: 1.5px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+  }
+
+  /* Mesures : le plan reste petit en haut, les champs se voient sans défiler. */
+  #metre-workbench.is-tablet[data-step='visite'] #mw-plan {
+    height: 170px;
+    max-height: 170px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .plan-box {
+    padding: 8px 10px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-plan-pick:not(.is-open) {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .plan-legend,
+  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .field-help,
+  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .plan-heading,
+  #metre-workbench.is-tablet[data-step='visite'] .section-head p {
+    display: none;
+  }
+
+  /* Lot 2 : rien d'écrit sous 14 px, ni de champ sous 48 px. */
+  #metre-workbench.is-tablet[data-step='visite']
+    :is(
+      small,
+      .muted,
+      .field-help,
+      .fineprint,
+      label,
+      .room-meta,
+      .unit,
+      .suggest-line,
+      .tab-hint
+    ) {
+    font-size: max(14px, 0.875rem);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .steps button {
+    font-size: 16px;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    :is(input:not([type='checkbox'], [type='radio']), select) {
+    min-height: 48px;
+    font-size: 17px;
+  }
+  /* ⌄ dans un carré à droite : on voit tout de suite que la case s'ouvre en liste. */
+  #metre-workbench.is-tablet select {
+    appearance: none;
+    padding-right: 58px;
+    /* Trait de séparation + chevron dessiné en CSS (les images data: sont bloquées). */
+    background-image:
+      linear-gradient(var(--line), var(--line)),
+      linear-gradient(45deg, transparent 50%, var(--brand) 50%),
+      linear-gradient(135deg, var(--brand) 50%, transparent 50%);
+    background-repeat: no-repeat;
+    background-position:
+      right 46px center,
+      right 22px top 50%,
+      right 16px top 50%;
+    background-size:
+      1.5px 100%,
+      6px 6px,
+      6px 6px;
+  }
+}
+/* Charte : › en bout de ligne = une section qui s'ouvre ; ouverte, elle montre ⌄.
+   « + » ne sert plus qu'à ajouter. */
+#metre-workbench .advanced > summary::after,
+#metre-workbench .advanced > summary:after,
+#metre-workbench .bulk-details > summary:after {
+  content: '›';
+  color: var(--brand);
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1;
+}
+#metre-workbench .advanced[open] > summary:after,
+#metre-workbench .bulk-details[open] > summary:after {
+  content: '⌄';
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet[data-step='visite'] :is(.advanced, .bulk-details) > summary {
+    align-items: center;
+    min-height: 52px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+@media (max-width: 900px) {
+  /* Feuille « Pièces » : une pièce par ligne, les ajouts en dessous. */
+  #metre-workbench.is-tablet.rooms-open .shell > aside .side-panel-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #metre-workbench.is-tablet.rooms-open .side-panel-content > #mw-tree {
+    order: 0;
+    flex: none;
+    overflow: visible;
+  }
+  #metre-workbench.is-tablet.rooms-open #mw-tree .room-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet.rooms-open #mw-tree .room-link {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    white-space: normal;
+  }
+  #metre-workbench.is-tablet.rooms-open #mw-tree .room-link .room-name {
+    font-size: 17px;
+    font-weight: 700;
+    text-align: left;
+  }
+  #metre-workbench.is-tablet.rooms-open .side-panel-content > .side-location,
+  #metre-workbench.is-tablet.rooms-open .side-panel-content > .add-room-row {
+    order: 1;
+    margin: 0;
+    align-self: stretch;
+  }
+  #metre-workbench.is-tablet.rooms-open .add-room-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet.rooms-open .add-room-row .add-room {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  #metre-workbench.is-tablet.rooms-open .side-panel-content > :is(.side-total, .organize) {
+    order: 2;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block {
+    padding-top: 4px !important;
+  }
+
+  /* Charte : « + Ajouter » bordé bleu (plus de pointillés), corbeille rouge, ✎ Modifier en
+     vrai bouton. */
+  #metre-workbench.is-tablet :is(.add-room, .opening-choice button) {
+    border: 1.5px solid var(--brand);
+    background: transparent;
+    color: var(--brand);
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-choice button {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .trash-action {
+    min-width: 48px;
+    min-height: 48px;
+    color: var(--danger);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .edit-action {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item h4 {
+    font-size: 17px;
+  }
+
+  /* Surfaces : actions et revêtements lisibles. */
+  #metre-workbench.is-tablet[data-step='visite'] .surface-action button {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn {
+    min-height: 48px;
+    padding: 0 0 0 12px;
+    border-width: 1.5px;
+    border-radius: 12px;
+    background: var(--field);
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn svg {
+    box-sizing: content-box;
+    width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 13px 12px;
+    border-left: 1.5px solid var(--line);
+    color: var(--brand);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn.is-todo {
+    border-color: var(--warn);
+  }
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet.rooms-open .side-panel-content > #mw-tree {
+    align-self: stretch;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  #metre-workbench.is-tablet.rooms-open .add-room-row .copy-room {
+    grid-column: auto;
+  }
+  #metre-workbench.is-tablet.rooms-open .shell > aside .room-title #mw-room-name {
+    padding: 0 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+  }
+}
+@media (max-width: 900px) {
+  /* Lot 2 : une seule forme de puce (bordure pleine) ; supprimer = rouge, 48 px. */
+  #metre-workbench.is-tablet[data-step='visite'] .chip {
+    border-style: solid;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] [data-mob-add] {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] [data-hum-remove] {
+    min-width: 48px;
+    min-height: 48px;
+    color: var(--danger);
+    font-size: 18px;
+  }
+}
+@media (max-width: 900px) {
+  /* Deux boutons en bas, jamais trois : « Terminer la visite » arrive au dernier onglet. */
+  #metre-workbench.is-tablet[data-step='visite']
+    .next-room:has(#mw-next-tab:not([hidden]))
+    #mw-next-room,
+  #metre-workbench.is-tablet[data-step='visite']
+    .next-room:has(#mw-next-tab:not([hidden]))
+    #mw-add-next-room {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-free-canvas {
+    max-height: 220px;
+  }
 }

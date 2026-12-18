@@ -241,6 +241,7 @@ function renderVisitAside(r) {
   name.textContent = r.name || 'Pièce sans nom';
   count.textContent = 'Pièce ' + (i + 1) + ' sur ' + f.rooms.length;
   roomPosition.replaceChildren(name, count);
+  renderRoomBar(r);
   // 0.19.0 (AvG) : une ligne par surface et par action, comme au Bureau ; plus de total
   // « À nettoyer » qui additionnait sol, murs et plafond.
   const { p: rp, b: rb } = ctx(),
@@ -1174,4 +1175,121 @@ function setupPad() {
       padOpen(el);
     } else if (!pad.contains(el)) padClose();
   });
+}
+
+// ── 0.43.0 (AvG, audit ergonomie 2, lots 1 et 2) : tablette en vertical ───────────────────
+// En haut, une seule ligne « ‹ pièce ⌄ · enfumage ⌄ › » : la pièce s'ouvre en feuille du bas
+// (liste des pièces, niveau, + Pièce…, nom et corbeille), l'enfumage aussi. En bas, sous le
+// pouce : Photo à gauche, la suite à droite. Le PC et la tablette couchée ne changent pas.
+const roomBar = document.createElement('div'),
+  roomPick = document.createElement('button'),
+  smokePill = document.createElement('button'),
+  sheetShade = document.createElement('div'),
+  sheetHead = document.createElement('div');
+function renderRoomBar(r) {
+  if (!r) return;
+  const { f } = ctx(),
+    i = f.rooms.findIndex((x) => x.id === r.id),
+    m = C.measure(r),
+    state = roomPill(m, r).match(/class="room-pill ?(\w*)">([^<]*)/) || [];
+  roomPick.innerHTML =
+    '<span class="rp-text"><b></b><small></small></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
+  roomPick.querySelector('b').textContent = r.name || 'Pièce sans nom';
+  const small = roomPick.querySelector('small');
+  // L'état d'abord (✓ complet en vert, ● à confirmer en jaune) : le niveau, plus long, peut
+  // être coupé, pas l'état.
+  const st = document.createElement('span');
+  st.className = 'rp-state ' + (state[1] === 'ok' ? 'is-ok' : 'is-todo');
+  st.textContent = state[1] === 'ok' ? '✓ ' + state[2] : '● ' + (state[2] || 'à saisir');
+  small.append(
+    st,
+    ' · ' + ['pièce ' + (i + 1) + ' sur ' + f.rooms.length, f.name].filter(Boolean).join(' · '),
+  );
+  roomPick.setAttribute('aria-label', 'Pièces : ' + (r.name || '') + ', changer ou ajouter');
+  const shown = r.shape !== 'stair' && smokeShown(ctx().p, r),
+    todo = smokeMissing(ctx().p, r),
+    lvl = Number.isInteger(r.enfumage) ? r.enfumage : null;
+  smokePill.hidden = !shown;
+  smokePill.className =
+    'smoke-pill cursor-interaction' +
+    (lvl !== null ? ' ' + SMOKE_CLASS[lvl] : '') +
+    (todo ? ' is-todo' : '');
+  smokePill.innerHTML =
+    '<span class="smoke-dot" aria-hidden="true"></span><span class="sp-text"></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
+  smokePill.querySelector('.sp-text').textContent =
+    lvl !== null ? C.ENFUMAGE[lvl] : todo ? 'Enfumage ?' : 'Enfumage';
+  smokePill.setAttribute(
+    'aria-label',
+    'Niveau d’enfumage : ' + (lvl !== null ? C.ENFUMAGE[lvl] : 'à renseigner'),
+  );
+}
+function closeSheets() {
+  root.classList.remove('rooms-open', 'smoke-open');
+}
+function placeTablet() {
+  const on = narrow.matches,
+    ctxEl = q('.workspace-context'),
+    aside = q('.shell > aside'),
+    title = q('.room-title'),
+    photo = q('#mw-photo-btn'),
+    bar = q('#mw-next-room-bar');
+  if (!ctxEl || !aside || !title || !bar) return;
+  if (on) {
+    if (roomBar.parentElement !== ctxEl) ctxEl.prepend(roomBar);
+    roomBar.prepend(prevRoom);
+    roomBar.append(nextRoomArrow);
+    if (title.parentElement !== aside) sheetHead.after(title);
+    if (photo && photo.parentElement !== bar) bar.prepend(photo);
+  } else {
+    closeSheets();
+    roomNav.prepend(prevRoom);
+    roomNav.append(nextRoomArrow);
+    const heading = q('.workspace-context .heading > div');
+    if (heading && title.parentElement !== heading) heading.prepend(title);
+    if (photo && photo.parentElement === bar) q('.room-direct-actions').before(photo);
+  }
+  root.classList.toggle('is-tablet', on);
+}
+function setupTabletBar() {
+  roomBar.id = 'mw-roombar';
+  roomBar.className = 'roombar';
+  roomPick.type = 'button';
+  roomPick.id = 'mw-room-pick';
+  roomPick.className = 'room-pick cursor-interaction';
+  smokePill.type = 'button';
+  smokePill.id = 'mw-smoke-pill';
+  smokePill.hidden = true;
+  roomBar.append(roomPick, smokePill);
+  sheetShade.className = 'sheet-shade';
+  root.append(sheetShade);
+  sheetHead.className = 'sheet-head';
+  sheetHead.innerHTML =
+    '<b>Pièces</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button>';
+  q('.shell > aside')?.prepend(sheetHead);
+  roomPick.addEventListener('click', () => {
+    root.classList.remove('smoke-open');
+    root.classList.toggle('rooms-open');
+  });
+  smokePill.addEventListener('click', () => {
+    root.classList.remove('rooms-open');
+    root.classList.toggle('smoke-open');
+  });
+  sheetShade.addEventListener('click', closeSheets);
+  sheetHead.addEventListener(
+    'click',
+    (e) => e.target.closest('[data-sheet-close]') && closeSheets(),
+  );
+  // Choisir une pièce, en ajouter une ou choisir un niveau d'enfumage referme la feuille.
+  q('.shell > aside')?.addEventListener('click', (e) => {
+    if (e.target.closest('.room-link, .add-room-row button')) setTimeout(closeSheets, 0);
+  });
+  q('#mw-smoke').addEventListener('click', (e) => {
+    if (e.target.closest('[data-smoke]')) setTimeout(closeSheets, 0);
+  });
+  // Une seule feuille à la fois, et on la quitte en changeant d'étape.
+  q('#mw-journey')?.addEventListener('click', closeSheets);
+  placeTablet();
+  narrow.addEventListener?.('change', placeTablet);
+  const r = ctx().r;
+  if (r) renderRoomBar(r);
 }
