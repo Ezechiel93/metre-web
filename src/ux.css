@@ -7886,9 +7886,6 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .sp-legend .p-todo {
   --sm: var(--warn);
 }
-#metre-workbench .sp-room.sp-cut .sp-shape {
-  stroke: none;
-}
 #metre-workbench .sp-room.is-sel .sp-shape {
   stroke: var(--brand);
 }
@@ -7914,6 +7911,18 @@ html.metre-locked #mw-backup-nudge {
   vertical-align: -2px;
   background: var(--sm, var(--chip));
   opacity: 0.7;
+}
+#metre-workbench .sp-legend .sp-key-door i,
+#metre-workbench .sp-legend .sp-key-win i {
+  height: 7px;
+  vertical-align: 1px;
+  opacity: 1;
+  border: 2px solid #e86f00;
+  background: #ffd9b3;
+}
+#metre-workbench .sp-legend .sp-key-win i {
+  border-color: var(--brand);
+  background: var(--paper);
 }
 #metre-workbench .sp-legend .sp-over-key i {
   background: #d93025;
