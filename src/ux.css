@@ -7867,10 +7867,6 @@ html.metre-locked #mw-backup-nudge {
   fill: var(--sub);
   font-weight: 600;
 }
-#metre-workbench .sp-label .sp-cote {
-  fill: var(--sub);
-  font-weight: 500;
-}
 #metre-workbench .sp-void-text {
   fill: var(--sub);
   font-weight: 600;
@@ -7931,9 +7927,6 @@ html.metre-locked #mw-backup-nudge {
 #mw-report .rp-site-svg text {
   font-family: inherit;
   font-weight: 700;
-}
-#mw-report .rp-site-svg .sp-cote {
-  font-weight: 500;
 }
 #mw-report .rp-site-legend i {
   display: inline-block;

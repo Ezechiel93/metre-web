@@ -92,7 +92,7 @@ function spEdgeDistance([x, y], pts) {
 }
 // Place et taille de l'étiquette : dans la pièce (pièce en L, couloir coudé…), nom puis surface
 // en m² (AvG 19/12 : toujours la surface). Règle AvG : aucun texte ne chevauche un autre texte
-// ni un mur. L'étiquette garde donc une marge = demi-mur + bande des cotes (clear), et rétrécit
+// ni un mur. L'étiquette garde donc une marge = demi-mur (clear), et rétrécit
 // plutôt que de déborder.
 function spLabel(pts, w, h, name, sub, fs, clear) {
   let best = [w / 2, h / 2],
@@ -122,70 +122,6 @@ function spLabel(pts, w, h, name, sub, fs, clear) {
     subFs *= k;
   }
   return { x: span.x, y: best[1], nameFs, subFs };
-}
-// Cotes de chaque mur, le long du mur et côté intérieur (comme le plan de la pièce dans le PDF).
-function spCotes(pts, cfs, print, spans = []) {
-  const out = [];
-  if (pts.length > 24) return '';
-  let area = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i],
-      b = pts[(i + 1) % pts.length];
-    area += a[0] * b[1] - b[0] * a[1];
-  }
-  const sign = area > 0 ? 1 : -1;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i],
-      b = pts[(i + 1) % pts.length],
-      len = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      label = fmt(len).replace(/,00$/, '');
-    const need = 0.62 * cfs * (label.length + 1);
-    // La cote se met au milieu du plus grand morceau de mur libre (pas sur une porte ou une
-    // fenêtre ni sur le battant d'une porte) ; pas de place : pas de cote sur ce mur.
-    const busy = spans
-      .filter((o) => o.i === i)
-      .map((o) => [o.start - 0.05, o.start + o.w + 0.05])
-      .sort((x, y) => x[0] - y[0]);
-    let free = [],
-      at = 0;
-    for (const [s0, s1] of busy) {
-      if (s0 > at) free.push([at, s0]);
-      at = Math.max(at, s1);
-    }
-    if (at < len) free.push([at, len]);
-    free = free.filter(([s0, s1]) => s1 - s0 >= need);
-    if (!free.length) continue;
-    const [f0, f1] = free.reduce((x, y) => (y[1] - y[0] > x[1] - x[0] ? y : x)),
-      t = (f0 + f1) / 2 / len;
-    const nx = (-(b[1] - a[1]) / len) * sign,
-      ny = ((b[0] - a[0]) / len) * sign,
-      off = SP_WALL_DRAW / 2 + cfs * 0.75,
-      mx = a[0] + (b[0] - a[0]) * t + nx * off,
-      my = a[1] + (b[1] - a[1]) * t + ny * off;
-    let ang = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
-    if (ang > 90) ang -= 180;
-    if (ang < -90) ang += 180;
-    out.push(
-      '<text class="sp-cote" x="' +
-        spNum(mx) +
-        '" y="' +
-        spNum(my + cfs * 0.35) +
-        '" font-size="' +
-        spNum(cfs) +
-        '" text-anchor="middle" transform="rotate(' +
-        spNum(ang) +
-        ' ' +
-        spNum(mx) +
-        ' ' +
-        spNum(my) +
-        ')"' +
-        (print ? ' fill="#4a5361"' : '') +
-        '>' +
-        esc(label) +
-        '</text>',
-    );
-  }
-  return out.join('');
 }
 const spIsWindow = (t) => /fen[eê]tre|baie|vasistas|velux|ch[aâ]ssis/i.test(t || '');
 const spIsDoor = (t) => /porte|passage/i.test(t || '');
@@ -445,7 +381,7 @@ function spVoids(items, print) {
   return out.join('');
 }
 // Dessin du plan (contenu SVG, en mètres), en couches : murs, pièces, portes et fenêtres,
-// cotes et noms, repères. Chaque élément d'une pièce porte data-sp-of pour suivre le glisser.
+// noms et surfaces, repères. Chaque élément d'une pièce porte data-sp-of pour suivre le glisser.
 // print : couleurs fixes pour le PDF.
 function sitePlanContent(f, opts = {}) {
   const items = C.planLayout(f),
@@ -539,21 +475,14 @@ function sitePlanContent(f, opts = {}) {
       ),
     );
     openings.push(at(it, 'sp-open', spOpenings(it, pts, opts.print)));
+    // AvG 19/12 : pas de cotes de murs sur le plan d'ensemble (le nom et les m² suffisent).
     const name = r.name || 'Pièce',
-      cfs = fs * 0.5;
-    // Petite pièce : on garde le nom et la surface lisibles, quitte à ne pas écrire ses cotes.
-    let cotes = it.fp.measured && r.shape !== 'stair',
-      lb = spLabel(pts, it.w, it.h, name, sub, fs, SP_WALL_DRAW / 2 + (cotes ? cfs * 1.6 : 0.04));
-    if (cotes && lb.nameFs < fs * 0.6) {
-      cotes = false;
       lb = spLabel(pts, it.w, it.h, name, sub, fs, SP_WALL_DRAW / 2 + 0.04);
-    }
     labels.push(
       at(
         it,
         'sp-label',
-        (cotes ? spCotes(pts, cfs, opts.print, spOpeningSpans(it, pts)) : '') +
-          '<text class="sp-name" x="' +
+        '<text class="sp-name" x="' +
           spNum(lb.x) +
           '" y="' +
           spNum(lb.y + (sub ? -lb.subFs * 0.2 : lb.nameFs * 0.35)) +
