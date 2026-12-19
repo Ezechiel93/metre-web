@@ -7684,21 +7684,41 @@ html.metre-locked #mw-backup-nudge {
 }
 
 /* 0.49.0 (AvG 19/12) : plan d'ensemble d'un étage (src/app/site-plan.js). */
-#metre-workbench .side-total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-#metre-workbench .site-plan-open {
+/* 0.49.1 (AvG 19/12, maquette B2 « dans une couleur ») : « 🗺 Plan » dans la barre des étapes,
+   pastille pleine violette (couleur réservée au plan), seulement en Visite et au Bureau. */
+#metre-workbench .journey-plan {
+  --plan: light-dark(#6a3fc9, #b9a4ff);
+  --on-plan: light-dark(#ffffff, #1d1238);
+  position: relative;
+  align-self: center;
+  margin-left: 12px;
   min-height: 40px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--plan);
+  color: var(--on-plan);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: pre;
+  gap: 0;
+}
+#metre-workbench .journey-plan::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 8px;
+  bottom: 8px;
+  border-left: 1px solid var(--line);
+}
+/* Texte complet quand il y a la place (tablette en paysage, PC) ; « 🗺 Plan » en portrait. */
+@media (max-width: 999px) {
+  #metre-workbench .journey-plan-long {
+    display: none;
+  }
+}
+#metre-workbench:not([data-step='visite']):not([data-step='bureau']) .journey-plan {
+  display: none;
 }
 #metre-workbench .site-plan-dialog {
   width: min(1100px, 100vw);
@@ -7822,8 +7842,38 @@ html.metre-locked #mw-backup-nudge {
 }
 #metre-workbench .sp-room .sp-shape {
   fill: var(--sm, var(--chip));
-  fill-opacity: 0.4;
+  fill-opacity: 0.38;
   stroke: var(--ink);
+}
+#metre-workbench .site-plan-dialog {
+  --sp-wall: light-dark(#5b6470, #aab2bc);
+}
+#metre-workbench .sp-layer-walls,
+#metre-workbench .sp-layer-open,
+#metre-workbench .sp-layer-labels,
+#metre-workbench .sp-void,
+#metre-workbench .sp-void-text {
+  pointer-events: none;
+}
+#metre-workbench .sp-svg.is-dragging .sp-void,
+#metre-workbench .sp-svg.is-dragging .sp-void-text {
+  display: none;
+}
+#metre-workbench .sp-label text {
+  fill: var(--ink);
+  font-weight: 700;
+}
+#metre-workbench .sp-label .sp-sub {
+  fill: var(--sub);
+  font-weight: 600;
+}
+#metre-workbench .sp-label .sp-cote {
+  fill: var(--sub);
+  font-weight: 500;
+}
+#metre-workbench .sp-void-text {
+  fill: var(--sub);
+  font-weight: 600;
 }
 #metre-workbench .sp-room.sx {
   --sm: var(--chip);
@@ -7838,15 +7888,6 @@ html.metre-locked #mw-backup-nudge {
 }
 #metre-workbench .sp-room.is-sel .sp-shape {
   stroke: var(--brand);
-}
-#metre-workbench .sp-room text {
-  fill: var(--ink);
-  font-weight: 700;
-  pointer-events: none;
-}
-#metre-workbench .sp-room .sp-sub {
-  fill: var(--sub);
-  font-weight: 500;
 }
 #metre-workbench .sp-mark {
   cursor: grab;
@@ -7890,6 +7931,9 @@ html.metre-locked #mw-backup-nudge {
 #mw-report .rp-site-svg text {
   font-family: inherit;
   font-weight: 700;
+}
+#mw-report .rp-site-svg .sp-cote {
+  font-weight: 500;
 }
 #mw-report .rp-site-legend i {
   display: inline-block;

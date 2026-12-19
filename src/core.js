@@ -234,7 +234,7 @@ const MetreCore = (() => {
       return d > Math.PI ? 2 * Math.PI - d : d;
     };
     // Retire les angles quasi plats et les murs trop courts (tremblements, fermeture du tracé).
-    for (let changed = true; changed && poly.length > 3; ) {
+    for (let changed = true; changed && poly.length > 3;) {
       changed = false;
       for (let i = 0; i < poly.length && poly.length > 3; i++) {
         const next = poly[(i + 1) % poly.length];
@@ -258,7 +258,7 @@ const MetreCore = (() => {
       const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
       return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
     };
-    for (let changed = true; changed && poly.length > 3; ) {
+    for (let changed = true; changed && poly.length > 3;) {
       changed = false;
       const n = poly.length;
       for (let i = 0; i < n; i++) {
@@ -1761,9 +1761,12 @@ const MetreCore = (() => {
                     qty: num(o.qty),
                   };
                   if (o.offset !== undefined) out.offset = num(o.offset);
-                  if (
-                    !(out.width > 0 && out.height > 0 && Number.isInteger(out.qty) && out.qty > 0)
-                  )
+                  if (!(
+                    out.width > 0 &&
+                    out.height > 0 &&
+                    Number.isInteger(out.qty) &&
+                    out.qty > 0
+                  ))
                     throw Error('Ouverture invalide.');
                   return out;
                 });
