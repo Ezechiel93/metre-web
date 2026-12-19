@@ -207,7 +207,7 @@ function spOpeningGeo(it, pts) {
 // battant ni d'arc. Un passage est dessiné comme une porte (AvG : « passage fermé comme sur la
 // maquette »).
 const SP_DOOR = { stroke: '#e86f00', fill: '#ffd9b3' };
-function spOpenings(it, pts, print) {
+function spOpenings(it, pts, print, ext = []) {
   const line = (p, q, color, width = 1.8) =>
       '<line x1="' +
       spNum(p[0]) +
@@ -227,7 +227,10 @@ function spOpenings(it, pts, print) {
   for (const g of spOpeningGeo(it, pts)) {
     const { p0, p1, n } = g,
       off = (p, d) => [p[0] - n[0] * d, p[1] - n[1] * d],
-      depth = SP_WALL_DRAW / 2 + 0.01;
+      mid = g.start + g.w / 2,
+      // Sur un mur extérieur, le cadre traverse tout le mur épais.
+      outside = ext.some((e) => e.i === g.i && e.segs.some(([t0, t1]) => mid >= t0 && mid <= t1)),
+      depth = SP_WALL_DRAW / 2 + (outside ? SP_EXT : 0) + 0.01;
     const door = g.kind === 'door',
       ink = door ? SP_DOOR.stroke : print ? '#1f5fbf' : 'var(--brand)',
       paper = door ? SP_DOOR.fill : print ? '#ffffff' : 'var(--paper)';
@@ -250,6 +253,44 @@ function spOpenings(it, pts, print) {
     );
   }
   return out.join('');
+}
+// Murs extérieurs (AvG 19/12) : portions de mur qui donnent dehors (pas sur un vide intérieur), dessinées plus
+// épaisses que les cloisons pour lire le contour du logement. Renvoie, en coordonnées de la
+// pièce, pour chaque mur i : les portions [t0, t1] le long du mur qui donnent dehors.
+const SP_EXT = 0.2;
+function spExterior(it, grid) {
+  const P = it.points;
+  let area = 0;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i],
+      b = P[(i + 1) % P.length];
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  const sg = area > 0 ? 1 : -1,
+    out = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i],
+      b = P[(i + 1) % P.length],
+      len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!(len > 0)) continue;
+    const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
+      o = [u[1] * sg, -u[0] * sg],
+      n = Math.max(1, Math.ceil(len / 0.1)),
+      segs = [];
+    let run = null;
+    for (let k = 0; k <= n; k++) {
+      const t = (len * k) / n,
+        ext = spOutside(grid, [a[0] + u[0] * t + o[0] * 0.25, a[1] + u[1] * t + o[1] * 0.25]);
+      if (ext && run === null) run = t;
+      if (run !== null && (!ext || k === n)) {
+        const end = ext ? t : (len * (k - 1)) / n;
+        if (end - run > 0.05) segs.push([run, end]);
+        run = null;
+      }
+    }
+    if (segs.length) out.push({ i, u, o, segs });
+  }
+  return out;
 }
 // Chevauchement de deux pièces (points absolus) : nombre de points d'une grille de 10 cm pris
 // dans B qui tombent dans A, ou à moins de g de ses murs (g = cloison). 0 = aucun contact.
@@ -286,14 +327,16 @@ function spOverlaps(items) {
 }
 // Vides fermés à l'intérieur du logement (placard, gaine, pièce non mesurée) : hachurés
 // « non relevé ». Les écarts ouverts vers l'extérieur et les petits trous ne comptent pas.
-function spVoids(items, print) {
+// Grille de 10 cm de l'étage : cases occupées (pièce ou mur) et cases à l'extérieur du logement
+// (reliées au bord). Sert aux vides « non relevé » et aux murs extérieurs.
+function spGrid(items) {
   const rooms = items.filter((x) => x.fp.measured);
-  if (rooms.length < 2) return '';
+  if (!rooms.length) return null;
   const bb = spBounds(rooms, []),
     c = 0.1,
     nx = Math.ceil(bb.w / c) + 2,
     ny = Math.ceil(bb.h / c) + 2;
-  if (nx * ny > 90000) return '';
+  if (nx * ny > 90000) return null;
   const x0 = bb.x - c,
     y0 = bb.y - c,
     pad = SP_WALL_DRAW / 2;
@@ -327,6 +370,19 @@ function spVoids(items, print) {
     if (j > 0) stack.push(k - nx);
     if (j < ny - 1) stack.push(k + nx);
   }
+  return { c, nx, ny, x0, y0, full, outside };
+}
+// Vrai si le point (mètres) est dehors : hors de la grille ou relié au bord sans traverser de pièce.
+function spOutside(grid, [x, y]) {
+  if (!grid) return true;
+  const i = Math.floor((x - grid.x0) / grid.c),
+    j = Math.floor((y - grid.y0) / grid.c);
+  if (i < 0 || j < 0 || i >= grid.nx || j >= grid.ny) return true;
+  return grid.outside[j * grid.nx + i] === 1;
+}
+function spVoids(items, print, grid) {
+  if (!grid || items.filter((x) => x.fp.measured).length < 2) return '';
+  const { c, nx, ny, x0, y0, full, outside } = grid;
   // Vides intérieurs, par morceau : au moins 0,3 m² pour être dessiné.
   const seen = new Uint8Array(nx * ny),
     out = [];
@@ -420,7 +476,8 @@ function sitePlanContent(f, opts = {}) {
     marks = f.marks || [],
     span = opts.span || Math.max(4, ...[spBounds(items, marks)].map((b) => Math.max(b.w, b.h))),
     fs = Math.max(0.2, Math.min(0.42, span / 32)),
-    wallInk = opts.print ? '#5b6470' : 'var(--sp-wall)';
+    wallInk = opts.print ? '#5b6470' : 'var(--sp-wall)',
+    grid = spGrid(items);
   const walls = [],
     rooms = [],
     openings = [],
@@ -465,6 +522,39 @@ function sitePlanContent(f, opts = {}) {
           : m && Number.isFinite(m.area)
             ? fmt(m.area) + ' m²'
             : '';
+    const ext = it.fp.measured ? spExterior(it, grid) : [];
+    if (ext.length)
+      walls.push(
+        at(
+          it,
+          'sp-wall sp-ext',
+          ext
+            .flatMap((e) =>
+              e.segs.map(([t0, t1]) => {
+                // Prolongé de l'épaisseur aux deux bouts pour fermer les angles.
+                const d = SP_WALL_DRAW / 2 + SP_EXT,
+                  a = pts[e.i],
+                  p0 = [a[0] + e.u[0] * (t0 - d), a[1] + e.u[1] * (t0 - d)],
+                  p1 = [a[0] + e.u[0] * (t1 + d), a[1] + e.u[1] * (t1 + d)];
+                return (
+                  '<polygon points="' +
+                  [
+                    p0,
+                    p1,
+                    [p1[0] + e.o[0] * d, p1[1] + e.o[1] * d],
+                    [p0[0] + e.o[0] * d, p0[1] + e.o[1] * d],
+                  ]
+                    .map((q) => spNum(q[0]) + ',' + spNum(q[1]))
+                    .join(' ') +
+                  '" fill="' +
+                  wallInk +
+                  '"/>'
+                );
+              }),
+            )
+            .join(''),
+        ),
+      );
     if (it.fp.measured)
       walls.push(
         at(
@@ -506,7 +596,7 @@ function sitePlanContent(f, opts = {}) {
         ' data-sp-room="' + esc(r.id) + '"',
       ),
     );
-    openings.push(at(it, 'sp-open', spOpenings(it, pts, opts.print)));
+    openings.push(at(it, 'sp-open', spOpenings(it, pts, opts.print, ext)));
     // AvG 19/12 : pas de cotes de murs sur le plan d'ensemble (le nom et les m² suffisent).
     const name = r.name || 'Pièce',
       lb = spLabel(pts, it.w, it.h, name, sub, fs, SP_WALL_DRAW / 2 + 0.04),
@@ -610,7 +700,7 @@ function sitePlanContent(f, opts = {}) {
       '<g class="sp-layer-walls">' +
       walls.join('') +
       '</g>' +
-      spVoids(items, opts.print).replace(
+      spVoids(items, opts.print, grid).replace(
         /url\(#sp-hatch\)/g,
         opts.print ? 'url(#sp-hatch-p)' : 'url(#sp-hatch)',
       ) +
@@ -633,6 +723,26 @@ function sitePlanContent(f, opts = {}) {
 function sitePlanUsed(f) {
   return (f.marks || []).length > 0 || f.rooms.some((r) => r.plan);
 }
+// Cartouche en bas de la page plan (AvG 19/12, sans échelle : « on n'est pas archi ») : tout vient
+// du dossier, rien à saisir ; une case vide affiche un tiret.
+function spCartouche(p, place) {
+  const mission = C.missionOf(p),
+    appel = C.appelOf(p),
+    cell = (label, value, cls = '') =>
+      '<div class="' + cls + '"><b>' + label + '</b>' + (value ? esc(value) : '—') + '</div>';
+  return (
+    '<div class="rp-site-cart">' +
+    '<div class="rp-site-cart-main"><b>Dossier</b>' +
+    esc(mission.client || p.name || 'Relevé') +
+    (mission.adresse ? '<small>' + esc(mission.adresse) + '</small>' : '') +
+    '</div>' +
+    cell('Niveau', place) +
+    cell('Date de visite', appel.rdv ? rpDate(appel.rdv) : '') +
+    cell('Mission', mission.ref) +
+    cell('Sinistre', mission.sinistres.join(', ')) +
+    '</div><div class="rp-site-note">Plan assemblé à partir des relevés de chaque pièce, approximatif et non contractuel.</div>'
+  );
+}
 function sitePlanReportPages(p) {
   const pages = [];
   for (const b of p.buildings)
@@ -651,7 +761,7 @@ function sitePlanReportPages(p) {
       pages.push(
         '<section class="rp-page rp-site-plan"><header class="rp-room-head"><h1>Plan d’ensemble' +
           (place ? ' — ' + esc(place) : '') +
-          '</h1><span class="rp-muted">assemblé à partir des relevés de chaque pièce · échelle approximative</span></header>' +
+          '</h1><span class="rp-muted">assemblé à partir des relevés de chaque pièce</span></header>' +
           '<div class="rp-box rp-site-svg"><svg viewBox="' +
           [bb.x - pad, bb.y - pad, bb.w + 2 * pad, bb.h + 2 * pad].map(spNum).join(' ') +
           '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan d’ensemble">' +
@@ -675,7 +785,9 @@ function sitePlanReportPages(p) {
           kinds
             .map((k) => '<span>' + SP_MARK[k].icon + ' ' + esc(SP_MARK[k].label) + '</span>')
             .join('') +
-          '</div></section>',
+          '</div>' +
+          spCartouche(p, place) +
+          '</section>',
       );
     }
   return pages.join('');
