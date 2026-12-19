@@ -7855,6 +7855,10 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .sp-void-text {
   pointer-events: none;
 }
+#metre-workbench .sp-layer-over {
+  pointer-events: none;
+}
+#metre-workbench .sp-svg.is-dragging .sp-layer-over,
 #metre-workbench .sp-svg.is-dragging .sp-void,
 #metre-workbench .sp-svg.is-dragging .sp-void-text {
   display: none;
@@ -7882,6 +7886,9 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .sp-legend .p-todo {
   --sm: var(--warn);
 }
+#metre-workbench .sp-room.sp-cut .sp-shape {
+  stroke: none;
+}
 #metre-workbench .sp-room.is-sel .sp-shape {
   stroke: var(--brand);
 }
@@ -7907,6 +7914,9 @@ html.metre-locked #mw-backup-nudge {
   vertical-align: -2px;
   background: var(--sm, var(--chip));
   opacity: 0.7;
+}
+#metre-workbench .sp-legend .sp-over-key i {
+  background: #d93025;
 }
 #metre-workbench .sp-legend .sx i {
   background: var(--chip);

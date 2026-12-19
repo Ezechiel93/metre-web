@@ -94,39 +94,87 @@ function spEdgeDistance([x, y], pts) {
 // en m² (AvG 19/12 : toujours la surface). Règle AvG : aucun texte ne chevauche un autre texte
 // ni un mur. L'étiquette garde donc une marge = demi-mur (clear), et rétrécit
 // plutôt que de déborder.
-function spLabel(pts, w, h, name, sub, fs, clear) {
-  let best = [w / 2, h / 2],
-    bestD = spInside(best, pts) ? spEdgeDistance(best, pts) : -1;
-  if (bestD < Math.min(w, h) / 3)
-    for (let i = 1; i < 20; i++)
-      for (let j = 1; j < 20; j++) {
-        const pt = [(w * i) / 20, (h * j) / 20];
-        if (!spInside(pt, pts)) continue;
-        const d = spEdgeDistance(pt, pts);
-        if (d > bestD) {
-          best = pt;
-          bestD = d;
-        }
-      }
-  const span = spSpan(best, pts) || { x: best[0], w },
-    room = Math.max(0, span.w - 2 * clear),
-    half = Math.max(0, bestD - clear),
-    fit = (text, max) => Math.min(max, room / (0.62 * Math.max(2, text.length)));
-  // Hauteur totale ≈ 1,15 × nom + 1,2 × surface ; elle doit tenir dans 2 × half.
-  let nameFs = Math.min(fit(name, fs), sub ? fit(sub, fs) / 0.8 : fs),
-    subFs = sub ? nameFs * 0.8 : 0;
-  const height = nameFs * 1.15 + subFs * 1.2;
-  if (height > 2 * half) {
-    const k = (2 * half) / height;
-    nameFs *= k;
-    subFs *= k;
+function spLabel(pts, w, h, name, sub, fs, clear, discs = []) {
+  // Nom long : sur deux lignes (coupé à l'espace le plus proche du milieu) plutôt que réduit,
+  // pour garder la même taille de nom dans toutes les pièces de l'étage (AvG 19/12).
+  const splits = [[name]],
+    words = name.split(' ');
+  if (words.length > 1) {
+    let bestCut = null;
+    for (let k = 1; k < words.length; k++) {
+      const l1 = words.slice(0, k).join(' '),
+        l2 = words.slice(k).join(' '),
+        m = Math.max(l1.length, l2.length);
+      if (!bestCut || m < bestCut.m) bestCut = { m, lines: [l1, l2] };
+    }
+    splits.push(bestCut.lines);
   }
-  return { x: span.x, y: best[1], nameFs, subFs };
+  // x : centre du texte (milieu de la largeur libre, ou décalé pour laisser la place à un battant).
+  const size = (pt, lines, centered) => {
+    const span = spSpan(pt, pts);
+    if (!span) return null;
+    const x = centered ? span.x : pt[0],
+      room = Math.max(
+        0,
+        2 * Math.min(x - (span.x - span.w / 2), span.x + span.w / 2 - x) - 2 * clear,
+      ),
+      half = Math.max(0, spEdgeDistance(pt, pts) - clear),
+      fit = (text, max) => Math.min(max, room / (0.62 * Math.max(2, text.length)));
+    let nameFs = Math.min(...lines.map((l) => fit(l, fs)), sub ? fit(sub, fs) / 0.8 : fs),
+      subFs = sub ? nameFs * 0.8 : 0;
+    const height = lines.length * nameFs * 1.25 + subFs * 1.3;
+    if (height > 2 * half) {
+      const k = (2 * half) / height;
+      nameFs *= k;
+      subFs *= k;
+    }
+    // Les battants de porte ne doivent pas toucher le texte : on réduit tant qu'il y a contact
+    // avec le battant ou son arc (discs = points le long des deux).
+    for (let step = 0; step < 12; step++) {
+      const tw =
+          0.62 * Math.max(...lines.map((l) => l.length), sub ? sub.length * 0.8 : 0) * nameFs,
+        th = lines.length * nameFs * 1.25 + subFs * 1.3,
+        x0 = x - tw / 2,
+        x1 = x + tw / 2,
+        y0 = pt[1] - th / 2,
+        y1 = pt[1] + th / 2;
+      const hit = discs.some(
+        ([px, py]) => px > x0 - 0.04 && px < x1 + 0.04 && py > y0 - 0.04 && py < y1 + 0.04,
+      );
+      if (!hit) break;
+      nameFs *= 0.88;
+      subFs *= 0.88;
+    }
+    return { x, y: pt[1], nameFs, subFs, lines };
+  };
+  let best = null;
+  const consider = (pt) => {
+    if (!spInside(pt, pts)) return;
+    for (const lines of splits)
+      for (const centered of [true, false]) {
+        const c = size(pt, lines, centered);
+        if (!c) continue;
+        // Préférence : plus grand texte, puis une seule ligne, puis près du centre.
+        const score =
+          c.nameFs -
+          (lines.length > 1 ? 0.02 * fs : 0) -
+          0.002 * Math.hypot(pt[0] - w / 2, pt[1] - h / 2);
+        if (!best || score > best.score) best = { ...c, score };
+      }
+  };
+  consider([w / 2, h / 2]);
+  if (!best || best.nameFs < fs * 0.999)
+    for (let i = 1; i < 20; i++)
+      for (let j = 1; j < 20; j++) consider([(w * i) / 20, (h * j) / 20]);
+  return (
+    best || { x: w / 2, y: h / 2, nameFs: fs * 0.3, subFs: sub ? fs * 0.24 : 0, lines: [name] }
+  );
 }
 const spIsWindow = (t) => /fen[eê]tre|baie|vasistas|velux|ch[aâ]ssis/i.test(t || '');
-const spIsDoor = (t) => /porte|passage/i.test(t || '');
-// Portes (avec le sens d'ouverture, vers l'intérieur de la pièce) et fenêtres, d'après les
-// ouvertures relevées : mur, largeur, position (sinon centrée, ou réparties si plusieurs).
+// Un passage (ou une ouverture sans porte) se dessine comme une simple coupure du mur, sans battant.
+const spIsDoor = (t) => /porte/i.test(t || '') && !/passage|sans porte/i.test(t || '');
+// Au-delà de 1 m, une porte est dessinée en porte double (deux battants), pas en un arc géant.
+const SP_DOOR_SINGLE = 1;
 // Ouvertures posées sur les murs de la pièce : mur (indice), début le long du mur, largeur, sorte.
 function spOpeningSpans(it, pts) {
   const r = it.r,
@@ -155,102 +203,148 @@ function spOpeningSpans(it, pts) {
   }
   return out;
 }
-function spOpenings(it, pts, print) {
+// Géométrie des ouvertures d'une pièce (coordonnées de la pièce) : début p0, fin p1, normale n
+// vers l'intérieur, et battants des portes (charnière, rayon) pour le dessin et pour écarter
+// le nom de la pièce des battants.
+function spOpeningGeo(it, pts) {
   let area = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i],
       b = pts[(i + 1) % pts.length];
     area += a[0] * b[1] - b[0] * a[1];
   }
-  const sign = area > 0 ? 1 : -1,
-    gap = print ? '#ffffff' : 'var(--paper)',
-    ink = print ? '#1f5fbf' : 'var(--brand)',
-    out = [];
-  for (const sp of spOpeningSpans(it, pts)) {
+  const sign = area > 0 ? 1 : -1;
+  return spOpeningSpans(it, pts).map((sp) => {
     const a = pts[sp.i],
       b = pts[(sp.i + 1) % pts.length],
       len = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      ux = (b[0] - a[0]) / len,
-      uy = (b[1] - a[1]) / len,
-      nx = -uy * sign,
-      ny = ux * sign,
-      w = sp.w,
-      start = sp.start,
-      window = sp.kind === 'window',
-      door = sp.kind === 'door';
-    {
-      const p0 = [a[0] + ux * start, a[1] + uy * start],
-        p1 = [p0[0] + ux * w, p0[1] + uy * w],
-        t = SP_WALL_DRAW / 2 + 0.02,
-        quad = [
-          [p0[0] - nx * t, p0[1] - ny * t],
-          [p1[0] - nx * t, p1[1] - ny * t],
-          [p1[0] + nx * t, p1[1] + ny * t],
-          [p0[0] + nx * t, p0[1] + ny * t],
-        ];
-      out.push(
-        '<polygon points="' +
-          quad.map((q) => spNum(q[0]) + ',' + spNum(q[1])).join(' ') +
-          '" fill="' +
-          gap +
-          '"/>',
-      );
-      if (window)
-        out.push(
-          '<polygon points="' +
-            [
-              [p0[0] - nx * 0.06, p0[1] - ny * 0.06],
-              [p1[0] - nx * 0.06, p1[1] - ny * 0.06],
-              [p1[0] + nx * 0.06, p1[1] + ny * 0.06],
-              [p0[0] + nx * 0.06, p0[1] + ny * 0.06],
-            ]
-              .map((q) => spNum(q[0]) + ',' + spNum(q[1]))
-              .join(' ') +
-            '" fill="none" stroke="' +
-            ink +
-            '" stroke-width="1.5" vector-effect="non-scaling-stroke"/><line x1="' +
-            spNum(p0[0]) +
-            '" y1="' +
-            spNum(p0[1]) +
-            '" x2="' +
-            spNum(p1[0]) +
-            '" y2="' +
-            spNum(p1[1]) +
-            '" stroke="' +
-            ink +
-            '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>',
-        );
-      else if (door) {
-        // Battant : charnière au début de l'ouverture, ouvert vers l'intérieur de la pièce.
-        const leaf = [p0[0] + nx * w, p0[1] + ny * w],
-          sweep = sign > 0 ? 1 : 0;
-        out.push(
-          '<path d="M' +
-            spNum(p0[0]) +
-            ' ' +
-            spNum(p0[1]) +
-            ' L' +
-            spNum(leaf[0]) +
-            ' ' +
-            spNum(leaf[1]) +
-            ' A' +
-            spNum(w) +
-            ' ' +
-            spNum(w) +
-            ' 0 0 ' +
-            sweep +
-            ' ' +
-            spNum(p1[0]) +
-            ' ' +
-            spNum(p1[1]) +
-            '" fill="none" stroke="' +
-            ink +
-            '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>',
-        );
+      u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
+      n = [-u[1] * sign, u[0] * sign],
+      p0 = [a[0] + u[0] * sp.start, a[1] + u[1] * sp.start],
+      p1 = [p0[0] + u[0] * sp.w, p0[1] + u[1] * sp.w],
+      leaves = [];
+    if (sp.kind === 'door') {
+      if (sp.w <= SP_DOOR_SINGLE)
+        leaves.push({ hinge: p0, end: p1, r: sp.w, sweep: sign > 0 ? 1 : 0 });
+      else {
+        const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+        leaves.push({ hinge: p0, end: mid, r: sp.w / 2, sweep: sign > 0 ? 1 : 0 });
+        leaves.push({ hinge: p1, end: mid, r: sp.w / 2, sweep: sign > 0 ? 0 : 1 });
       }
+    }
+    return { ...sp, u, n, p0, p1, leaves };
+  });
+}
+// Portes (sens d'ouverture vers l'intérieur de la pièce) et fenêtres, d'après les ouvertures
+// relevées. Le mur est coupé sur son épaisseur seulement, côté extérieur de la pièce : la
+// coupure prend la couleur du sol de la pièce (plus de pavé sombre sur le mur), avec deux
+// traits fins de tableau.
+function spOpenings(it, pts, print, floor) {
+  const ink = print ? '#1f5fbf' : 'var(--brand)',
+    wallInk = print ? '#5b6470' : 'var(--sp-wall)',
+    line = (p, q, color, width = 1.5) =>
+      '<line x1="' +
+      spNum(p[0]) +
+      '" y1="' +
+      spNum(p[1]) +
+      '" x2="' +
+      spNum(q[0]) +
+      '" y2="' +
+      spNum(q[1]) +
+      '" stroke="' +
+      color +
+      '" stroke-width="' +
+      width +
+      '" vector-effect="non-scaling-stroke"/>',
+    poly = (q) => q.map((v) => spNum(v[0]) + ',' + spNum(v[1])).join(' '),
+    out = [];
+  for (const g of spOpeningGeo(it, pts)) {
+    const { p0, p1, n } = g,
+      off = (p, d) => [p[0] - n[0] * d, p[1] - n[1] * d],
+      depth = SP_WALL_DRAW / 2 + 0.01;
+    if (g.kind === 'window') {
+      out.push(
+        '<g class="sp-win"><polygon points="' +
+          poly([off(p0, 0.01), off(p1, 0.01), off(p1, depth), off(p0, depth)]) +
+          '" fill="' +
+          (print ? '#ffffff' : 'var(--paper)') +
+          '"/>' +
+          '<polygon points="' +
+          poly([off(p0, 0.02), off(p1, 0.02), off(p1, depth - 0.02), off(p0, depth - 0.02)]) +
+          '" fill="none" stroke="' +
+          ink +
+          '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' +
+          line(off(p0, depth / 2), off(p1, depth / 2), ink) +
+          '</g>',
+      );
+      continue;
+    }
+    out.push(
+      floor(poly([off(p0, -0.02), off(p1, -0.02), off(p1, depth), off(p0, depth)])) +
+        line(p0, off(p0, depth), wallInk, 1) +
+        line(p1, off(p1, depth), wallInk, 1),
+    );
+    for (const lf of g.leaves) {
+      const tip = [lf.hinge[0] + n[0] * lf.r, lf.hinge[1] + n[1] * lf.r];
+      out.push(
+        '<path class="sp-leaf" d="M' +
+          spNum(lf.hinge[0]) +
+          ' ' +
+          spNum(lf.hinge[1]) +
+          ' L' +
+          spNum(tip[0]) +
+          ' ' +
+          spNum(tip[1]) +
+          ' A' +
+          spNum(lf.r) +
+          ' ' +
+          spNum(lf.r) +
+          ' 0 0 ' +
+          lf.sweep +
+          ' ' +
+          spNum(lf.end[0]) +
+          ' ' +
+          spNum(lf.end[1]) +
+          '" fill="none" stroke="' +
+          ink +
+          '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>',
+      );
     }
   }
   return out.join('');
+}
+// Chevauchement de deux pièces (points absolus) : nombre de points d'une grille de 10 cm pris
+// dans B qui tombent dans A, ou à moins de g de ses murs (g = cloison). 0 = aucun contact.
+function spClash(A, B, g = 0) {
+  const box = (P) => {
+    const xs = P.map((q) => q[0]),
+      ys = P.map((q) => q[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const a = box(A),
+    b = box(B),
+    x0 = Math.max(a[0] - g, b[0]),
+    y0 = Math.max(a[1] - g, b[1]),
+    x1 = Math.min(a[2] + g, b[2]),
+    y1 = Math.min(a[3] + g, b[3]);
+  if (x1 <= x0 || y1 <= y0) return 0;
+  let n = 0;
+  for (let y = y0 + 0.05; y < y1; y += 0.1)
+    for (let x = x0 + 0.05; x < x1; x += 0.1) {
+      const pt = [x, y];
+      if (!spInside(pt, B)) continue;
+      if (spInside(pt, A) || (g > 0 && spEdgeDistance(pt, A) < g - 0.005)) n++;
+    }
+  return n;
+}
+// Paires de pièces qui se chevauchent vraiment (plus de 3 dm²) : hachurées en rouge.
+function spOverlaps(items) {
+  const rooms = items.filter((x) => x.fp.measured && x.r.shape !== 'stair'),
+    out = [];
+  for (let i = 0; i < rooms.length; i++)
+    for (let j = i + 1; j < rooms.length; j++)
+      if (spClash(rooms[i].points, rooms[j].points) >= 3) out.push([rooms[i], rooms[j]]);
+  return out;
 }
 // Vides fermés à l'intérieur du logement (placard, gaine, pièce non mesurée) : hachurés
 // « non relevé ». Les écarts ouverts vers l'extérieur et les petits trous ne comptent pas.
@@ -474,30 +568,66 @@ function sitePlanContent(f, opts = {}) {
         ' data-sp-room="' + esc(r.id) + '"',
       ),
     );
-    openings.push(at(it, 'sp-open', spOpenings(it, pts, opts.print)));
+    const floor = (points) =>
+      '<g class="sp-room sp-cut ' +
+      level +
+      '"><polygon points="' +
+      points +
+      '" fill="' +
+      (opts.print ? '#ffffff' : 'var(--paper)') +
+      '"/><polygon class="sp-shape" points="' +
+      points +
+      '"' +
+      (fill ? ' fill="' + fill + '" fill-opacity="0.32"' : '') +
+      '/></g>';
+    openings.push(at(it, 'sp-open', spOpenings(it, pts, opts.print, floor)));
     // AvG 19/12 : pas de cotes de murs sur le plan d'ensemble (le nom et les m² suffisent).
     const name = r.name || 'Pièce',
-      lb = spLabel(pts, it.w, it.h, name, sub, fs, SP_WALL_DRAW / 2 + 0.04);
+      // Points du battant et de son arc : le texte ne doit croiser aucun des deux.
+      discs = spOpeningGeo(it, pts).flatMap((g) =>
+        g.leaves.flatMap((l) => {
+          const e = [(l.end[0] - l.hinge[0]) / l.r, (l.end[1] - l.hinge[1]) / l.r],
+            out = [];
+          for (let k = 0; k <= 16; k++) {
+            const t = (k / 16) * (Math.PI / 2),
+              c = Math.cos(t),
+              sn = Math.sin(t);
+            out.push([
+              l.hinge[0] + l.r * (c * g.n[0] + sn * e[0]),
+              l.hinge[1] + l.r * (c * g.n[1] + sn * e[1]),
+            ]);
+            out.push([l.hinge[0] + (g.n[0] * l.r * k) / 16, l.hinge[1] + (g.n[1] * l.r * k) / 16]);
+          }
+          return out;
+        }),
+      ),
+      lb = spLabel(pts, it.w, it.h, name, sub, fs, SP_WALL_DRAW / 2 + 0.04, discs),
+      top = lb.y - (lb.lines.length * lb.nameFs * 1.25 + lb.subFs * 1.3) / 2;
     labels.push(
       at(
         it,
         'sp-label',
-        '<text class="sp-name" x="' +
-          spNum(lb.x) +
-          '" y="' +
-          spNum(lb.y + (sub ? -lb.subFs * 0.2 : lb.nameFs * 0.35)) +
-          '" font-size="' +
-          spNum(lb.nameFs) +
-          '" text-anchor="middle"' +
-          (opts.print ? ' fill="#14181f"' : '') +
-          '>' +
-          esc(name) +
-          '</text>' +
+        lb.lines
+          .map(
+            (line, k) =>
+              '<text class="sp-name" x="' +
+              spNum(lb.x) +
+              '" y="' +
+              spNum(top + lb.nameFs * (1.25 * k + 0.95)) +
+              '" font-size="' +
+              spNum(lb.nameFs) +
+              '" text-anchor="middle"' +
+              (opts.print ? ' fill="#14181f"' : '') +
+              '>' +
+              esc(line) +
+              '</text>',
+          )
+          .join('') +
           (sub
             ? '<text class="sp-sub" x="' +
               spNum(lb.x) +
               '" y="' +
-              spNum(lb.y + lb.nameFs * 0.15 + lb.subFs * 0.95) +
+              spNum(top + lb.lines.length * lb.nameFs * 1.25 + lb.subFs * 1.05) +
               '" font-size="' +
               spNum(lb.subFs) +
               '" text-anchor="middle"' +
@@ -536,8 +666,30 @@ function sitePlanContent(f, opts = {}) {
       '</text></g>'
     );
   });
+  const overlaps = spOverlaps(items),
+    pts = (P) => P.map(([x, y]) => spNum(x) + ',' + spNum(y)).join(' '),
+    over = overlaps
+      .map(
+        ([A, B], k) =>
+          '<clipPath id="sp-clip' +
+          (opts.print ? 'p' : '') +
+          k +
+          '"><polygon points="' +
+          pts(A.points) +
+          '"/></clipPath><polygon clip-path="url(#sp-clip' +
+          (opts.print ? 'p' : '') +
+          k +
+          ')" points="' +
+          pts(B.points) +
+          '" fill="url(#sp-over' +
+          (opts.print ? '-p' : '') +
+          ')" stroke="#d93025" stroke-width="2" vector-effect="non-scaling-stroke"/>',
+      )
+      .join('');
   const hatch =
-    '<defs><pattern id="sp-hatch' +
+    '<defs><pattern id="sp-over' +
+    (opts.print ? '-p' : '') +
+    '" width="0.25" height="0.25" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="0.25" height="0.25" fill="#d93025" fill-opacity="0.25"/><line x1="0" y1="0" x2="0" y2="0.25" stroke="#d93025" stroke-width="0.08"/></pattern><pattern id="sp-hatch' +
     (opts.print ? '-p' : '') +
     '" width="0.2" height="0.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.2" height="0.2" fill="' +
     (opts.print ? '#eef1f5' : 'var(--soft)') +
@@ -556,13 +708,16 @@ function sitePlanContent(f, opts = {}) {
       ) +
       '<g class="sp-layer-rooms">' +
       rooms.join('') +
-      '</g><g class="sp-layer-open">' +
+      '</g>' +
+      (over ? '<g class="sp-layer-over">' + over + '</g>' : '') +
+      '<g class="sp-layer-open">' +
       openings.join('') +
       '</g><g class="sp-layer-labels">' +
       labels.join('') +
       '</g>' +
       markOut.join(''),
     items,
+    overlaps: overlaps.length,
   };
 }
 
@@ -648,7 +803,7 @@ function renderSitePlan() {
   if (sitePlan.sel && !f.rooms.some((r) => r.id === sitePlan.sel)) sitePlan.sel = null;
   if (sitePlan.selMark !== null && !(f.marks || [])[sitePlan.selMark]) sitePlan.selMark = null;
   const vb = sitePlan.vb,
-    { svg, items } = sitePlanContent(f, {
+    { svg, items, overlaps } = sitePlanContent(f, {
       mode: sitePlan.mode,
       sel: sitePlan.sel,
       selMark: sitePlan.selMark,
@@ -675,10 +830,11 @@ function renderSitePlan() {
         '</div>'
       : '';
   const legend =
-    sitePlan.mode === 'progress'
+    (sitePlan.mode === 'progress'
       ? '<span><i class="p-done"></i>Mesurée</span><span><i class="p-todo"></i>À relever</span>'
       : C.ENFUMAGE.map((l, i) => '<span class="s' + i + '"><i></i>' + esc(l) + '</span>').join('') +
-        '<span class="sx"><i></i>Non renseigné</span>';
+        '<span class="sx"><i></i>Non renseigné</span>') +
+    (overlaps ? '<span class="sp-over-key"><i></i>Chevauchement</span>' : '');
   const actions = sel
     ? '<button type="button" class="cursor-interaction" data-sp-rotate>↻ Tourner</button>' +
       '<button type="button" class="cursor-interaction" data-sp-flip>⇄ Retourner</button>' +
@@ -693,7 +849,9 @@ function renderSitePlan() {
         (sitePlan.arm
           ? 'Touchez le plan à l’endroit du ' +
             (sitePlan.arm === 'feu' ? 'départ du feu.' : 'départ des eaux.')
-          : 'Faites glisser les pièces au doigt. Deux doigts : zoom. Touchez une pièce pour la tourner ou l’ouvrir.') +
+          : overlaps
+            ? '⚠ Des pièces se chevauchent (en rouge) : touchez « 🧲 Ranger » ou faites-les glisser.'
+            : 'Faites glisser les pièces au doigt. Deux doigts : zoom. Touchez une pièce pour la tourner ou l’ouvrir.') +
         '</p>';
   sitePlanDialog.innerHTML =
     '<div class="sp-head"><button type="button" class="cursor-interaction" data-sp-close aria-label="Fermer le plan d’ensemble">‹ Retour</button><div class="sp-title"><b>Plan d’ensemble</b><small>' +
@@ -824,19 +982,38 @@ function spMagnet(items, it, x, y, tol) {
   return { x: spRound(bx ?? x), y: spRound(by ?? y) };
 }
 // « Ranger » : recolle chaque pièce déjà placée à ses voisines (petits écarts de 40 cm au plus),
-// en partant de la plus grande. Rien d'enregistré pour les pièces jamais placées.
+// en partant de la plus grande, et sort une pièce qui en chevauche une autre en la déplaçant le
+// moins possible (cloison de 10 cm gardée). Rien d'enregistré pour les pièces jamais placées.
 function spTidy(f) {
   const items = C.planLayout(f)
     .filter((x) => x.placed)
     .sort((a, b) => b.w * b.h - a.w * a.h);
   const done = [];
   const moves = new Map();
+  const at = (it, x, y) => it.points.map(([px, py]) => [px - it.x + x, py - it.y + y]);
+  const clash = (it, x, y, g) =>
+    done.some((o) => o.fp.measured && it.fp.measured && spClash(o.points, at(it, x, y), g) > 0);
   for (const it of items) {
     if (done.length) {
-      const m = spMagnet(done, it, it.x, it.y, 0.4);
-      it.x = m.x;
-      it.y = m.y;
-      moves.set(it.r.id, m);
+      let { x, y } = spMagnet(done, it, it.x, it.y, 0.4);
+      if (clash(it, x, y, 0)) {
+        // Plus petit déplacement (pas de 5 cm, jusqu'à 3 m) qui ne touche plus aucune pièce.
+        let best = null;
+        for (let ring = 1; ring <= 60 && !best; ring++)
+          for (let i = -ring; i <= ring; i++)
+            for (let j = -ring; j <= ring; j++) {
+              if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
+              const cx = spRound(it.x + i * SP_SNAP),
+                cy = spRound(it.y + j * SP_SNAP),
+                d = Math.hypot(i, j);
+              if ((!best || d < best.d) && !clash(it, cx, cy, SP_WALL)) best = { x: cx, y: cy, d };
+            }
+        if (best) ({ x, y } = best);
+      }
+      moves.set(it.r.id, { x, y });
+      it.points = at(it, x, y);
+      it.x = x;
+      it.y = y;
     }
     done.push(it);
   }
