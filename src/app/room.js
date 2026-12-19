@@ -16,6 +16,9 @@ function renderSurfaces(r, m) {
   const grouped = wallRows.length > 1;
   const unfold = grouped && wallsUnfolded(r, wallRows);
   if (grouped && !unfold && /^wall/.test(supportPick || '')) supportPick = null;
+  // 0.48.0 : tablette en vertical, un mur ouvert à la fois, les autres sur une ligne.
+  const compact = grouped && unfold && narrow.matches,
+    openWall = compact ? wallOpenKey(r) : null;
   q('#mw-surfaces').innerHTML =
     m.rows
       .map((s) => {
@@ -29,6 +32,7 @@ function renderSurfaces(r, m) {
             : '';
         const n = s.zones.filter((z) => z.treat).length;
         if (n) checked++;
+        if (isWall && compact && s.key !== openWall) return before + wallRowHtml(r, s);
         const description =
           s.zones.length === 1
             ? [s.zones[0].support, s.zones[0].finish].filter(Boolean).map(esc).join(' · ')
@@ -37,14 +41,17 @@ function renderSurfaces(r, m) {
               s.zones.map((z) => esc(z.finish || 'À renseigner')).join(' / ');
         return (
           before +
+          (isWall && compact ? wallRowHtml(r, s, true) : '') +
           '<div class="surface-tile' +
           (n ? ' is-treated' : '') +
           (isWall ? ' is-wall-detail' : '') +
+          (isWall && compact ? ' is-wall-open' : '') +
           '" data-surface-key="' +
           s.key +
           '"' +
           (isWall && !unfold ? ' hidden' : '') +
-          '><label class="check cursor-interaction"><input type="checkbox" data-surface-treat="' +
+          '>' +
+          '<label class="check cursor-interaction"><input type="checkbox" data-surface-treat="' +
           s.key +
           '" aria-label="Traiter ' +
           s.label +

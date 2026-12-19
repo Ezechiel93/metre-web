@@ -2077,10 +2077,10 @@ const MetreCore = (() => {
   ];
   function exportLines(p) {
     const lines = [],
-      // 0.47.0 (AvG) : en dégât des eaux, sous une dépose on désinfecte (catégorie inchangée
+      // 0.47.0 (AvG) : en dégât des eaux, sous une dépose on décontamine (catégorie inchangée
       // « À nettoyer » pour l'export ; seule la note le dit).
       afterDepose = missionOf(p).sinistres.includes('Dégât des eaux')
-        ? 'désinfection après dépose'
+        ? 'décontamination après dépose'
         : 'après dépose';
     for (const b of p.buildings)
       for (const f of b.floors)

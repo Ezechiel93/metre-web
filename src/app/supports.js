@@ -27,10 +27,10 @@ const SURFACE_CHOICES = [
   // 0.41.0 (AvG) : dépose du revêtement puis nettoyage du support, sur toute la surface.
   ['depnet', 'Déposer + nettoyer', ' is-depnet'],
 ];
-// 0.47.0 (AvG) : en dégât des eaux, on désinfecte sous la dépose.
+// 0.47.0 (AvG) : en dégât des eaux, on décontamine sous la dépose.
 const surfaceChoices = () =>
   isDde()
-    ? SURFACE_CHOICES.map((c) => (c[0] === 'depnet' ? [c[0], 'Déposer + désinfecter', c[2]] : c))
+    ? SURFACE_CHOICES.map((c) => (c[0] === 'depnet' ? [c[0], 'Déposer + décontaminer', c[2]] : c))
     : SURFACE_CHOICES;
 function surfaceCurrent(s) {
   const treated = s.zones.filter((z) => z.treat);
@@ -184,6 +184,60 @@ function allWallsHtml(m, walls, unfold) {
     '</div>' +
     supportButtonHtml({ label: 'tous les murs', zones: [] }, 'walls', label) +
     '</div>'
+  );
+}
+// 0.48.0 (AvG, piste A) : sur la tablette, les murs dépliés tiennent chacun sur une ligne
+// (lettre, m², revêtement, action en pastille de couleur). On touche un mur pour l'ouvrir ;
+// un seul mur ouvert à la fois. Le PC garde le détail complet.
+const wallFocus = {};
+function wallOpenKey(r) {
+  if (/^wall/.test(supportPick || '')) return supportPick;
+  if (editorOpen && /^wall/.test(zoneWall)) return zoneWall;
+  return wallFocus[r.id] || null;
+}
+function wallPill(r, s) {
+  const cur = surfaceCurrent(s),
+    parts = r.surfaces[s.key]?.parts || [];
+  if (cur === 'mixte' && !C.partsArea(parts)) return ['is-todo', 'Déposer : à préciser'];
+  const short = {
+    rien: ['is-none', 'Rien'],
+    nettoyer: ['is-clean', 'Nettoyer'],
+    deposer: ['is-remove', 'Déposer'],
+    mixte: ['is-remove', 'Déposer une partie'],
+    depnet: ['is-depnet', isDde() ? 'Dép. + décont.' : 'Dép. + nett.'],
+  };
+  return short[cur] || short.rien;
+}
+function wallRowHtml(r, s, open = false) {
+  const [cls, text] = open ? ['is-close', 'Replier'] : wallPill(r, s),
+    todo = s.zones.some((z) => z.treat && !z.finish),
+    desc =
+      s.zones.length === 1
+        ? [s.zones[0].support, s.zones[0].finish].filter(Boolean).map(esc).join(' · ')
+        : s.zones.length + ' revêtements · ' + s.zones.map((z) => esc(z.finish || '?')).join(' / ');
+  return (
+    '<button type="button" class="wall-row cursor-interaction' +
+    (open ? ' is-open" data-wall-close' : '" data-wall-open="' + s.key + '"') +
+    ' aria-label="' +
+    (open ? 'Replier le ' : 'Ouvrir le ') +
+    esc(s.label) +
+    '"><span class="wall-letter">' +
+    esc(s.label.replace(/^Mur\s*/, '')) +
+    '</span><span class="wall-text"><b>' +
+    area(s.zones.every((z) => z.valid) ? s.net : NaN) +
+    '</b><small' +
+    (todo ? ' class="is-todo"' : '') +
+    '>' +
+    (todo ? 'Revêtement ?' : desc || '—') +
+    '</small>' +
+    suspBadges(r, s.key) +
+    '</span><span class="wall-pill ' +
+    cls +
+    '">' +
+    text +
+    '<i aria-hidden="true">' +
+    (open ? '▴' : '⌄') +
+    '</i></span></button>'
   );
 }
 // Petite liste sous le bouton : revêtements puis supports courants de la surface.
@@ -418,6 +472,26 @@ function setupSupports() {
       }
       return render();
     }
+    const openWall = e.target.closest('[data-wall-open]');
+    if (openWall) {
+      const r = ctx().r;
+      supportPick = null;
+      editorOpen = false;
+      wallFocus[r.id] = openWall.dataset.wallOpen;
+      render();
+      q('#mw-surfaces [data-surface-key="' + openWall.dataset.wallOpen + '"]')?.scrollIntoView({
+        block: 'nearest',
+      });
+      return;
+    }
+    const closeWall = e.target.closest('[data-wall-close]');
+    if (closeWall) {
+      const r = ctx().r;
+      if (/^wall/.test(supportPick || '')) supportPick = null;
+      if (/^wall/.test(zoneWall)) editorOpen = false;
+      wallFocus[r.id] = null;
+      return render();
+    }
     const pick = e.target.closest('[data-support-pick]');
     if (pick) {
       const key = pick.dataset.supportPick,
@@ -454,6 +528,7 @@ function setupSupports() {
       // Les portions se saisissent mur par mur : on déplie et on va sur le premier.
       if (v === 'mixte') {
         wallsOpen[ctx().r.id] = true;
+        wallFocus[ctx().r.id] = wallKeys()[0];
         render();
         q('#mw-surfaces [data-parts^="wall"] [data-part]')?.focus();
       }

@@ -20,8 +20,9 @@ function roomState(r) {
         : (m.error || 'mesures à confirmer').replace(/\.$/, ''),
   };
 }
-// 0.47.0 : « Désinfecter » pour le nettoyage sous une dépose en dégât des eaux.
-const cleanVerb = (l) => (/désinfection/.test(l?.note || '') ? 'Désinfecter' : 'Nettoyer');
+// 0.47.0 : « Décontaminer » pour le nettoyage (AvG 0.48.0, pas « désinfecter ») sous une dépose en dégât des eaux.
+const cleanVerb = (l) =>
+  /décontamination|désinfection/.test(l?.note || '') ? 'Décontaminer' : 'Nettoyer';
 const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
 // Renvoie du HTML (area() met l'unité en <small>).
 const qtyText = (l) =>

@@ -1308,6 +1308,8 @@ function setupTabletBar() {
   q('#mw-journey')?.addEventListener('click', closeSheets);
   placeTablet();
   narrow.addEventListener?.('change', placeTablet);
+  // 0.48.0 : les murs en lignes (tablette) ou en détail (PC) suivent la largeur.
+  narrow.addEventListener?.('change', () => render());
   const r = ctx().r;
   if (r) renderRoomBar(r);
 }

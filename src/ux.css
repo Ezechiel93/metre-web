@@ -7571,3 +7571,114 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .condition-row .question {
   margin-bottom: 6px;
 }
+
+/* --- 0.48.0 (AvG, piste A) : murs sur une ligne, un seul ouvert à la fois (tablette) --- */
+#metre-workbench #mw-surfaces .wall-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  box-sizing: border-box;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-letter {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--soft);
+  font-weight: 700;
+  font-size: 16px;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-text b {
+  font-size: 15px;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-text small {
+  color: var(--sub);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-text small.is-todo {
+  color: var(--warn);
+  font-weight: 600;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-text .susp-tag {
+  font-size: 12px;
+}
+#metre-workbench #mw-surfaces .wall-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#metre-workbench #mw-surfaces .wall-pill i {
+  font-style: normal;
+}
+#metre-workbench #mw-surfaces .wall-pill.is-clean {
+  color: var(--clean);
+  background: var(--clean-soft);
+}
+#metre-workbench #mw-surfaces .wall-pill.is-remove,
+#metre-workbench #mw-surfaces .wall-pill.is-depnet {
+  color: var(--depose);
+  background: var(--depose-soft);
+}
+#metre-workbench #mw-surfaces .wall-pill.is-todo {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+#metre-workbench #mw-surfaces .wall-pill.is-none {
+  color: var(--sub);
+  background: var(--soft);
+}
+#metre-workbench #mw-surfaces .wall-pill.is-close {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--line);
+}
+#metre-workbench #mw-surfaces .wall-row.is-open {
+  border: 2px solid var(--brand);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  margin-bottom: -6px;
+  background: var(--sel-soft);
+}
+#metre-workbench #mw-surfaces .surface-tile.is-wall-open {
+  border: 2px solid var(--brand);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+#metre-workbench[data-step='visite'] #mw-surfaces .surface-tile.is-wall-open {
+  margin-left: 0;
+  margin-top: 0;
+}
+#metre-workbench #mw-surfaces .surface-tile.is-wall-open > .check,
+#metre-workbench #mw-surfaces .surface-tile.is-wall-open > .surface-area {
+  display: none;
+}
