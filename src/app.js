@@ -19,6 +19,7 @@ const openAbout = () => {
   setupVisit();
   setupRoom();
   setupStair();
+  setupSitePlan();
   setupSupports();
   setupNotes();
   setupVisitTools();

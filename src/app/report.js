@@ -542,7 +542,11 @@ function reportHtml(p) {
   };
   return {
     title,
-    html: cover + rooms.map(roomPage).join('') + summaryPage(rooms, surfaceLines),
+    html:
+      cover +
+      sitePlanReportPages(p) +
+      rooms.map(roomPage).join('') +
+      summaryPage(rooms, surfaceLines),
   };
 }
 
