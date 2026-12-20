@@ -17,7 +17,10 @@ function renderSurfaces(r, m) {
   const unfold = grouped && wallsUnfolded(r, wallRows);
   if (grouped && !unfold && /^wall/.test(supportPick || '')) supportPick = null;
   // 0.48.0 : tablette en vertical, un mur ouvert à la fois, les autres sur une ligne.
-  const compact = grouped && unfold && narrow.matches,
+  // 0.60.0 (AvG, lot C piste 1) : sur la tablette debout, une ligne par surface et une
+  // pastille d'action (la feuille de choix s'ouvre au toucher).
+  const pill = narrow.matches,
+    compact = grouped && unfold && pill,
     openWall = compact ? wallOpenKey(r) : null;
   q('#mw-surfaces').innerHTML =
     m.rows
@@ -25,7 +28,7 @@ function renderSurfaces(r, m) {
         const isWall = grouped && /^wall/.test(s.key);
         const before =
           s.key === firstWall && grouped
-            ? allWallsHtml(m, wallRows, unfold).replace(
+            ? allWallsHtml(m, wallRows, unfold, pill).replace(
                 /<\/div>$/,
                 unfold ? '</div>' : suspRow(r, 'walls', true) + '</div>',
               )
@@ -46,6 +49,7 @@ function renderSurfaces(r, m) {
           (n ? ' is-treated' : '') +
           (isWall ? ' is-wall-detail' : '') +
           (isWall && compact ? ' is-wall-open' : '') +
+          (pill ? ' is-compact' : '') +
           '" data-surface-key="' +
           s.key +
           '"' +
@@ -65,7 +69,7 @@ function renderSurfaces(r, m) {
           description +
           (n > 0 && n < s.zones.length ? '<br>Partiellement à traiter' : '') +
           '</div>' +
-          surfaceActionHtml(s) +
+          surfaceActionHtml(s, pill) +
           supportButtonHtml(s) +
           suspRow(r, s.key) +
           '</div>'

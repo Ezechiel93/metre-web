@@ -140,7 +140,7 @@ function supportButtonHtml(s, key = s.key, label) {
     '</button>'
   );
 }
-function allWallsHtml(m, walls, unfold) {
+function allWallsHtml(m, walls, unfold, compact = false) {
   const r = ctx().r;
   const states = walls.map(surfaceCurrent),
     same = states.every((x) => x === states[0]) ? states[0] : null;
@@ -157,29 +157,33 @@ function allWallsHtml(m, walls, unfold) {
   return (
     '<div class="surface-tile all-walls' +
     (unfold ? ' is-unfolded' : '') +
+    (compact ? ' is-compact' : '') +
     '"><span class="all-walls-label">Murs<button type="button" class="walls-toggle cursor-interaction" data-walls-toggle aria-expanded="' +
     unfold +
     '">' +
     (unfold ? 'Regrouper ▴' : walls.length + ' murs ▾') +
     '</button></span><strong class="surface-area">' +
     area(ok ? m.wallNet : NaN) +
-    '</strong><div class="surface-action" role="group" aria-label="Action sur tous les murs">' +
-    surfaceChoices()
-      .map(
-        ([v, text, cls]) =>
-          '<button type="button" class="cursor-interaction' +
-          cls +
-          '" data-walls-action="' +
-          v +
-          '" aria-pressed="' +
-          choicePressed(v, same) +
-          '">' +
-          text +
-          '</button>',
-      )
-      .join('') +
-    depositSub(same, (v) => 'data-walls-action="' + v + '"') +
-    '</div>' +
+    '</strong>' +
+    (compact
+      ? actPillHtml('walls', 'tous les murs', same ? pillFor(same) : ['is-none', 'Selon le mur'])
+      : '<div class="surface-action" role="group" aria-label="Action sur tous les murs">' +
+        surfaceChoices()
+          .map(
+            ([v, text, cls]) =>
+              '<button type="button" class="cursor-interaction' +
+              cls +
+              '" data-walls-action="' +
+              v +
+              '" aria-pressed="' +
+              choicePressed(v, same) +
+              '">' +
+              text +
+              '</button>',
+          )
+          .join('') +
+        depositSub(same, (v) => 'data-walls-action="' + v + '"') +
+        '</div>') +
     supportButtonHtml({ label: 'tous les murs', zones: [] }, 'walls', label) +
     '</div>'
   );
@@ -193,33 +197,47 @@ function wallOpenKey(r) {
   if (editorOpen && /^wall/.test(zoneWall)) return zoneWall;
   return wallFocus[r.id] || null;
 }
+// 0.60.0 (AvG, lot C piste 1) : une pastille par action, mêmes couleurs partout
+// (gris Rien, bleu Décontaminer, orange Déposer, orange et bleu Déposer + décontaminer).
+const PILLS = {
+  rien: ['is-none', 'Rien'],
+  nettoyer: ['is-clean', 'Décontaminer'],
+  deposer: ['is-remove', 'Déposer'],
+  mixte: ['is-remove', 'Déposer une partie'],
+  depnet: ['is-depnet', 'Déposer + décont.'],
+};
+function pillFor(cur, parts) {
+  if (cur === 'mixte' && !C.partsArea(parts || [])) return ['is-todo', 'Déposer : à préciser'];
+  return PILLS[cur] || PILLS.rien;
+}
 function wallPill(r, s) {
-  const cur = surfaceCurrent(s),
-    parts = r.surfaces[s.key]?.parts || [];
-  if (cur === 'mixte' && !C.partsArea(parts)) return ['is-todo', 'Déposer : à préciser'];
-  const short = {
-    rien: ['is-none', 'Rien'],
-    nettoyer: ['is-clean', 'Décontaminer'],
-    deposer: ['is-remove', 'Déposer'],
-    mixte: ['is-remove', 'Déposer une partie'],
-    depnet: ['is-depnet', 'Dép. + décont.'],
-  };
-  return short[cur] || short.rien;
+  return pillFor(surfaceCurrent(s), r.surfaces[s.key]?.parts);
+}
+// Sur la tablette debout, l'action se lit sur la pastille ; la toucher ouvre la feuille de
+// choix (#mw-act-sheet, visit.js).
+function actPillHtml(key, name, [cls, text]) {
+  return (
+    '<button type="button" class="wall-pill act-pill cursor-interaction ' +
+    cls +
+    '" data-act-open="' +
+    key +
+    '" aria-label="Que faire sur ' +
+    esc(name) +
+    ' : ' +
+    esc(text) +
+    '">' +
+    esc(text) +
+    '<i aria-hidden="true">⌄</i></button>'
+  );
 }
 function wallRowHtml(r, s, open = false) {
-  const [cls, text] = open ? ['is-close', 'Replier'] : wallPill(r, s),
-    todo = s.zones.some((z) => z.treat && !z.finish),
+  const todo = s.zones.some((z) => z.treat && !z.finish),
     desc =
       s.zones.length === 1
         ? [s.zones[0].support, s.zones[0].finish].filter(Boolean).map(esc).join(' · ')
         : s.zones.length + ' revêtements · ' + s.zones.map((z) => esc(z.finish || '?')).join(' / ');
-  return (
-    '<button type="button" class="wall-row cursor-interaction' +
-    (open ? ' is-open" data-wall-close' : '" data-wall-open="' + s.key + '"') +
-    ' aria-label="' +
-    (open ? 'Replier le ' : 'Ouvrir le ') +
-    esc(s.label) +
-    '"><span class="wall-letter">' +
+  const inner =
+    '<span class="wall-letter">' +
     esc(s.label.replace(/^Mur\s*/, '')) +
     '</span><span class="wall-text"><b>' +
     area(s.zones.every((z) => z.valid) ? s.net : NaN) +
@@ -229,13 +247,27 @@ function wallRowHtml(r, s, open = false) {
     (todo ? 'Revêtement ?' : desc || '—') +
     '</small>' +
     suspBadges(r, s.key) +
-    '</span><span class="wall-pill ' +
-    cls +
+    '</span>';
+  if (open)
+    return (
+      '<button type="button" class="wall-row cursor-interaction is-open" data-wall-close aria-label="Replier le ' +
+      esc(s.label) +
+      '">' +
+      inner +
+      '<span class="wall-pill is-close">Replier<i aria-hidden="true">▴</i></span></button>'
+    );
+  // 0.60.0 (lot C) : toucher le mur l'ouvre (revêtements, portions) ; toucher la pastille
+  // ouvre directement le choix de l'action.
+  return (
+    '<div class="wall-row"><button type="button" class="wall-main cursor-interaction" data-wall-open="' +
+    s.key +
+    '" aria-label="Ouvrir le ' +
+    esc(s.label) +
     '">' +
-    text +
-    '<i aria-hidden="true">' +
-    (open ? '▴' : '⌄') +
-    '</i></span></button>'
+    inner +
+    '</button>' +
+    actPillHtml(s.key, s.label, wallPill(r, s)) +
+    '</div>'
   );
 }
 // Petite liste sous le bouton : revêtements puis supports courants de la surface.
@@ -319,32 +351,33 @@ function renderSupportPop(r, m) {
   pop.style.top = Math.round(b.bottom - pane.top + 6) + 'px';
   pop.style.right = Math.max(0, Math.round(pane.right - b.right)) + 'px';
 }
-function surfaceActionHtml(s) {
+function surfaceActionHtml(s, compact = false) {
   const treated = s.zones.filter((z) => z.treat);
   // 0.8.0 : une ligne par surface, « Rien » remplace la case à cocher.
   const current = surfaceCurrent(s);
-  let html =
-    '<div class="surface-action" role="group" aria-label="Action sur ' +
-    esc(s.label) +
-    '">' +
-    surfaceChoices()
-      .map(
-        ([v, label, cls]) =>
-          '<button type="button" class="cursor-interaction' +
-          cls +
-          '" data-surface-action="' +
-          s.key +
-          '" data-value="' +
-          v +
-          '" aria-pressed="' +
-          choicePressed(v, current) +
-          '">' +
-          label +
-          '</button>',
-      )
-      .join('') +
-    depositSub(current, (v) => 'data-surface-action="' + s.key + '" data-value="' + v + '"') +
-    '</div>';
+  let html = compact
+    ? actPillHtml(s.key, s.label, pillFor(current, ctx().r.surfaces[s.key]?.parts))
+    : '<div class="surface-action" role="group" aria-label="Action sur ' +
+      esc(s.label) +
+      '">' +
+      surfaceChoices()
+        .map(
+          ([v, label, cls]) =>
+            '<button type="button" class="cursor-interaction' +
+            cls +
+            '" data-surface-action="' +
+            s.key +
+            '" data-value="' +
+            v +
+            '" aria-pressed="' +
+            choicePressed(v, current) +
+            '">' +
+            label +
+            '</button>',
+        )
+        .join('') +
+      depositSub(current, (v) => 'data-surface-action="' + s.key + '" data-value="' + v + '"') +
+      '</div>';
   if (current !== 'mixte') return html;
   const parts = ctx().r.surfaces[s.key]?.parts || [];
   const dep = C.partsArea(parts);
@@ -457,6 +490,28 @@ function surfacePartsClick(e) {
     });
 }
 
+// Une action pour tous les murs de la pièce (bouton « Murs » ou feuille de choix).
+function setWallsAction(v) {
+  mutate(() => {
+    for (const k of wallKeys()) {
+      const surf = ctx().r.surfaces[k];
+      for (const z of surf.zones) {
+        z.treat = v !== 'rien';
+        if (v === 'rien' || v === 'nettoyer') delete z.action;
+        else z.action = v;
+      }
+      if (v === 'mixte' && !surf.parts?.length) surf.parts = [{ id: C.uid(), l: null, h: null }];
+    }
+  });
+  // Les portions se saisissent mur par mur : on déplie et on va sur le premier.
+  if (v === 'mixte') {
+    wallsOpen[ctx().r.id] = true;
+    wallFocus[ctx().r.id] = wallKeys()[0];
+    render();
+    q('#mw-surfaces [data-parts^="wall"] [data-part]')?.focus();
+  }
+}
+
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
 function setupSupports() {
   q('#mw-surfaces').addEventListener('click', (e) => {
@@ -509,29 +564,7 @@ function setupSupports() {
       return render();
     }
     const all = e.target.closest('[data-walls-action]');
-    if (all) {
-      const v = all.dataset.wallsAction;
-      mutate(() => {
-        for (const k of wallKeys()) {
-          const surf = ctx().r.surfaces[k];
-          for (const z of surf.zones) {
-            z.treat = v !== 'rien';
-            if (v === 'rien' || v === 'nettoyer') delete z.action;
-            else z.action = v;
-          }
-          if (v === 'mixte' && !surf.parts?.length)
-            surf.parts = [{ id: C.uid(), l: null, h: null }];
-        }
-      });
-      // Les portions se saisissent mur par mur : on déplie et on va sur le premier.
-      if (v === 'mixte') {
-        wallsOpen[ctx().r.id] = true;
-        wallFocus[ctx().r.id] = wallKeys()[0];
-        render();
-        q('#mw-surfaces [data-parts^="wall"] [data-part]')?.focus();
-      }
-      return;
-    }
+    if (all) return setWallsAction(all.dataset.wallsAction);
     const b = e.target.closest('[data-surface-action]');
     if (!b) return surfacePartsClick(e);
     setSurfaceAction(b.dataset.surfaceAction, b.dataset.value);

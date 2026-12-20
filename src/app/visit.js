@@ -675,6 +675,7 @@ function tapLabel(btn) {
     const tile = btn.closest('[data-surface-key]'),
       name =
         tile?.querySelector('label')?.textContent.trim() ||
+        btn.closest('#mw-act-sheet')?.dataset.name ||
         (btn.closest('#mw-plan-pick') &&
           q('#mw-plan-pick h3, #mw-plan-pick strong')?.textContent.trim());
     return (name ? name + ' : ' : '') + text;
@@ -1310,8 +1311,53 @@ function renderStepsSheet() {
     '<div class="sheet-head"><b>Étapes du dossier</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
     qa('#mw-journey .journey-step').map(row).join('');
 }
+// 0.60.0 (AvG, lot C piste 1) : feuille « que faire sur cette surface ? » : 4 grands choix
+// de couleur (gris, bleu, orange, orange et bleu), puis « Tout / Une partie » si on dépose.
+const actSheet = document.createElement('div');
+let actKey = null;
+function renderActSheet() {
+  const r = ctx().r,
+    m = r && C.measure(r);
+  const rows = m && !m.error ? m.rows : [],
+    walls = actKey === 'walls',
+    list = rows.filter((x) => (walls ? /^wall/.test(x.key) : x.key === actKey));
+  if (!list.length) return closeSheets();
+  const states = list.map(surfaceCurrent),
+    cur = states.every((x) => x === states[0]) ? states[0] : null,
+    ok = list.every((x) => x.zones.every((z) => z.valid)),
+    total = list.reduce((t, x) => t + x.net, 0),
+    name = walls ? 'Tous les murs' : list[0].label;
+  const attr = (v) =>
+    walls
+      ? 'data-walls-action="' + v + '"'
+      : 'data-surface-action="' + actKey + '" data-value="' + v + '"';
+  actSheet.dataset.name = walls ? 'Murs' : list[0].label;
+  actSheet.innerHTML =
+    '<div class="sheet-head"><b>' +
+    esc(name) +
+    ' · ' +
+    area(ok ? total : NaN) +
+    '</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
+    surfaceChoices()
+      .map(
+        ([v, label]) =>
+          '<button type="button" class="act-opt is-' +
+          v +
+          ' cursor-interaction" ' +
+          attr(v) +
+          ' aria-pressed="' +
+          choicePressed(v, cur) +
+          '"><span class="act-dot" aria-hidden="true"></span>' +
+          label +
+          '</button>',
+      )
+      .join('') +
+    (cur === 'deposer' || cur === 'mixte'
+      ? '<div class="act-sub">Dépose sur :</div>' + depositSub(cur, attr)
+      : '');
+}
 function closeSheets() {
-  root.classList.remove('rooms-open', 'smoke-open', 'export-open', 'steps-open');
+  root.classList.remove('rooms-open', 'smoke-open', 'export-open', 'steps-open', 'act-open');
 }
 // Lot 3 : au Bureau sur la tablette, Sauvegarder à gauche, « Exporter ⌄ » à droite.
 const bureauBar = document.createElement('div');
@@ -1414,6 +1460,36 @@ function setupTabletBar() {
     const go = e.target.closest('[data-go-step]');
     if (go) goStep(go.dataset.goStep);
     if (go || e.target.closest('[data-sheet-close]')) closeSheets();
+  });
+  actSheet.id = 'mw-act-sheet';
+  actSheet.className = 'act-sheet';
+  actSheet.setAttribute('role', 'dialog');
+  actSheet.setAttribute('aria-label', 'Que faire sur cette surface');
+  root.append(actSheet);
+  q('#mw-surfaces').addEventListener('click', (e) => {
+    const open = e.target.closest('[data-act-open]');
+    if (!open) return;
+    actKey = open.dataset.actOpen;
+    renderActSheet();
+    root.classList.remove('rooms-open', 'smoke-open', 'export-open', 'steps-open');
+    root.classList.add('act-open');
+  });
+  actSheet.addEventListener('click', (e) => {
+    if (e.target.closest('[data-sheet-close]')) return closeSheets();
+    const w = e.target.closest('[data-walls-action]'),
+      b = e.target.closest('[data-surface-action]');
+    if (!w && !b) return;
+    const v = w ? w.dataset.wallsAction : b.dataset.value;
+    // « Déposer » garde la feuille ouverte pour choisir Tout / Une partie ; le reste la ferme.
+    const stay = v === 'deposer' && !e.target.closest('.deposit-sub');
+    if (!stay) closeSheets();
+    const key = b?.dataset.surfaceAction;
+    // Une partie d'un mur : on ouvre ce mur pour saisir les portions.
+    if (v === 'mixte' && /^wall/.test(key || '')) wallFocus[ctx().r.id] = key;
+    if (w) setWallsAction(v);
+    else setSurfaceAction(key, v);
+    // Après la coche de confirmation (même clic) : la feuille suit le nouveau choix.
+    if (stay) setTimeout(renderActSheet, 0);
   });
   // Une seule feuille à la fois, et on la quitte en changeant d'étape.
   q('#mw-journey')?.addEventListener('click', closeSheets);

@@ -3158,3 +3158,250 @@
 #metre-workbench .tab-dot:not([data-state='warn']) {
   visibility: hidden;
 }
+
+/* ── 0.60.0 (AvG 20/12, lot C « piste 1 ») : Surfaces sur la tablette debout ──
+   Une ligne par surface (nom, m², revêtement en gris, pastille d'action de couleur) ;
+   la pastille ouvre la feuille de choix #mw-act-sheet. Code couleur : gris Rien,
+   bleu Décontaminer, orange Déposer, orange et bleu Déposer + décontaminer. */
+#metre-workbench #mw-surfaces .wall-pill.is-remove {
+  color: var(--depose);
+  background: var(--depose-soft);
+  border-color: var(--depose-vif);
+}
+#metre-workbench #mw-surfaces .wall-pill.is-depnet {
+  color: var(--depose);
+  border-color: var(--depose-vif);
+  background: linear-gradient(90deg, var(--depose-soft) 55%, var(--clean-soft) 55%);
+}
+#metre-workbench #mw-surfaces .wall-pill.is-clean {
+  color: var(--clean);
+  background: var(--clean-soft);
+}
+#metre-workbench #mw-surfaces .act-pill {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid currentColor;
+  font-size: 16px;
+  cursor: pointer;
+}
+#metre-workbench #mw-surfaces .wall-row .act-pill {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+#metre-workbench #mw-surfaces .wall-row .wall-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  justify-content: flex-start;
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'name area act' 'mat mat act' 'susp susp susp' 'parts parts parts';
+    gap: 0 10px;
+    padding: 10px 2px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact.all-walls {
+    padding: 10px 10px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact > label,
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    .all-walls-label {
+    grid-area: name;
+    min-height: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    .surface-area {
+    grid-area: area;
+    justify-self: start;
+    margin: 0;
+    font-size: 17px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact > .act-pill {
+    grid-area: act;
+    align-self: center;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    .surface-description {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    .surface-susp {
+    grid-area: susp;
+  }
+  /* Le revêtement : texte gris sous le nom, on le touche pour le changer. */
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    > .support-btn {
+    grid-area: mat;
+    justify-self: start;
+    min-height: 32px;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--sub);
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    > .support-btn
+    svg[viewBox='0 0 12 12'] {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    padding: 0;
+    border: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite']
+    #mw-surfaces
+    .surface-tile.is-compact
+    > .support-btn.is-todo {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet.act-open .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+  }
+  #metre-workbench.is-tablet.act-open .act-sheet {
+    display: block;
+  }
+}
+#metre-workbench .act-sheet {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
+}
+#metre-workbench .act-sheet .sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px 4px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+}
+#metre-workbench .act-sheet .sheet-head button {
+  min-height: 48px;
+  padding: 0 20px;
+}
+#metre-workbench .act-sheet .act-opt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  text-align: left;
+}
+#metre-workbench .act-sheet .act-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--soft);
+  border: 2px solid var(--line);
+}
+#metre-workbench .act-sheet .is-nettoyer .act-dot {
+  background: var(--clean);
+  border-color: var(--clean);
+}
+#metre-workbench .act-sheet .is-deposer .act-dot {
+  background: var(--depose-vif);
+  border-color: var(--depose-vif);
+}
+#metre-workbench .act-sheet .is-depnet .act-dot {
+  background: linear-gradient(90deg, var(--depose-vif) 50%, var(--clean) 50%);
+  border-color: var(--depose-vif);
+}
+#metre-workbench .act-sheet .act-opt[aria-pressed='true'] {
+  border-width: 3px;
+  border-color: var(--line);
+  background: var(--soft);
+}
+#metre-workbench .act-sheet .act-opt.is-nettoyer[aria-pressed='true'] {
+  border-color: var(--clean);
+  background: var(--clean-soft);
+  color: var(--clean);
+}
+#metre-workbench .act-sheet .act-opt.is-deposer[aria-pressed='true'],
+#metre-workbench .act-sheet .act-opt.is-depnet[aria-pressed='true'] {
+  border-color: var(--depose-vif);
+  background: var(--depose-soft);
+  color: var(--depose);
+}
+#metre-workbench .act-sheet .act-opt.is-depnet[aria-pressed='true'] {
+  background: linear-gradient(90deg, var(--depose-soft) 55%, var(--clean-soft) 55%);
+}
+#metre-workbench .act-sheet .act-sub {
+  margin: 14px 0 6px;
+  color: var(--sub);
+  font-size: 15px;
+}
+#metre-workbench .act-sheet .deposit-sub {
+  display: flex;
+  gap: 8px;
+}
+#metre-workbench .act-sheet .deposit-sub button {
+  flex: 1;
+  min-height: 52px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+#metre-workbench .act-sheet .deposit-sub button[aria-pressed='true'] {
+  border: 3px solid var(--depose-vif);
+  background: var(--depose-soft);
+  color: var(--depose);
+}

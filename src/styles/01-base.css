@@ -324,8 +324,10 @@ body {
   --ok: light-dark(#1b7a43, #7fd3a0);
   --ok-soft: light-dark(#e3f2e8, #1f3328);
   /* 0.43.0 (AvG, code couleur) : orange = Déposer, jaune = à compléter / attention. */
-  --depose: light-dark(#a75a00, #f0a35a);
-  --depose-soft: light-dark(#fbeedd, #3a2c1a);
+  --depose: light-dark(#c2410c, #fb923c);
+  --depose-soft: light-dark(#ffedd5, #3d2313);
+  /* 0.60.0 (AvG : « orange, pas marron ») : orange vif pour traits, pastilles et points. */
+  --depose-vif: light-dark(#f97316, #fb923c);
   --warn: light-dark(#7a5d00, #f5d547);
   --warn-soft: light-dark(#fbf3c4, #36311a);
   --danger: light-dark(#b3261e, #ffb5a8);
@@ -419,9 +421,9 @@ body {
   --clean: light-dark(#1f5fbf, #7fb0ff);
   --clean-soft: light-dark(#e8f0fb, #1b2b44);
   --clean-line: light-dark(#bcd0ee, #2c4670);
-  --remove: light-dark(#b45309, #f2a65a);
-  --remove-soft: light-dark(#fff1e6, #3a2716);
-  --remove-line: light-dark(#f3c39c, #6b4321);
+  --remove: light-dark(#c2410c, #fb923c);
+  --remove-soft: light-dark(#ffedd5, #3d2313);
+  --remove-line: light-dark(#fdba74, #7c3f16);
 }
 /* 0.18.0 (AvG) : enfumage en couleur, du vert (aucun) au brun-noir (très fort). Même code
    partout : boutons de la Visite, Bureau, rapport. --sm = couleur forte, --sm-soft = fond. */
