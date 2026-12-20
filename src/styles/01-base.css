@@ -1,0 +1,503 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* Base : couleurs, polices, boutons et champs communs à tous les écrans.
+   Fichier 1/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: light-dark(#f5f7f6, #121916);
+}
+#metre-workbench {
+  --paper: light-dark(#f7f9f8, #151b19);
+  --panel: light-dark(#ffffff, #202925);
+  --ink: light-dark(#20362e, #e7eee9);
+  --sub: light-dark(#687a71, #a7b8ae);
+  --line: light-dark(#e0e7e2, #3b4941);
+  --brand: light-dark(#25785c, #91d6b4);
+  --soft: light-dark(#ebf5ef, #2c4437);
+  --danger: light-dark(#ab3527, #ffbaa8);
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: var(--ink);
+}
+#metre-workbench * {
+  box-sizing: border-box;
+}
+#metre-workbench button,
+#metre-workbench input,
+#metre-workbench select {
+  font: inherit;
+  color: inherit;
+}
+#metre-workbench button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#metre-workbench button:hover:not(:disabled) {
+  background: var(--soft);
+}
+#metre-workbench button:focus-visible,
+#metre-workbench summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+#metre-workbench button:disabled {
+  opacity: 0.45;
+}
+#metre-workbench .primary {
+  border-color: var(--brand);
+}
+#metre-workbench button.primary:hover:not(:disabled) {
+  background: var(--brand);
+  filter: brightness(0.96);
+}
+#metre-workbench .quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 5px 7px;
+}
+#metre-workbench .wide-button {
+  width: 100%;
+}
+#metre-workbench summary::-webkit-details-marker {
+  display: none;
+}
+#metre-workbench label {
+  font-size: 12px;
+  color: var(--sub);
+  display: block;
+  margin-top: 12px;
+}
+#metre-workbench main {
+  min-width: 0;
+}
+#metre-workbench .muted {
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench h2 {
+  font-weight: 600;
+  margin: 0;
+}
+#metre-workbench h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  margin: 0 0 5px;
+}
+#metre-workbench .section-head {
+  margin-bottom: 21px;
+}
+#metre-workbench .section-head p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench .unit-input {
+  position: relative;
+  display: block;
+}
+#metre-workbench .unit-input .unit {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+  pointer-events: none;
+}
+#metre-workbench .advanced {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 14px;
+}
+#metre-workbench .advanced > summary {
+  list-style: none;
+  color: var(--sub);
+  display: flex;
+  justify-content: space-between;
+}
+#metre-workbench .advanced > summary:after {
+  content: '＋';
+}
+#metre-workbench .advanced[open] > summary:after {
+  content: '−';
+}
+#metre-workbench .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#metre-workbench .toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 13px 0;
+}
+#metre-workbench .selection-links {
+  display: flex;
+  gap: 3px;
+}
+#metre-workbench .checks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#metre-workbench .checks label {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+#metre-workbench .checks label:has(input:checked) {
+  background: var(--soft);
+  border-color: var(--brand);
+}
+#metre-workbench th {
+  font-weight: 400;
+  text-align: left;
+  color: var(--sub);
+  padding: 12px 8px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+#metre-workbench td {
+  border-top: 1px solid var(--line);
+  padding: 13px 8px;
+  vertical-align: middle;
+}
+#metre-workbench .number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#metre-workbench .error {
+  font-size: 12px;
+  color: var(--danger);
+  margin: 10px 0;
+}
+#metre-workbench .status {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 0 0 12px;
+}
+#metre-workbench .status:empty,
+#metre-workbench .error:empty {
+  display: none;
+}
+#metre-workbench .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+#metre-workbench .danger-action {
+  color: var(--danger) !important;
+}
+#metre-workbench button.danger-fill {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--panel);
+}
+#metre-workbench button.danger-fill:hover {
+  background: var(--danger);
+}
+#metre-workbench .empty-state {
+  padding: 45px 12px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+#metre-workbench .empty-state p {
+  max-width: 350px;
+  margin: 10px auto 20px;
+}
+#metre-workbench button.delete-visible {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 5%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line));
+  font-size: 11px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  justify-content: center;
+}
+#metre-workbench button.delete-visible:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 11%, var(--panel));
+  border-color: var(--danger);
+}
+#metre-workbench button.undo-top {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--soft);
+}
+#metre-workbench button.undo-top:disabled {
+  background: var(--paper);
+  color: var(--sub);
+  border-color: var(--line);
+  opacity: 0.75;
+}
+#metre-workbench .undo-hint {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--sub);
+  margin-top: 2px;
+}
+#metre-workbench button.icon-action svg,
+#metre-workbench button.icon-action i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#metre-workbench .undo-hint {
+  display: none;
+}
+#metre-workbench input[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline: 2px solid color-mix(in srgb, var(--danger) 30%, transparent);
+}
+#mw-validation-list {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+#mw-validation-list li {
+  margin: 10px 0;
+} /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* UX V2 lot 1: existing screens and controls, neutral workstation layout. */
+/* Thèmes : clair (chantier, sans blanc éblouissant en fond), sombre (bureau) ou automatique,
+   selon html[data-theme]. Toutes les couleurs passent par light-dark() et les variables ci-dessous. */
+html {
+  color-scheme: light dark;
+  height: 100%;
+}
+html[data-theme='light'] {
+  color-scheme: light;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+body {
+  height: 100%;
+  padding: 0;
+  background: var(--page, light-dark(#e9ecf0, #15171a));
+}
+#metre-workbench {
+  --page: light-dark(#e9ecf0, #15171a);
+  --bar: light-dark(#fbfcfd, #1c1f23);
+  --side: light-dark(#f6f7f9, #1b1e22);
+  --paper: light-dark(#ffffff, #1a1d21);
+  --field: light-dark(#ffffff, #191d21);
+  --panel: light-dark(#fbfcfd, #22262b);
+  --ink: light-dark(#14181f, #f1f3f5);
+  --sub: light-dark(#4a5361, #b0b7c0);
+  --line: light-dark(#cdd3db, #40464e);
+  --brand: light-dark(#1f5fbf, #8fb8f0);
+  --on-brand: light-dark(#ffffff, #0d1f3a);
+  --sel-soft: light-dark(#e3ecf9, #233040);
+  --chip: light-dark(#e2e6eb, #343940);
+  --soft: light-dark(#eef1f5, #2b3036);
+  --ok: light-dark(#1b7a43, #7fd3a0);
+  --ok-soft: light-dark(#e3f2e8, #1f3328);
+  /* 0.43.0 (AvG, code couleur) : orange = Déposer, jaune = à compléter / attention. */
+  --depose: light-dark(#a75a00, #f0a35a);
+  --depose-soft: light-dark(#fbeedd, #3a2c1a);
+  --warn: light-dark(#7a5d00, #f5d547);
+  --warn-soft: light-dark(#fbf3c4, #36311a);
+  --danger: light-dark(#b3261e, #ffb5a8);
+  background: var(--page);
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  font-size: 14px;
+}
+#metre-workbench .building-advanced {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#metre-workbench .building-advanced .advanced-help {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--sub);
+}
+#metre-workbench .primary {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 650;
+}
+#metre-workbench .advanced > summary {
+  min-height: 36px;
+  align-items: center;
+  font-size: 13px;
+}
+
+#metre-workbench main {
+  scroll-padding-top: 180px;
+}
+
+/* --- Parcours mission (0.5.0) : étapes, accueil, mission, appel client --- */
+#metre-workbench .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+#metre-workbench .tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--sel-soft);
+  color: var(--ink);
+}
+#metre-workbench .quiet-tag {
+  background: var(--soft);
+  color: var(--sub);
+}
+#metre-workbench .page-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#metre-workbench .page-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+#metre-workbench .question {
+  margin: 6px 0 0;
+  font-weight: 600;
+}
+#metre-workbench .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#metre-workbench .suggest-line {
+  margin-top: 6px;
+}
+#metre-workbench .suggest-line .chip {
+  min-height: 30px;
+  padding: 2px 11px;
+  border: 1px dashed var(--ok, #1d7a46);
+  font-size: 13px;
+}
+
+/* --- 0.10.0 : Bureau lisible (maquette validée par AvG) --- */
+#metre-workbench {
+  --clean: light-dark(#1f5fbf, #7fb0ff);
+  --clean-soft: light-dark(#e8f0fb, #1b2b44);
+  --clean-line: light-dark(#bcd0ee, #2c4670);
+  --remove: light-dark(#b45309, #f2a65a);
+  --remove-soft: light-dark(#fff1e6, #3a2716);
+  --remove-line: light-dark(#f3c39c, #6b4321);
+}
+/* 0.18.0 (AvG) : enfumage en couleur, du vert (aucun) au brun-noir (très fort). Même code
+   partout : boutons de la Visite, Bureau, rapport. --sm = couleur forte, --sm-soft = fond. */
+#metre-workbench .s0 {
+  --sm: light-dark(#2f8a4e, #6fcf8e);
+  --sm-soft: light-dark(#e4f4e9, #1d3325);
+  --sm-on: #fff;
+}
+#metre-workbench .s1 {
+  --sm: light-dark(#c99a00, #f2cd4a);
+  --sm-soft: light-dark(#fdf4cf, #3a3216);
+  --sm-on: #1d1a10;
+}
+#metre-workbench .s2 {
+  --sm: light-dark(#e07800, #ffa94d);
+  --sm-soft: light-dark(#fde6cc, #402a14);
+  --sm-on: #1d140a;
+}
+#metre-workbench .s3 {
+  --sm: light-dark(#c62d1f, #ff7b6e);
+  --sm-soft: light-dark(#fbdcd8, #43201c);
+  --sm-on: #fff;
+}
+#metre-workbench .s4 {
+  --sm: light-dark(#3b2420, #e7d6d2);
+  --sm-soft: light-dark(#e6dcda, #2f2624);
+  --sm-on: light-dark(#fff, #1b1210);
+}
+
+#metre-workbench .backup-tag {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#metre-workbench .import-warning {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* 0.23.0 : dégât des eaux (mission), relevés d'humidité (pièce), rappel de départ */
+#metre-workbench {
+  --wet: light-dark(#0e7490, #67d3e6);
+  --wet-soft: light-dark(#e0f4f8, #163039);
+}
+
+/* ── 0.24.0 : verrou par code (src/lock.js) ─────────────────────────────────────────── */
+html.metre-locked #metre-workbench,
+html.metre-locked #mw-backup-nudge {
+  visibility: hidden;
+}
+
+/* 0.26.0 : suspicion plomb / amiante (pièce, Bureau, rapport), rappel année de construction */
+#metre-workbench {
+  --pb: light-dark(#4b5563, #c3c9d2);
+  --pb-soft: light-dark(#eef0f3, #262a30);
+  --am: light-dark(#7a6000, #e3c65c);
+  --am-soft: light-dark(#fbf5dc, #2e2914);
+}
+#metre-workbench .cam {
+  position: relative;
+  height: 100%;
+}
+#metre-workbench .tap-ok {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #1e7d3a;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}

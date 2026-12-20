@@ -1,0 +1,212 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* Bureau : synthèse, alertes, exports.
+   Fichier 6/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+
+#metre-workbench .summary-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 17px 0 23px;
+}
+#metre-workbench .summary-hero strong {
+  font-size: 32px;
+  letter-spacing: -1px;
+  font-weight: 600;
+  display: block;
+  color: var(--brand);
+}
+#metre-workbench .summary-hero small {
+  font-size: 15px;
+  font-weight: 400;
+}
+#metre-workbench .summary-hero .muted {
+  color: var(--ink);
+}
+#metre-workbench .summary-section {
+  margin-top: 22px;
+}
+#metre-workbench .summary-section h3 {
+  font-size: 14px;
+}
+#metre-workbench .quantity-summary {
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin: 16px 0;
+}
+#metre-workbench .quantity-summary h3 {
+  font-size: 16px;
+  margin: 12px 0;
+}
+#metre-workbench .quantity-summary h3:first-child {
+  margin-top: 0;
+}
+#metre-workbench .summary-hero {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+#metre-workbench .export-choices {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#metre-workbench .quantity-summary,
+#metre-workbench .summary-section {
+  overflow-x: auto;
+}
+#metre-workbench[data-step='bureau'] .next-room {
+  display: none;
+}
+#metre-workbench[data-step='bureau'] .workspace-context .smoke-block {
+  display: none;
+}
+#metre-workbench .visit-plan[hidden],
+#metre-workbench[data-step='bureau'] .visit-plan {
+  display: none;
+}
+#metre-workbench[data-step='bureau'] .visit-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
+#metre-workbench .visit-grid {
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 480px);
+}
+#metre-workbench[data-step='bureau'] #mw-pane-summary > .section-head {
+  display: none;
+}
+#metre-workbench .bureau {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+#metre-workbench .bureau-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+#metre-workbench .bureau-head h3 {
+  margin: 0;
+  font-size: 22px;
+}
+#metre-workbench .bureau-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+#metre-workbench .bureau-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#metre-workbench .bureau-actions button {
+  width: auto;
+}
+#metre-workbench .bureau-alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--warn);
+  border-radius: 12px;
+  background: var(--warn-soft);
+  font-size: 14px;
+}
+#metre-workbench .bureau-alert-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--warn);
+  color: var(--paper);
+  font-weight: 700;
+}
+#metre-workbench .bureau .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 5px;
+  background: var(--ok, #1d7a46);
+}
+#metre-workbench .bureau .dot.is-todo {
+  background: var(--warn);
+}
+#metre-workbench .bureau-more {
+  margin-top: 4px;
+}
+#metre-workbench[data-step='bureau'] #mw-export {
+  display: none;
+}
+/* --- 0.10.3 : revêtement obligatoire, support facultatif --- */
+#metre-workbench .bureau .link-action.fix-link.is-quiet {
+  color: var(--sub);
+  font-weight: 400;
+  font-size: 12px;
+}
+#metre-workbench .bureau-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+#metre-workbench .bureau-index button.is-todo {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#metre-workbench .bureau-copy-help {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+#metre-workbench [data-copy] {
+  cursor: copy;
+  border-radius: 6px;
+}
+#metre-workbench [data-copy]:hover,
+#metre-workbench [data-copy]:focus-visible {
+  outline: 2px dashed var(--brand);
+  outline-offset: 2px;
+}
+#metre-workbench [data-copy].is-copied {
+  outline: 2px solid var(--ok);
+  outline-offset: 2px;
+}
+#metre-workbench .bureau-susp {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--am);
+  background: var(--panel);
+  border-radius: 10px;
+}
+#metre-workbench .bureau-susp h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+#metre-workbench .bureau-susp ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#metre-workbench .bureau-susp li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .bureau-susp li:last-child {
+  border-bottom: 0;
+}
+#metre-workbench:not([data-step='visite']):not([data-step='bureau']) .journey-plan {
+  display: none;
+}

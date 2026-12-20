@@ -1,0 +1,206 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* En-tête : logo, étapes, bouton Plan, menu Fichier, thème, pastille de sauvegarde.
+   Fichier 2/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+
+#metre-workbench .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .brandgroup,
+#metre-workbench .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#metre-workbench .brand {
+  font-weight: 650;
+  font-size: 21px;
+  letter-spacing: -0.7px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#metre-workbench .logo {
+  font-size: 17px;
+  letter-spacing: -1px;
+  color: var(--panel);
+  background: var(--brand);
+  border-radius: 9px;
+  padding: 5px 9px;
+}
+#metre-workbench .file-menu {
+  position: relative;
+}
+#metre-workbench .file-menu > summary {
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+#metre-workbench .file-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 260px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px light-dark(#1a302015, #0005);
+}
+#metre-workbench .file-dropdown button {
+  border: 0;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  font-size: 12px;
+}
+#metre-workbench .save-state {
+  font-size: 11px;
+  color: var(--sub);
+}
+#metre-workbench .undo-bar button {
+  font-size: 12px;
+}
+#metre-workbench .brandgroup {
+  flex-wrap: wrap;
+}
+#metre-workbench .undo-bar {
+  margin: 0;
+  border-radius: 0;
+}
+#metre-workbench .undo-bar button {
+  background: var(--brand);
+  color: var(--panel);
+  border-color: var(--brand);
+  font-weight: 500;
+  padding: 9px 14px;
+}
+#metre-workbench .undo-bar button:hover {
+  background: var(--brand);
+}
+#metre-workbench .undo-bar > span {
+  font-weight: 400;
+  color: var(--sub);
+}
+#metre-workbench .undo-bar {
+  grid-row: 2;
+}
+#metre-workbench .file-dropdown {
+  z-index: 30;
+}
+#metre-workbench .theme-choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 8px;
+}
+#metre-workbench .theme-choice > span {
+  font-size: 12px;
+  color: var(--sub);
+  margin-right: auto;
+  padding-left: 4px;
+}
+#metre-workbench .theme-choice button[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .theme-toggle-icon {
+  display: inline-flex;
+}
+#metre-workbench .journey {
+  grid-row: 3;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench .journey-step {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+#metre-workbench .journey-step[aria-current='step'] {
+  border-color: var(--brand);
+  background: var(--sel-soft);
+}
+#metre-workbench .journey-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--sub);
+  font-weight: 700;
+}
+#metre-workbench .journey-step[aria-current='step'] .journey-num {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .journey-step.is-done .journey-num {
+  background: var(--ok);
+  color: var(--on-brand);
+}
+#metre-workbench .journey-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#metre-workbench .journey-text small {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+#metre-workbench .file-dropdown .danger-text {
+  color: var(--danger);
+}
+/* 0.57.0 (audit 20/12) : « Supprimer ce relevé » tout en bas du menu, séparé des autres
+   choix, pour ne pas le toucher par erreur en visant « À propos » ou « Sécurité ». */
+#metre-workbench .file-dropdown > #mw-delete-project {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#metre-workbench .journey-num {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+#metre-workbench .journey-text small {
+  display: none;
+}
+#metre-workbench .journey-text strong {
+  font-size: 13px;
+}
+#metre-workbench .app-version {
+  font-size: 11px;
+  color: var(--sub);
+}
+
+/* --- 0.27.0 : dossier en cours à côté du logo (à la place de « Métré ») --- */
+#metre-workbench .brand-name {
+  max-width: 22ch;
+  letter-spacing: -0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#metre-workbench .journey-plan::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 8px;
+  bottom: 8px;
+  border-left: 1px solid var(--line);
+}

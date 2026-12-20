@@ -1,0 +1,60 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* Fenêtres et feuilles : confirmations, choix, À propos, sauvegarde.
+   Fichier 8/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+
+#metre-workbench .delete-dialog {
+  width: calc(100% - 32px);
+  max-width: 430px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 20px 70px light-dark(#10291d25, #0008);
+}
+#metre-workbench .delete-dialog::backdrop {
+  background: light-dark(#18352640, #0009);
+}
+#metre-workbench .delete-dialog h3 {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+#metre-workbench .delete-dialog p {
+  overflow-wrap: anywhere;
+}
+
+/* 0.20.0 : « Avant de quitter le chantier ». */
+#metre-workbench .leave-dialog {
+  width: min(640px, calc(100vw - 24px));
+}
+#metre-workbench .about-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
+#metre-workbench .old-dialog {
+  width: min(560px, calc(100vw - 24px));
+}
+
+/* ── 0.43.0 (AvG, audit ergonomie 2, lots 1 et 2) : tablette en vertical ───────────────
+   Charte : en haut où je suis, en bas quoi faire (Photo à gauche, la suite à droite),
+   ⌄ dans un carré à droite = ça s'ouvre en liste, corbeille rouge au bout.
+   Code couleur : bleu = se touche / Nettoyer, orange = Déposer, jaune = à compléter,
+   vert = fait, rouge = supprimer, gris = rien. Jamais la couleur seule. */
+#metre-workbench .roombar,
+#metre-workbench .sheet-head,
+#metre-workbench .sheet-shade {
+  display: none;
+}
+
+/* ── 0.44.0 (AvG, audit ergonomie 2, lot 3) : Bureau sur la tablette en vertical ─────────
+   Plus d'en-tête de la Visite (pièce, niveau, + Pièce) : le résumé monte en haut. Les
+   exports passent dans « Exporter ⌄ » (feuille du bas), Sauvegarder reste à gauche. */
+
+/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
+#metre-workbench .bureau-bar,
+#metre-workbench .export-head,
+#metre-workbench .exp-hint {
+  display: none;
+}

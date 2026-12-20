@@ -1,0 +1,1332 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* Rapport PDF (impression).
+   Fichier 10/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+
+#metre-workbench .fineprint {
+  font-size: 11px;
+  color: var(--sub);
+  margin: 15px 0 0;
+}
+#metre-workbench[data-step='visite'] #mw-pane-openings .fineprint {
+  display: none;
+}
+
+/* ── 0.17.0 : rapport de visite (PDF). Jamais affiché à l'écran : seulement à l'impression. ── */
+#mw-report {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 13mm;
+  }
+  html.is-printing-report,
+  html.is-printing-report body {
+    background: #fff !important;
+    color-scheme: light;
+  }
+  html.is-printing-report body > :not(#mw-report) {
+    display: none !important;
+  }
+  html.is-printing-report #mw-report {
+    display: block;
+  }
+}
+#mw-report {
+  --rp-ink: #1d2430;
+  --rp-muted: #5d6878;
+  --rp-line: #d9dee6;
+  --rp-clean: #1f5fbf;
+  --rp-clean-soft: #e8f0fb;
+  --rp-remove: #b45309;
+  --rp-remove-soft: #fff1e6;
+  color-scheme: light;
+  color: var(--rp-ink);
+  background: #fff;
+  font:
+    10pt/1.4 'Segoe UI',
+    system-ui,
+    sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+#mw-report .rp-page + .rp-page {
+  break-before: page;
+}
+#mw-report h1,
+#mw-report h2,
+#mw-report h3 {
+  color: var(--rp-ink);
+  break-after: avoid;
+}
+#mw-report h2 {
+  font-size: 12pt;
+  margin: 4mm 0 2.5mm;
+}
+#mw-report .rp-muted {
+  color: var(--rp-muted);
+}
+#mw-report .rp-todo {
+  color: var(--rp-remove);
+  font-weight: 600;
+}
+#mw-report .rp-c {
+  color: var(--rp-clean);
+  font-weight: 600;
+}
+#mw-report .rp-r {
+  color: var(--rp-remove);
+  font-weight: 600;
+}
+#mw-report .rp-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 2px solid var(--rp-ink);
+  padding-bottom: 3mm;
+  margin-bottom: 5mm;
+}
+#mw-report .rp-top h1 {
+  font-size: 19pt;
+  margin: 0;
+}
+#mw-report .rp-sub,
+#mw-report .rp-ref {
+  color: var(--rp-muted);
+  font-size: 9.5pt;
+}
+#mw-report .rp-ref {
+  text-align: right;
+}
+#mw-report .rp-ref b {
+  color: var(--rp-ink);
+  font-size: 11pt;
+}
+#mw-report .rp-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  margin-bottom: 4mm;
+}
+#mw-report .rp-box {
+  border: 1px solid var(--rp-line);
+  border-radius: 6px;
+  padding: 3mm 4mm;
+  break-inside: avoid;
+}
+#mw-report .rp-box h3 {
+  margin: 0 0 2mm;
+  font-size: 8.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--rp-muted);
+}
+#mw-report dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1mm 4mm;
+}
+#mw-report dt {
+  color: var(--rp-muted);
+}
+#mw-report dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: pre-line;
+}
+#mw-report .rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+#mw-report .rp-table th {
+  text-align: left;
+  font-size: 8pt;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--rp-muted);
+  border-bottom: 1.5px solid var(--rp-ink);
+  padding: 1.5mm 2mm;
+}
+#mw-report .rp-table td {
+  border-bottom: 1px solid var(--rp-line);
+  padding: 1.5mm 2mm;
+  vertical-align: top;
+}
+#mw-report .rp-table tr {
+  break-inside: avoid;
+}
+/* 0.45.0 (audit du PDF) : tableau de garde groupé par niveau, lignes plus serrées. */
+#mw-report .rp-cover .rp-table td {
+  padding: 1.1mm 2mm;
+}
+#mw-report .rp-table tr.rp-group td {
+  background: #f3f5f8;
+  font-size: 8pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--rp-muted);
+  padding: 0.8mm 2mm;
+}
+#mw-report .rp-table tr.rp-group {
+  break-after: avoid;
+}
+#mw-report .rp-num {
+  text-align: right;
+  white-space: nowrap;
+}
+#mw-report .rp-cell-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+  white-space: nowrap;
+}
+#mw-report .rp-cell-line + .rp-cell-line {
+  margin-top: 1mm;
+}
+#mw-report .rp-fine {
+  font-size: 8.5pt;
+  color: var(--rp-muted);
+  margin: 2mm 0 4mm;
+}
+#mw-report .rp-note {
+  background: #f6f7f9;
+  border-left: 3px solid var(--rp-ink);
+  padding: 2.5mm 4mm;
+  font-size: 9.5pt;
+  margin: 0 0 4mm;
+  white-space: pre-line;
+  break-inside: avoid;
+}
+#mw-report .rp-smoke {
+  font-size: 8pt;
+  font-weight: 700;
+  padding: 0.4mm 2mm;
+  border-radius: 3mm;
+  white-space: nowrap;
+  background: #fdf4cf;
+  color: #6b5200;
+}
+#mw-report .rp-smoke.s0 {
+  background: #e4f4e9;
+  color: #1f6a39;
+}
+#mw-report .rp-smoke.s2 {
+  background: #fde6cc;
+  color: #8a4700;
+}
+#mw-report .rp-smoke.s3 {
+  background: #c62d1f;
+  color: #fff;
+}
+#mw-report .rp-smoke.s4 {
+  background: #3b2420;
+  color: #fff;
+}
+#mw-report .rp-room-head {
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+  border-bottom: 2px solid var(--rp-ink);
+  padding-bottom: 2.5mm;
+  margin-bottom: 4mm;
+}
+#mw-report .rp-room-head h1 {
+  margin: 0;
+  font-size: 17pt;
+}
+#mw-report .rp-room-head .rp-smoke {
+  margin-left: auto;
+  font-size: 9pt;
+}
+#mw-report .rp-plan-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 5mm;
+  margin-bottom: 4mm;
+  break-inside: avoid;
+}
+#mw-report .rp-plan svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 85mm;
+}
+#mw-report .rp-plan svg text {
+  fill: var(--rp-ink);
+  font:
+    12px 'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+#mw-report .rp-plan .outline {
+  fill: #f6f8fb;
+  stroke: #8d97a6;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+#mw-report .rp-plan polyline.outline {
+  fill: none;
+}
+#mw-report .rp-plan .l-cutout {
+  fill: none;
+  stroke: #8d97a6;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+#mw-report .rp-wall {
+  stroke-width: 6;
+  stroke-linecap: square;
+}
+#mw-report .rp-wall.is-clean {
+  stroke: var(--rp-clean);
+}
+#mw-report .rp-wall.is-remove {
+  stroke: var(--rp-remove);
+}
+#mw-report .plan-opening {
+  stroke: #fff;
+  stroke-width: 5;
+}
+#mw-report .plan-opening.window {
+  stroke: #c3cad4;
+}
+#mw-report .rp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4mm;
+  font-size: 8pt;
+  color: var(--rp-muted);
+  padding-top: 1.5mm;
+}
+#mw-report .rp-legend i {
+  display: inline-block;
+  width: 7mm;
+  height: 2mm;
+  border-radius: 1mm;
+  vertical-align: middle;
+  margin-right: 1mm;
+}
+#mw-report .rp-legend i.is-clean {
+  background: var(--rp-clean);
+}
+#mw-report .rp-legend i.is-remove {
+  background: var(--rp-remove);
+}
+#mw-report .rp-refs dl {
+  grid-template-columns: 1fr auto;
+}
+#mw-report .rp-refs dd {
+  text-align: right;
+}
+#mw-report .rp-type {
+  margin: 3mm 0 0;
+  font-size: 9pt;
+}
+#mw-report .rp-tag {
+  display: inline-block;
+  font-size: 7.5pt;
+  font-weight: 700;
+  padding: 0.4mm 1.8mm;
+  border-radius: 3mm;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+#mw-report .rp-tag.is-clean {
+  background: var(--rp-clean-soft);
+  color: var(--rp-clean);
+}
+#mw-report .rp-tag.is-remove {
+  background: var(--rp-remove-soft);
+  color: var(--rp-remove);
+}
+#mw-report .rp-fam td {
+  background: #fafbfc;
+  font-weight: 600;
+}
+#mw-report .rp-extras {
+  font-size: 9.5pt;
+  margin: 3mm 0;
+  display: grid;
+  grid-template-columns: 32mm 1fr;
+  gap: 1.2mm 3mm;
+}
+#mw-report .rp-extras > span {
+  color: var(--rp-muted);
+}
+#mw-report .rp-photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3mm 2.5mm;
+}
+#mw-report .rp-photos figure {
+  margin: 0;
+  break-inside: avoid;
+}
+#mw-report .rp-img {
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #eef0f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8pt;
+  color: var(--rp-muted);
+}
+#mw-report .rp-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#mw-report figcaption {
+  font-size: 8pt;
+  margin-top: 1mm;
+}
+#mw-report figcaption span {
+  color: var(--rp-muted);
+}
+
+/* 0.21.0 : photos annotées (couche SVG sur l'original). */
+#mw-report .rp-img .marks-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 0.22.1 : longueurs des murs courts listées sous le plan du rapport */
+#mw-report .rp-lengths {
+  margin: 1.5mm 0 0;
+  color: var(--rp-muted);
+  font-size: 8.5pt;
+  text-align: center;
+}
+#mw-report .rp-lengths b {
+  color: var(--rp-ink);
+}
+#metre-workbench .hum-num,
+#mw-report .rp-hum-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--wet, #0e7490);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#mw-report .rp-hum-num {
+  background: #0e7490;
+}
+#metre-workbench .hum-pt,
+#mw-report .hum-pt {
+  pointer-events: none;
+}
+#metre-workbench .hum-pt circle,
+#mw-report .hum-pt circle {
+  fill: #0e7490;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+#metre-workbench .hum-pt text,
+#mw-report .hum-pt text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#metre-workbench .hum-pt.is-ceiling circle,
+#mw-report .hum-pt.is-ceiling circle {
+  fill: #fff;
+  stroke: #0e7490;
+  stroke-width: 2;
+}
+#metre-workbench .hum-pt.is-ceiling text,
+#mw-report .hum-pt.is-ceiling text {
+  fill: #0e7490;
+}
+#mw-report .rp-hum {
+  margin-top: 3mm;
+}
+#mw-report .rp-plan svg .hum-pt text,
+#metre-workbench svg#mw-plan .hum-pt text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#mw-report .rp-plan svg .hum-pt.is-ceiling text,
+#metre-workbench svg#mw-plan .hum-pt.is-ceiling text {
+  fill: #0e7490;
+}
+#mw-report .rp-hum-num {
+  width: 20px;
+  padding: 0;
+}
+#mw-report .rp-hum th:first-child {
+  width: 12mm;
+}
+#mw-key-print {
+  display: none;
+}
+@media print {
+  html.printing-key body > * {
+    display: none !important;
+  }
+  html.printing-key #mw-key-print {
+    display: block !important;
+    font:
+      14px/1.5 'Segoe UI',
+      sans-serif;
+    color: #000;
+  }
+  html.printing-key #mw-key-print .k {
+    margin: 18px 0;
+    padding: 14px;
+    border: 2px dashed #000;
+    font:
+      700 24px Consolas,
+      monospace;
+    letter-spacing: 0.06em;
+    text-align: center;
+  }
+}
+#mw-report .rp-susp td:first-child {
+  white-space: nowrap;
+}
+
+/* 0.28.0 : dossier photographique (photos entières, 2 par ligne). */
+#mw-report .rp-photos-big {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5mm 4mm;
+}
+#mw-report .rp-photos-big .rp-img {
+  background: #f4f5f7;
+}
+#mw-report .rp-photos-big .rp-img img {
+  object-fit: contain;
+}
+#mw-report .rp-photos-big figcaption {
+  font-size: 9pt;
+}
+#mw-report .rp-both {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1mm;
+  width: 100%;
+  height: 100%;
+}
+#mw-report .rp-both img,
+#mw-report .rp-both .marks-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+/* « Les deux » : originale et annotée sur la largeur de deux photos, lisibles. */
+#mw-report .rp-photos figure:has(.rp-both) {
+  grid-column: span 2;
+}
+#mw-report .rp-photos figure:has(.rp-both) .rp-img {
+  aspect-ratio: 8 / 3;
+}
+#mw-report .rp-stair-sketch svg {
+  color: #1f5fbf;
+  max-height: 240px;
+}
+#mw-report .rp-stair-sketch .st-letters {
+  fill: #555;
+}
+#mw-report .rp-stair-sketch .st-strokes {
+  stroke: #c62828;
+}
+#mw-report .rp-stair td small {
+  font-size: 9px;
+}
+
+/* ── 0.46.0 (audit du PDF) : points d'attention, déductions, bilan des quantités ── */
+#mw-report .rp-attention {
+  border: 1.5px solid #c2410c;
+  border-left-width: 5px;
+  border-radius: 2mm;
+  background: #fff7ed;
+  padding: 2.5mm 4mm 2mm;
+  margin: 0 0 4mm;
+  break-inside: avoid;
+}
+#mw-report .rp-attention h2 {
+  margin: 0 0 1.5mm;
+  color: #9a3412;
+}
+#mw-report .rp-attention table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+#mw-report .rp-attention th {
+  text-align: left;
+  white-space: nowrap;
+  padding: 0.8mm 3mm 0.8mm 0;
+  width: 1%;
+  vertical-align: top;
+}
+#mw-report .rp-attention td {
+  padding: 0.8mm 2mm 0.8mm 0;
+  vertical-align: top;
+}
+#mw-report .rp-attention td:nth-child(2) {
+  width: 1%;
+  white-space: nowrap;
+}
+#mw-report .rp-status {
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 0.3mm 1.8mm;
+  border-radius: 3mm;
+  background: #fde68a;
+  color: #713f12;
+}
+#mw-report .rp-status.is-high {
+  background: #b91c1c;
+  color: #fff;
+}
+#mw-report .rp-status.is-info {
+  background: #e2e8f0;
+  color: #334155;
+}
+#mw-report .rp-deduct {
+  margin: 0 0 4mm;
+  font-size: 9pt;
+}
+#mw-report .rp-sum td {
+  vertical-align: top;
+}
+#mw-report .rp-sum td:first-child {
+  width: 22%;
+}
+#mw-report .rp-sum-total {
+  font-size: 11pt;
+  font-weight: 700;
+  margin-bottom: 1mm;
+}
+#mw-report .rp-sum-c .rp-sum-total {
+  color: var(--rp-clean);
+}
+#mw-report .rp-sum-r .rp-sum-total {
+  color: var(--rp-remove);
+}
+#mw-report .rp-sum .rp-cell-line {
+  font-size: 8.5pt;
+  color: var(--rp-muted);
+  white-space: normal;
+}
+#mw-report .rp-deb {
+  width: 60%;
+}
+#mw-report .rp-site-svg {
+  padding: 3mm;
+}
+#mw-report .rp-site-svg svg {
+  display: block;
+  width: 100%;
+  height: 180mm;
+}
+#mw-report .rp-site-svg text {
+  font-family: inherit;
+  font-weight: 700;
+}
+#mw-report .rp-site-cart {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  margin-top: 3mm;
+  border: 0.4mm solid #14181f;
+  font-size: 3.1mm;
+  break-inside: avoid;
+}
+#mw-report .rp-site-cart > div {
+  padding: 1.5mm 2.4mm;
+  border-right: 0.25mm solid #9aa3ad;
+  border-bottom: 0.25mm solid #9aa3ad;
+}
+#mw-report .rp-site-cart b {
+  display: block;
+  font-size: 2.3mm;
+  font-weight: 700;
+  letter-spacing: 0.2mm;
+  text-transform: uppercase;
+  color: #5b6470;
+}
+#mw-report .rp-site-cart .rp-site-cart-main {
+  grid-row: span 2;
+  font-size: 4mm;
+  font-weight: 800;
+}
+#mw-report .rp-site-cart-main small {
+  display: block;
+  margin-top: 1mm;
+  font-size: 3mm;
+  font-weight: 500;
+}
+#mw-report .rp-site-note {
+  margin-top: 1.2mm;
+  font-size: 2.5mm;
+  color: #5b6470;
+}
+#mw-report .rp-site-legend i {
+  display: inline-block;
+  width: 3mm;
+  height: 3mm;
+  margin-right: 1mm;
+  border-radius: 0.6mm;
+}
+
+/* ── 0.54.0 (AvG) : page 1 « Synthèse » du rapport, selon le destinataire ── */
+#mw-report .rp-syn .rp-top {
+  margin-bottom: 3.5mm;
+}
+#mw-report .rp-syn-ids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30mm, 1fr));
+  border: 1px solid var(--rp-line);
+  border-radius: 6px;
+  margin-bottom: 3.5mm;
+}
+#mw-report .rp-syn-ids div {
+  padding: 1.6mm 3mm;
+  border-left: 1px solid var(--rp-line);
+}
+#mw-report .rp-syn-ids div:first-child {
+  border-left: 0;
+}
+#mw-report .rp-syn-ids small {
+  display: block;
+  color: var(--rp-muted);
+  font-size: 7pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+#mw-report .rp-syn-ids b {
+  font-size: 10pt;
+}
+#mw-report .rp-syn-lead {
+  display: grid;
+  grid-template-columns: 1fr 66mm;
+  gap: 4mm;
+  margin-bottom: 3.5mm;
+  break-inside: avoid;
+}
+#mw-report .rp-syn-lead.is-alone {
+  grid-template-columns: 1fr;
+}
+#mw-report .rp-syn-brief {
+  border-left: 1.2mm solid var(--rp-ink);
+  background: #f5f7fa;
+  border-radius: 0 6px 6px 0;
+  padding: 2.5mm 4mm;
+}
+#mw-report .rp-syn-brief h3,
+#mw-report .rp-syn h3.rp-syn-h,
+#mw-report .rp-syn-act h3,
+#mw-report .rp-syn-you h3 {
+  margin: 0 0 1.5mm;
+  font-size: 11pt;
+}
+#mw-report .rp-syn-brief ul {
+  margin: 0;
+  padding-left: 4.5mm;
+}
+#mw-report .rp-syn-brief li {
+  margin: 0.8mm 0;
+}
+#mw-report .rp-syn-plan {
+  border: 1px solid var(--rp-line);
+  border-radius: 6px;
+  padding: 1.5mm;
+}
+#mw-report .rp-syn-plan svg {
+  display: block;
+  width: 100%;
+}
+#mw-report .rp-syn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5mm 2.5mm;
+  font-size: 6.5pt;
+  color: var(--rp-muted);
+  margin-top: 1mm;
+}
+#mw-report .rp-syn-legend i {
+  display: inline-block;
+  width: 2.4mm;
+  height: 2.4mm;
+  border-radius: 0.5mm;
+  margin-right: 0.8mm;
+  vertical-align: -0.3mm;
+}
+#mw-report .rp-syn-floor {
+  margin-left: auto;
+  font-weight: 700;
+}
+#mw-report .rp-syn-table td {
+  padding: 1mm 2mm;
+}
+#mw-report .rp-syn-table .rp-cell-line {
+  justify-content: flex-start;
+  gap: 1.5mm;
+}
+#mw-report .rp-syn-total td {
+  border-top: 1.5px solid var(--rp-ink);
+  border-bottom: 0;
+  background: #f5f7fa;
+  font-weight: 700;
+}
+#mw-report .rp-syn-total small {
+  font-weight: 400;
+  color: var(--rp-muted);
+}
+#mw-report .rp-syn-key,
+#mw-report .rp-syn-method {
+  font-size: 8pt;
+  color: var(--rp-muted);
+  margin: 1mm 0 3mm;
+}
+#mw-report .rp-syn-method {
+  border-top: 1px solid var(--rp-line);
+  padding-top: 2mm;
+  margin-top: 3mm;
+}
+#mw-report .rp-syn-method b {
+  color: var(--rp-ink);
+}
+#mw-report .rp-syn-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5mm;
+  margin-top: 3mm;
+  break-inside: avoid;
+}
+#mw-report .rp-syn-photos figure {
+  margin: 0;
+  border: 1px solid var(--rp-line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+#mw-report .rp-syn-img {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  overflow: hidden;
+  background: #eef0f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8pt;
+  color: var(--rp-muted);
+}
+#mw-report .rp-syn-img img,
+#mw-report .rp-syn-img svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#mw-report .rp-syn-photos figcaption {
+  font-size: 8pt;
+  padding: 1mm 1.8mm;
+}
+#mw-report .rp-syn-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3mm;
+  margin-bottom: 3mm;
+  break-inside: avoid;
+}
+#mw-report .rp-syn-act {
+  border-radius: 6px;
+  padding: 2mm 3mm;
+}
+#mw-report .rp-syn-act.is-remove {
+  background: var(--rp-remove-soft);
+  border: 1px solid #f2c9a6;
+}
+#mw-report .rp-syn-act.is-remove h3 {
+  color: var(--rp-remove);
+}
+#mw-report .rp-syn-act.is-clean {
+  background: var(--rp-clean-soft);
+  border: 1px solid #bcd2f2;
+}
+#mw-report .rp-syn-act.is-clean h3 {
+  color: var(--rp-clean);
+}
+#mw-report .rp-syn-act ul,
+#mw-report .rp-syn-you ul {
+  margin: 0;
+  padding-left: 4.5mm;
+  font-size: 9.3pt;
+}
+#mw-report .rp-syn h3.rp-syn-h {
+  margin-top: 3mm;
+}
+#mw-report .rp-syn-conds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30mm, 1fr));
+  gap: 2mm;
+  font-size: 9.2pt;
+}
+#mw-report .rp-syn-conds div {
+  border: 1px solid var(--rp-line);
+  border-radius: 5px;
+  padding: 1.2mm 2.5mm;
+}
+#mw-report .rp-syn-conds small {
+  display: block;
+  color: var(--rp-muted);
+  font-size: 7pt;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+#mw-report .rp-syn-steps {
+  margin: 0;
+  padding-left: 5mm;
+  font-size: 9.5pt;
+}
+#mw-report .rp-syn-rooms {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+  margin-bottom: 3mm;
+}
+#mw-report .rp-syn-rooms th {
+  text-align: left;
+  width: 38mm;
+  padding: 1.4mm 2mm 1.4mm 0;
+  border-bottom: 1px solid var(--rp-line);
+  vertical-align: top;
+}
+#mw-report .rp-syn-rooms td {
+  padding: 1.4mm 0;
+  border-bottom: 1px solid var(--rp-line);
+}
+#mw-report .rp-syn-you {
+  background: #eef7f0;
+  border: 1px solid #b9dcc3;
+  border-radius: 6px;
+  padding: 2.5mm 4mm;
+  break-inside: avoid;
+}
+#mw-report .rp-syn-you h3 {
+  color: #1e6b3a;
+}
+#mw-report .rp-syn .rp-attention {
+  margin: 3mm 0;
+}
+
+/* Fenêtre « Pour qui ? » (Bureau → Exporter → Rapport de visite). */
+#metre-workbench .rp-for-dialog {
+  width: min(560px, calc(100vw - 24px));
+}
+#metre-workbench .rp-for-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#metre-workbench .rp-for-head h3 {
+  margin: 0;
+}
+#metre-workbench .rp-for-head .icon-action {
+  margin-left: auto;
+}
+#metre-workbench .rp-for h4 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sub);
+}
+#metre-workbench .rp-for-who {
+  display: grid;
+  gap: 8px;
+}
+#metre-workbench .rp-for-opt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px;
+  text-align: left;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+#metre-workbench .rp-for-opt.is-on {
+  border-color: var(--brand);
+  background: var(--sel-soft);
+}
+#metre-workbench .rp-for-opt.is-done {
+  opacity: 0.6;
+}
+#metre-workbench .rp-for-opt b {
+  display: block;
+  font-size: 16px;
+}
+#metre-workbench .rp-for-opt small {
+  color: var(--sub);
+  font-size: 13px;
+}
+#metre-workbench .rp-for-box {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  color: var(--on-brand);
+}
+#metre-workbench .rp-for-opt.is-on .rp-for-box {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+#metre-workbench .rp-for-auto {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 4px;
+}
+#metre-workbench .rp-for-photos {
+  display: flex;
+  gap: 8px;
+}
+#metre-workbench .rp-for-ph {
+  position: relative;
+  width: 104px;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--soft);
+}
+#metre-workbench .rp-for-ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#metre-workbench .rp-for-ph i {
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  font-style: normal;
+  color: #ffd43b;
+  font-size: 18px;
+  text-shadow: 0 1px 3px #000;
+}
+#metre-workbench .rp-for-ph small {
+  position: absolute;
+  left: 5px;
+  bottom: 3px;
+  color: #fff;
+  font-size: 11px;
+  text-shadow: 0 1px 2px #000;
+}
+#metre-workbench .rp-for-hint {
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+#metre-workbench .rp-for-go {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 56px;
+  font-size: 18px;
+  font-weight: 700;
+}
+#metre-workbench .rp-for-go small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+/* ── 0.55.0 : fiche pièce du rapport (AvG 20/12, maquette « B + C ») ────────────────────── */
+#mw-report .rp-rh {
+  position: relative;
+  border-bottom: 2px solid var(--rp-ink);
+  padding: 3mm 0 2.5mm;
+  margin-bottom: 3mm;
+}
+#mw-report .rp-rh::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11mm;
+  height: 2mm;
+  background: #c8102e;
+}
+#mw-report .rp-rh-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-size: 7.5pt;
+  color: var(--rp-muted);
+  padding-top: 1.5mm;
+}
+#mw-report .rp-rh-meta span:first-child {
+  font-weight: 700;
+  color: var(--rp-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#mw-report .rp-rh-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 4mm;
+  margin-top: 1.5mm;
+}
+#mw-report .rp-rh h1 {
+  margin: 0;
+  font:
+    700 26pt/1.05 Georgia,
+    Cambria,
+    'Noto Serif',
+    'Times New Roman',
+    serif;
+}
+#mw-report .rp-rh-sub {
+  color: var(--rp-muted);
+  font-size: 9pt;
+  margin-top: 0.5mm;
+}
+#mw-report .rp-gauge {
+  display: flex;
+  align-items: center;
+  gap: 1mm;
+  font-size: 8.5pt;
+  white-space: nowrap;
+}
+#mw-report .rp-gauge span {
+  margin-right: 1mm;
+}
+#mw-report .rp-gauge i {
+  width: 6mm;
+  height: 2.2mm;
+  border-radius: 0.6mm;
+  background: #e3e5e8;
+}
+#mw-report .rp-gauge i.on {
+  background: #5c4a3d;
+}
+#mw-report .rp-gauge b {
+  margin-left: 1mm;
+}
+#mw-report .rp-alert {
+  display: flex;
+  gap: 3mm;
+  align-items: flex-start;
+  background: #fff4d6;
+  border: 1.5px solid #e0a800;
+  border-left-width: 2mm;
+  border-radius: 1.5mm;
+  padding: 2mm 3.5mm;
+  margin-bottom: 3mm;
+  font-size: 9pt;
+  break-inside: avoid;
+}
+#mw-report .rp-alert-ic {
+  font-size: 15pt;
+  line-height: 1;
+}
+#mw-report .rp-alert p {
+  margin: 0.3mm 0;
+}
+#mw-report .rp-figs {
+  display: grid;
+  border-bottom: 1px solid var(--rp-line);
+  padding-bottom: 2.5mm;
+  margin-bottom: 3mm;
+  break-inside: avoid;
+}
+#mw-report .rp-figs > div {
+  padding: 0 3mm;
+  border-left: 1px solid var(--rp-line);
+}
+#mw-report .rp-figs > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+#mw-report .rp-figs small {
+  display: block;
+  font-size: 7.5pt;
+  color: var(--rp-muted);
+}
+#mw-report .rp-fig-n {
+  display: block;
+  font:
+    700 16pt/1.15 Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+}
+#mw-report .rp-figs em {
+  display: block;
+  font-style: normal;
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: var(--rp-muted);
+}
+#mw-report .rp-figs em.rp-c,
+#mw-report .rp-c {
+  color: var(--rp-clean);
+}
+#mw-report .rp-figs em.rp-r {
+  color: var(--rp-remove);
+}
+#mw-report .rp-fig-mix {
+  display: block;
+  font:
+    700 10.5pt/1.35 Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+}
+#mw-report .rp-fig-mix span {
+  display: block;
+  white-space: nowrap;
+}
+#mw-report .rp-fig-bar {
+  display: flex;
+  height: 1.6mm;
+  border-radius: 0.8mm;
+  overflow: hidden;
+  margin-top: 1mm;
+}
+#mw-report .rp-fig-bar i.is-remove {
+  background: var(--rp-remove);
+}
+#mw-report .rp-fig-bar i.is-clean {
+  flex: 1;
+  background: var(--rp-clean);
+}
+#mw-report .rp-vis {
+  display: grid;
+  grid-template-columns: 1fr 52mm;
+  gap: 3mm;
+  align-items: start;
+  margin-bottom: 2mm;
+  break-inside: avoid;
+}
+#mw-report .rp-vis.is-solo {
+  grid-template-columns: 1fr;
+}
+#mw-report .rp-plan-big {
+  background: #f5f6f7;
+  border-radius: 1.5mm;
+  padding: 2mm;
+}
+#mw-report .rp-plan-big svg {
+  max-height: 54mm;
+}
+#mw-report .rp-keyph {
+  margin: 0;
+}
+#mw-report .rp-keyph .rp-img {
+  aspect-ratio: 4 / 3;
+  border-radius: 1mm;
+  overflow: hidden;
+  background: #eef0f3;
+}
+#mw-report .rp-keyph .rp-img img,
+#mw-report .rp-keyph .rp-img svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+#mw-report .rp-keyph figcaption {
+  font-size: 8pt;
+  color: var(--rp-muted);
+  margin-top: 1mm;
+}
+#mw-report .rp-keyph figcaption small {
+  display: block;
+  margin-top: 0.8mm;
+  font-size: 7pt;
+}
+#mw-report .rp-refline {
+  font-size: 8pt;
+  color: var(--rp-muted);
+  margin: 0 0 3mm;
+}
+#mw-report .rp-refline b {
+  color: var(--rp-ink);
+}
+#mw-report .rp-h {
+  font:
+    700 12pt Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+  margin: 0 0 1.5mm;
+}
+#mw-report .rp-todo-list {
+  display: grid;
+  gap: 1mm;
+  margin-bottom: 3mm;
+}
+#mw-report .rp-todo-card {
+  display: grid;
+  grid-template-columns: 30mm 1fr auto;
+  align-items: center;
+  gap: 3mm;
+  border: 1px solid var(--rp-line);
+  border-radius: 1.5mm;
+  padding: 0.6mm 3mm;
+  break-inside: avoid;
+}
+#mw-report .rp-todo-card .rp-tag {
+  text-align: center;
+}
+#mw-report .rp-todo-what small {
+  display: block;
+  font-size: 7.5pt;
+  color: var(--rp-muted);
+}
+#mw-report .rp-todo-q {
+  font:
+    700 12pt Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+  white-space: nowrap;
+}
+#mw-report .rp-todo-q.rp-r {
+  color: var(--rp-remove);
+}
+/* Page 1 : les 3 photos clés restent entières et la ligne « Méthode » tient sur la page. */
+/* Page 1 : photos clés entières (jamais rognées) ; fitSynthesisPage() réduit leur hauteur,
+   ou les retire, si la page déborderait. */
+#mw-report .rp-syn-img {
+  max-height: 32mm;
+}
+#mw-report .rp-syn-plan svg {
+  max-height: 56mm;
+}
+#mw-report .rp-syn-img img,
+#mw-report .rp-syn-img svg {
+  object-fit: contain;
+}
+#mw-report .rp-wall.is-mixed {
+  stroke: var(--rp-remove);
+  stroke-dasharray: 10 8;
+}

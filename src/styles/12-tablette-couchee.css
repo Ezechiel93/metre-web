@@ -1,0 +1,230 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+/* Tablette couchée (écran large mais bas : classe is-short).
+   Fichier 12/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+
+/* 0.30.0 (AvG) : tablette tenue en paysage, écran large mais bas (≈ 1000 × 520 dans Chrome).
+   Classe posée par src/app/visit.js (min-width 901px et max-height 640px). La mise en page PC
+   y laissait 150 px pour travailler : tout ce qui est en haut tient maintenant sur deux lignes
+   (logo + étapes, puis titre + photo + enfumage) et les onglets. */
+#metre-workbench.is-short .top {
+  min-height: 0;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+#metre-workbench.is-short .top > .journey {
+  grid-row: auto;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#metre-workbench.is-short .top > .journey[hidden] {
+  display: none;
+}
+#metre-workbench.is-short .top > .journey .journey-step {
+  min-height: 40px;
+  padding: 4px 12px 4px 6px;
+}
+#metre-workbench.is-short .theme-toggle-text,
+#metre-workbench.is-short #mw-save-state,
+#metre-workbench.is-short #mw-version {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .shell {
+  grid-template-columns: 170px minmax(0, 1fr);
+}
+#metre-workbench.is-short[data-step='visite'] .side-total,
+#metre-workbench.is-short[data-step='visite'] #mw-side-panel > summary {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .room-link {
+  display: block;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+#metre-workbench.is-short[data-step='visite'] .room-metrics {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .breadcrumb {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .heading {
+  margin: 0;
+  flex: 0 1 auto;
+  width: auto;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .question {
+  display: none;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block {
+  flex: 0 1 auto;
+  margin: 0 0 0 auto;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .steps {
+  flex: 1 1 100%;
+  margin-top: 6px;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-room-name {
+  font-size: 22px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .heading,
+#metre-workbench.is-short[data-step='visite'] .workspace-context .room-title {
+  gap: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-photo-btn {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .chips {
+  gap: 4px;
+}
+#metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .chips button {
+  padding: 2px 7px;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-room-name {
+  field-sizing: content;
+  min-width: 120px;
+  max-width: 260px;
+  width: auto;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room {
+  white-space: nowrap;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+/* Clavier ouvert en paysage : il ne reste que ≈ 250 px, on ne garde que le titre, les onglets
+   et la saisie (même principe que la tablette en vertical). */
+#metre-workbench.is-short.kb-open[data-step='visite'] .top,
+#metre-workbench.is-short.kb-open[data-step='visite'] .shell > aside,
+#metre-workbench.is-short.kb-open[data-step='visite'] .smoke-block,
+#metre-workbench.is-short.kb-open[data-step='visite'] .room-direct-actions,
+#metre-workbench.is-short.kb-open[data-step='visite'] .room-tools,
+#metre-workbench.is-short.kb-open[data-step='visite'] #mw-photo-btn,
+#metre-workbench.is-short.kb-open[data-step='visite'] .next-room {
+  display: none;
+}
+#metre-workbench.is-short.kb-open[data-step='visite'] .shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 0.33.0 (AvG, ergonomie lot 5) : sur tablette (debout ou couchée), boutons de la visite à
+   48 px de haut au moins (norme Apple 44, plus pour les gants) et coche de confirmation. */
+
+@media (max-width: 900px), (max-height: 640px) {
+  #metre-workbench[data-step='visite'] .surface-tile .surface-action button,
+  #metre-workbench[data-step='visite'] .smoke-chip,
+  #metre-workbench[data-step='visite'] .workspace-context .smoke-block .chips button,
+  #metre-workbench[data-step='visite'] [data-mob-add],
+  #metre-workbench[data-step='visite'] [data-mob-more],
+  #metre-workbench[data-step='visite'] .mob-step,
+  #metre-workbench[data-step='visite'] [data-constat],
+  #metre-workbench[data-step='visite'] .steps button {
+    min-height: 48px;
+  }
+}
+/* Tablette couchée : « Dupliquer » en icône seule (le titre le décrit). La grille des boutons
+   d'ajout est plus bas (0.57.0). */
+#metre-workbench.is-short[data-step='visite'] .add-room-row .copy-room {
+  grid-column: auto;
+  font-size: 0;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room-row .copy-room::before {
+  content: '⧉';
+  font-size: 18px;
+}
+/* Tablette couchée, Bureau : l'en-tête passait sur deux lignes (« Appel / client » coupé,
+   « Fichier » rejeté dessous). Une seule ligne : le nom du dossier se coupe (…), la pastille
+   de sauvegarde ne garde que ⚠, les étapes ne se coupent plus. */
+#metre-workbench.is-short .top {
+  flex-wrap: nowrap;
+}
+#metre-workbench.is-short .top .brandgroup {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#metre-workbench.is-short .top .brand {
+  min-width: 0;
+  max-width: 100%;
+}
+#metre-workbench.is-short .top .brand-name {
+  min-width: 0;
+}
+#metre-workbench.is-short .top > .journey {
+  flex: none;
+}
+#metre-workbench.is-short .top > .journey .journey-step {
+  white-space: nowrap;
+}
+#metre-workbench.is-short .top .top-actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+#metre-workbench.is-short .backup-pill {
+  min-width: 44px;
+  padding: 4px 10px;
+}
+#metre-workbench.is-short .backup-pill #mw-nudge-text {
+  display: none;
+}
+/* 0.57.0 (audit 20/12) : la colonne fait 140 px utiles. Depuis « + Escalier » (0.38.0), quatre
+   boutons sur une ligne se chevauchaient : deux par ligne (Pièce, Façade / Escalier, ⧉). */
+#metre-workbench.is-short[data-step='visite'] .add-room-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+#metre-workbench.is-short[data-step='visite'] .add-room-row .add-room:not(.copy-room) {
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* 0.57.0 (audit 20/12) : depuis « 🗺 Plan du logement » (0.49), l'en-tête faisait 1 160 px pour
+   1 000 : toute la page sortait par la droite (Fichier, thème, enfumage Fort / Très fort,
+   onglet Notes, bouton suivant invisibles). Étapes faites = coche seule (comme en portrait),
+   « 🗺 Plan » court, et l'en-tête ne peut plus élargir la page. */
+#metre-workbench.is-short .journey-plan-long,
+#metre-workbench.is-short .top > .journey .journey-step.is-done .journey-text {
+  display: none;
+}
+#metre-workbench.is-short .top > .journey .journey-step.is-done {
+  padding-right: 6px;
+}
+#metre-workbench.is-short .top {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  /* Surfaces : actions et revêtements lisibles. */
+
+  /* Rangée ici plutôt que dans « tablette-debout » : doit passer après une règle de ce fichier (ordre d'origine). */
+  #metre-workbench.is-tablet[data-step='visite'] .surface-action button {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 900px) {
+  /* Rangée ici plutôt que dans « tablette-debout » : doit passer après une règle de ce fichier (ordre d'origine). */
+  #metre-workbench.is-tablet[data-step='visite'] [data-mob-add] {
+    min-height: 48px;
+    font-size: 15px;
+  }
+}
+/* Texte complet quand il y a la place (tablette en paysage, PC) ; « 🗺 Plan » en portrait. */
+@media (max-width: 999px) {
+  /* Rangée ici plutôt que dans « tablette-debout » : doit passer après une règle de ce fichier (ordre d'origine). */
+  #metre-workbench .journey-plan-long {
+    display: none;
+  }
+}
