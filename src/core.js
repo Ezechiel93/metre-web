@@ -2076,6 +2076,8 @@ const MetreCore = (() => {
   // Posée sur une surface ou sur toute la pièce, avec la suite à donner. Les prélèvements sont
   // faits par un labo mandaté : on note la demande, puis le résultat quand il arrive.
   const CONSTRUCTION = ['Avant 1949', '1949 à 1997', 'Après juillet 1997', 'Je ne sais pas'];
+  // 0.55.0 (AvG 20/12) : dans les rapports, « Je ne sais pas » ou vide = « Non renseignée ».
+  const constructionText = (v) => (!v || v === 'Je ne sais pas' ? 'Non renseignée' : v);
   const POLLUANTS = ['Plomb', 'Amiante'];
   const SUSPICION_SUITES = ['Rapport déjà reçu', 'Diagnostic à demander', 'Labo à envoyer'];
   const SUSPICION_RESULTATS = ['Positif', 'Négatif'];
@@ -2908,6 +2910,7 @@ const MetreCore = (() => {
     DEPART_ITEMS,
     humiditeLabel,
     CONSTRUCTION,
+    constructionText,
     POLLUANTS,
     SUSPICION_SUITES,
     SUSPICION_RESULTATS,

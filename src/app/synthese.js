@@ -470,7 +470,7 @@ function synthesisPage(p, rooms, surfaceLines, audience, cell) {
       synthIds(d, [
         ['Sinistre', sinistre],
         ['Occupant', d.appel.occupant],
-        ['Construction', m.construction],
+        ['Construction', C.constructionText(m.construction)],
         ['Pièces touchées', touchedTxt],
       ]) +
       lead('Ce qui s’est passé', synthBriefHtml(p, d, false)) +
@@ -571,7 +571,7 @@ function synthesisPage(p, rooms, surfaceLines, audience, cell) {
           '</ul></div>'
         : '') +
       synthPhotosHtml(d.rows, 3) +
-      '<p class="rp-syn-method">Les surfaces mesurées pièce par pièce (en m²) et toutes les photos sont dans les pages suivantes. Ce document ne contient aucun prix : le devis est transmis séparément.</p>' +
+      '<p class="rp-syn-method">Les surfaces mesurées pièce par pièce (en m²) et la photo principale de chaque pièce sont dans les pages suivantes. Ce document ne contient aucun prix : le devis est transmis séparément.</p>' +
       '</section>'
     );
   }
@@ -581,7 +581,7 @@ function synthesisPage(p, rooms, surfaceLines, audience, cell) {
     synthIds(d, [
       ['Sinistre', sinistre],
       ['Occupant', d.appel.occupant],
-      ['Construction', m.construction],
+      ['Construction', C.constructionText(m.construction)],
       ['Pièces touchées', touchedTxt],
     ]) +
     lead('En bref', synthBriefHtml(p, d, false)) +

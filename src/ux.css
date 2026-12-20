@@ -8446,3 +8446,277 @@ html.metre-locked #mw-backup-nudge {
   font-weight: 400;
   opacity: 0.9;
 }
+
+/* ── 0.55.0 : fiche pièce du rapport (AvG 20/12, maquette « B + C ») ────────────────────── */
+#mw-report .rp-rh {
+  position: relative;
+  border-bottom: 2px solid var(--rp-ink);
+  padding: 3mm 0 2.5mm;
+  margin-bottom: 3mm;
+}
+#mw-report .rp-rh::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11mm;
+  height: 2mm;
+  background: #c8102e;
+}
+#mw-report .rp-rh-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-size: 7.5pt;
+  color: var(--rp-muted);
+  padding-top: 1.5mm;
+}
+#mw-report .rp-rh-meta span:first-child {
+  font-weight: 700;
+  color: var(--rp-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#mw-report .rp-rh-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 4mm;
+  margin-top: 1.5mm;
+}
+#mw-report .rp-rh h1 {
+  margin: 0;
+  font:
+    700 26pt/1.05 Georgia,
+    Cambria,
+    'Noto Serif',
+    'Times New Roman',
+    serif;
+}
+#mw-report .rp-rh-sub {
+  color: var(--rp-muted);
+  font-size: 9pt;
+  margin-top: 0.5mm;
+}
+#mw-report .rp-gauge {
+  display: flex;
+  align-items: center;
+  gap: 1mm;
+  font-size: 8.5pt;
+  white-space: nowrap;
+}
+#mw-report .rp-gauge span {
+  margin-right: 1mm;
+}
+#mw-report .rp-gauge i {
+  width: 6mm;
+  height: 2.2mm;
+  border-radius: 0.6mm;
+  background: #e3e5e8;
+}
+#mw-report .rp-gauge i.on {
+  background: #5c4a3d;
+}
+#mw-report .rp-gauge b {
+  margin-left: 1mm;
+}
+#mw-report .rp-alert {
+  display: flex;
+  gap: 3mm;
+  align-items: flex-start;
+  background: #fff4d6;
+  border: 1.5px solid #e0a800;
+  border-left-width: 2mm;
+  border-radius: 1.5mm;
+  padding: 2mm 3.5mm;
+  margin-bottom: 3mm;
+  font-size: 9pt;
+  break-inside: avoid;
+}
+#mw-report .rp-alert-ic {
+  font-size: 15pt;
+  line-height: 1;
+}
+#mw-report .rp-alert p {
+  margin: 0.3mm 0;
+}
+#mw-report .rp-figs {
+  display: grid;
+  border-bottom: 1px solid var(--rp-line);
+  padding-bottom: 2.5mm;
+  margin-bottom: 3mm;
+  break-inside: avoid;
+}
+#mw-report .rp-figs > div {
+  padding: 0 3mm;
+  border-left: 1px solid var(--rp-line);
+}
+#mw-report .rp-figs > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+#mw-report .rp-figs small {
+  display: block;
+  font-size: 7.5pt;
+  color: var(--rp-muted);
+}
+#mw-report .rp-fig-n {
+  display: block;
+  font:
+    700 16pt/1.15 Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+}
+#mw-report .rp-figs em {
+  display: block;
+  font-style: normal;
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: var(--rp-muted);
+}
+#mw-report .rp-figs em.rp-c,
+#mw-report .rp-c {
+  color: var(--rp-clean);
+}
+#mw-report .rp-figs em.rp-r {
+  color: var(--rp-remove);
+}
+#mw-report .rp-fig-mix {
+  display: block;
+  font:
+    700 10.5pt/1.35 Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+}
+#mw-report .rp-fig-mix span {
+  display: block;
+  white-space: nowrap;
+}
+#mw-report .rp-fig-bar {
+  display: flex;
+  height: 1.6mm;
+  border-radius: 0.8mm;
+  overflow: hidden;
+  margin-top: 1mm;
+}
+#mw-report .rp-fig-bar i.is-remove {
+  background: var(--rp-remove);
+}
+#mw-report .rp-fig-bar i.is-clean {
+  flex: 1;
+  background: var(--rp-clean);
+}
+#mw-report .rp-vis {
+  display: grid;
+  grid-template-columns: 1fr 52mm;
+  gap: 3mm;
+  align-items: start;
+  margin-bottom: 2mm;
+  break-inside: avoid;
+}
+#mw-report .rp-vis.is-solo {
+  grid-template-columns: 1fr;
+}
+#mw-report .rp-plan-big {
+  background: #f5f6f7;
+  border-radius: 1.5mm;
+  padding: 2mm;
+}
+#mw-report .rp-plan-big svg {
+  max-height: 54mm;
+}
+#mw-report .rp-keyph {
+  margin: 0;
+}
+#mw-report .rp-keyph .rp-img {
+  aspect-ratio: 4 / 3;
+  border-radius: 1mm;
+  overflow: hidden;
+  background: #eef0f3;
+}
+#mw-report .rp-keyph .rp-img img,
+#mw-report .rp-keyph .rp-img svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+#mw-report .rp-keyph figcaption {
+  font-size: 8pt;
+  color: var(--rp-muted);
+  margin-top: 1mm;
+}
+#mw-report .rp-keyph figcaption small {
+  display: block;
+  margin-top: 0.8mm;
+  font-size: 7pt;
+}
+#mw-report .rp-refline {
+  font-size: 8pt;
+  color: var(--rp-muted);
+  margin: 0 0 3mm;
+}
+#mw-report .rp-refline b {
+  color: var(--rp-ink);
+}
+#mw-report .rp-h {
+  font:
+    700 12pt Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+  margin: 0 0 1.5mm;
+}
+#mw-report .rp-todo-list {
+  display: grid;
+  gap: 1mm;
+  margin-bottom: 3mm;
+}
+#mw-report .rp-todo-card {
+  display: grid;
+  grid-template-columns: 30mm 1fr auto;
+  align-items: center;
+  gap: 3mm;
+  border: 1px solid var(--rp-line);
+  border-radius: 1.5mm;
+  padding: 0.6mm 3mm;
+  break-inside: avoid;
+}
+#mw-report .rp-todo-card .rp-tag {
+  text-align: center;
+}
+#mw-report .rp-todo-what small {
+  display: block;
+  font-size: 7.5pt;
+  color: var(--rp-muted);
+}
+#mw-report .rp-todo-q {
+  font:
+    700 12pt Georgia,
+    Cambria,
+    'Noto Serif',
+    serif;
+  white-space: nowrap;
+}
+#mw-report .rp-todo-q.rp-r {
+  color: var(--rp-remove);
+}
+/* Page 1 : les 3 photos clés restent entières et la ligne « Méthode » tient sur la page. */
+/* Page 1 : photos clés entières (jamais rognées) ; fitSynthesisPage() réduit leur hauteur,
+   ou les retire, si la page déborderait. */
+#mw-report .rp-syn-img {
+  max-height: 32mm;
+}
+#mw-report .rp-syn-plan svg {
+  max-height: 56mm;
+}
+#mw-report .rp-syn-img img,
+#mw-report .rp-syn-img svg {
+  object-fit: contain;
+}
+#mw-report .rp-wall.is-mixed {
+  stroke: var(--rp-remove);
+  stroke-dasharray: 10 8;
+}
