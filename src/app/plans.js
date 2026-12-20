@@ -480,6 +480,8 @@ function renderPlanShape(r, m) {
   svg.insertAdjacentHTML('beforeend', openingMarks(r, pts, g.lengths));
   // Murs cliquables, colorés selon leur traitement (0.20.0).
   svg.insertAdjacentHTML('beforeend', wallStateMarkup(r, m, pts));
+  // 0.56.0 : portes et fenêtres à glisser le long des murs (opening-move.js).
+  svg.insertAdjacentHTML('beforeend', openingHits(r, pts, g.lengths));
 }
 function renderPlanBody(r, m) {
   renderWallHeights(r);

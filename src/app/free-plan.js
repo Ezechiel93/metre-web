@@ -98,6 +98,8 @@ function openingMarks(r, points, lengths) {
     html +=
       '<line class="plan-opening' +
       (door ? ' door' : ' window') +
+      '" data-opening-id="' +
+      esc(o.id || '') +
       '" x1="' +
       x1 +
       '" y1="' +
@@ -222,6 +224,11 @@ function drawFreeCanvas(r) {
     const pts = points.map((p) => [p.x, p.y]);
     html += wallStateMarkup(r, C.measure(r), pts);
     html += openingMarks(
+      r,
+      pts,
+      points.map((p) => p.length),
+    );
+    html += openingHits(
       r,
       pts,
       points.map((p) => p.length),

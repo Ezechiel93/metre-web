@@ -8720,3 +8720,81 @@ html.metre-locked #mw-backup-nudge {
   stroke: var(--rp-remove);
   stroke-dasharray: 10 8;
 }
+
+/* 0.56.0 (AvG) : porte ou fenêtre glissée le long des murs du plan de la pièce. */
+#metre-workbench .plan-opening-hit {
+  stroke: transparent;
+  stroke-width: 26;
+  stroke-linecap: round;
+  cursor: grab;
+  touch-action: none;
+}
+#metre-workbench .plan-opening-hit:hover {
+  stroke: #ffd25a;
+  stroke-opacity: 0.25;
+}
+#metre-workbench .plan-opening-hit.is-selected {
+  stroke: #ffd25a;
+  stroke-opacity: 0.55;
+  stroke-width: 18;
+}
+#metre-workbench .is-moving-opening,
+#metre-workbench .is-moving-opening .plan-opening-hit {
+  cursor: grabbing;
+  touch-action: none;
+}
+#metre-workbench .plan-wall-target {
+  stroke: #ffd25a;
+  stroke-opacity: 0.35;
+  stroke-width: 14;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+#metre-workbench .opening-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft, light-dark(#eef2f7, #2a3140));
+  border: 2px solid #ffd25a;
+}
+#metre-workbench .opening-move[hidden] {
+  display: none;
+}
+#metre-workbench .opening-move strong {
+  flex: 1 1 auto;
+  min-width: 8em;
+}
+#metre-workbench .opening-move button {
+  min-width: 48px;
+  min-height: 44px;
+  font-size: 1.2em;
+  border-radius: 10px;
+}
+#metre-workbench .opening-move button.om-text {
+  font-size: 0.95em;
+  padding: 0 12px;
+}
+#metre-workbench .opening-move button.om-close {
+  min-width: 44px;
+}
+#metre-workbench .opening-move .om-note {
+  color: var(--sub);
+  font-size: 0.9em;
+}
+#metre-workbench .opening-item[data-opening-pick] {
+  cursor: pointer;
+}
+#metre-workbench .opening-item.is-selected {
+  outline: 2px solid #ffd25a;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+#metre-workbench #mw-plan,
+#metre-workbench #mw-free-canvas {
+  -webkit-user-select: none;
+  user-select: none;
+}

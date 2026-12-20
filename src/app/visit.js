@@ -310,6 +310,7 @@ function planPickClick(e) {
   const hit = e.target.closest('[data-plan-pick]');
   if (!hit) return;
   pickedWall = pickedWall === hit.dataset.planPick ? null : hit.dataset.planPick;
+  if (pickedWall) omSelected = null;
   // Ouverture en cours de saisie : le mur touché devient son mur (comme l'ancien repère).
   if (!q('#mw-opening-form').hidden && pickedWall) {
     q('#mw-opening-wall').value = pickedWall;

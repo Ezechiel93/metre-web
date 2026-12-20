@@ -124,6 +124,9 @@ function renderOpeningPlan() {
     n.removeAttribute('data-plan-wall');
     n.removeAttribute('data-closure-gap');
   });
+  svg
+    .querySelectorAll('.plan-opening-hit, .plan-walls-data, .plan-wall-target')
+    .forEach((n) => n.remove());
   svg.id = 'mw-opening-plan';
   svg.setAttribute('aria-label', 'Plan de la pièce — choisir le mur de l’ouverture');
   host.replaceChildren(svg);

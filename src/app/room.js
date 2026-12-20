@@ -352,7 +352,9 @@ function renderOpenings(r, m) {
     r.openings
       .map(
         (o) =>
-          '<div class="opening-item"><div><h4>' +
+          '<div class="opening-item" data-opening-pick="' +
+          esc(o.id) +
+          '"><div><h4>' +
           esc(o.type) +
           ' · Mur ' +
           o.wall.slice(4) +
@@ -410,6 +412,7 @@ function refreshMeasurements() {
   renderPlan(r, m);
   renderSurfaces(r, m);
   renderOpenings(r, m);
+  omRenderBar();
   renderSummary(p, b, f);
   renderDeletionControls();
   renderUX(r);
@@ -521,6 +524,7 @@ function render() {
   renderPlan(r, m);
   renderSurfaces(r, m);
   renderOpenings(r, m);
+  omRenderBar();
   renderSummary(p, b, f);
   renderDeletionControls();
   const options = (list) =>
