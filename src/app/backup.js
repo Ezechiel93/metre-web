@@ -48,22 +48,49 @@ function markSent(pr) {
   try {
     localStorage.setItem(SENT_KEY, JSON.stringify(list));
   } catch {}
+  clearDirty(pr);
 }
 // 0.32.0 (AvG, ergonomie lot 3) : le bandeau orange devient une pastille dans l'en-tête
 // (« ⚠ 2 à sauvegarder »), sur Mes missions et au Bureau. Un toucher sauvegarde le dossier en
 // cours, ou sur Mes missions le premier qui en a besoin. L'étiquette sur chaque carte reste.
+// 0.59.0 (AvG, lot B) : sur Mes dossiers, le ⚠ du haut ne s'allume que pour un dossier qui
+// attend sa sauvegarde depuis plus de 24 h (l'étiquette « À sauvegarder » de la carte et le
+// rappel du Bureau ne changent pas). « Depuis » = première fois qu'on l'a vu non sauvegardé.
+const DIRTY_KEY = 'metre-dossiers-a-sauvegarder-depuis',
+  OVERDUE_MS = 24 * 3600 * 1000;
+function overdue(pr) {
+  if (!needsBackup(pr)) return false;
+  let list = {};
+  try {
+    list = JSON.parse(localStorage.getItem(DIRTY_KEY) || '{}') || {};
+  } catch {}
+  if (!Number.isFinite(list[pr.id])) {
+    list[pr.id] = Date.now();
+    try {
+      localStorage.setItem(DIRTY_KEY, JSON.stringify(list));
+    } catch {}
+  }
+  return Date.now() - list[pr.id] > OVERDUE_MS;
+}
+function clearDirty(pr) {
+  try {
+    const list = JSON.parse(localStorage.getItem(DIRTY_KEY) || '{}') || {};
+    delete list[pr.id];
+    localStorage.setItem(DIRTY_KEY, JSON.stringify(list));
+  } catch {}
+}
 function backupTarget() {
   const p = ctx().p,
     home = view === 'home' || !p;
   if (!home) return currentStep() === 'bureau' && needsBackup(p) ? p : null;
-  return projects.find(needsBackup) || null;
+  return projects.find(overdue) || null;
 }
 function renderNudge() {
   const pill = q('#mw-backup-nudge');
   if (!pill) return;
   const p = ctx().p,
     home = view === 'home' || !p,
-    count = home ? projects.filter(needsBackup).length : backupTarget() ? 1 : 0;
+    count = home ? projects.filter(overdue).length : backupTarget() ? 1 : 0;
   pill.hidden = !count;
   if (!count) return;
   q('#mw-nudge-text').textContent = count > 1 ? count + ' à sauvegarder' : 'À sauvegarder';

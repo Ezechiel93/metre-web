@@ -1253,19 +1253,20 @@ function renderRoomBar(r) {
     i = f.rooms.findIndex((x) => x.id === r.id),
     m = C.measure(r),
     state = roomPill(m, r).match(/class="room-pill ?(\w*)">([^<]*)/) || [];
+  // 0.59.0 (lot B) : une seule ligne, le nom et « 1/2 ». L'état ne s'affiche que s'il manque
+  // quelque chose (● en jaune) ; le niveau et « complet » restent dans la liste des pièces.
   roomPick.innerHTML =
-    '<span class="rp-text"><b></b><small></small></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
+    '<span class="rp-text"><b></b><small class="rp-pos"></small></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
   roomPick.querySelector('b').textContent = r.name || 'Pièce sans nom';
   const small = roomPick.querySelector('small');
-  // L'état d'abord (✓ complet en vert, ● à confirmer en jaune) : le niveau, plus long, peut
-  // être coupé, pas l'état.
-  const st = document.createElement('span');
-  st.className = 'rp-state ' + (state[1] === 'ok' ? 'is-ok' : 'is-todo');
-  st.textContent = state[1] === 'ok' ? '✓ ' + state[2] : '● ' + (state[2] || 'à saisir');
-  small.append(
-    st,
-    ' · ' + ['pièce ' + (i + 1) + ' sur ' + f.rooms.length, f.name].filter(Boolean).join(' · '),
-  );
+  small.textContent = i + 1 + '/' + f.rooms.length;
+  small.title = 'Pièce ' + (i + 1) + ' sur ' + f.rooms.length + (f.name ? ' · ' + f.name : '');
+  if (state[1] !== 'ok') {
+    const st = document.createElement('small');
+    st.className = 'rp-state is-todo';
+    st.textContent = '● ' + (state[2] || 'à saisir');
+    roomPick.querySelector('.rp-text').append(st);
+  }
   roomPick.setAttribute('aria-label', 'Pièces : ' + (r.name || '') + ', changer ou ajouter');
   const shown = r.shape !== 'stair' && smokeShown(ctx().p, r),
     todo = smokeMissing(ctx().p, r),
@@ -1284,8 +1285,33 @@ function renderRoomBar(r) {
     'Niveau d’enfumage : ' + (lvl !== null ? C.ENFUMAGE[lvl] : 'à renseigner'),
   );
 }
+const stepsSheet = document.createElement('div');
+function renderStepsSheet() {
+  const row = (n) => {
+    const cur = n.getAttribute('aria-current') === 'step',
+      done = n.classList.contains('is-done'),
+      num = n.querySelector('.journey-num')?.textContent || '',
+      what = cur ? 'en cours' : done ? 'fait' : n.querySelector('small')?.textContent || '';
+    return (
+      '<button type="button" class="steps-row cursor-interaction' +
+      (cur ? ' is-current' : done ? ' is-done' : '') +
+      '" data-go-step="' +
+      esc(n.dataset.step) +
+      '"><span class="journey-num">' +
+      esc(done ? '✓' : num) +
+      '</span><span><b>' +
+      esc(n.querySelector('strong')?.textContent || '') +
+      '</b><small>' +
+      esc(what) +
+      '</small></span></button>'
+    );
+  };
+  stepsSheet.innerHTML =
+    '<div class="sheet-head"><b>Étapes du dossier</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
+    qa('#mw-journey .journey-step').map(row).join('');
+}
 function closeSheets() {
-  root.classList.remove('rooms-open', 'smoke-open', 'export-open');
+  root.classList.remove('rooms-open', 'smoke-open', 'export-open', 'steps-open');
 }
 // Lot 3 : au Bureau sur la tablette, Sauvegarder à gauche, « Exporter ⌄ » à droite.
 const bureauBar = document.createElement('div');
@@ -1364,6 +1390,30 @@ function setupTabletBar() {
       (root.classList.contains('export-open') && e.target.closest('#mw-bureau-actions button'))
     )
       setTimeout(closeSheets, 0);
+  });
+  // 0.59.0 (lot B) : sur la tablette, seule l'étape en cours reste en haut (« 3 Visite ⌄ ») ;
+  // la toucher ouvre la feuille des 4 étapes, avec ce qui est fait et ce qui reste.
+  stepsSheet.id = 'mw-steps-sheet';
+  stepsSheet.className = 'steps-sheet';
+  stepsSheet.setAttribute('role', 'dialog');
+  stepsSheet.setAttribute('aria-label', 'Étapes du dossier');
+  root.append(stepsSheet);
+  q('#mw-journey')?.addEventListener(
+    'click',
+    (e) => {
+      const cur = e.target.closest('.journey-step[aria-current="step"]');
+      if (!cur || !narrow.matches) return;
+      e.stopImmediatePropagation();
+      renderStepsSheet();
+      root.classList.remove('rooms-open', 'smoke-open', 'export-open');
+      root.classList.toggle('steps-open');
+    },
+    true,
+  );
+  stepsSheet.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go-step]');
+    if (go) goStep(go.dataset.goStep);
+    if (go || e.target.closest('[data-sheet-close]')) closeSheets();
   });
   // Une seule feuille à la fois, et on la quitte en changeant d'étape.
   q('#mw-journey')?.addEventListener('click', closeSheets);
