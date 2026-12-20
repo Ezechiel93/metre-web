@@ -20,18 +20,16 @@ const UNIT_NAMES = { 'm²': 'm²', ml: 'ml', u: 'unité', 'm³': 'm³' };
 // Trois listes partagent la même ligne : quantités (items), éléments (avec action) et meubles.
 const SURFACE_CHOICES = [
   ['rien', 'Rien', ' is-none'],
-  ['nettoyer', 'Nettoyer', ''],
+  ['nettoyer', 'Décontaminer', ''],
   ['deposer', 'Déposer', ' is-remove'],
   // 0.19.0 : « Les deux » devient « Déposer une partie » (AvG : le reste est nettoyé).
   // 0.41.0 (AvG) : plus de bouton à part, c'est « Déposer » puis « Une partie » (depositSub).
   // 0.41.0 (AvG) : dépose du revêtement puis nettoyage du support, sur toute la surface.
-  ['depnet', 'Déposer + nettoyer', ' is-depnet'],
+  ['depnet', 'Déposer + décontaminer', ' is-depnet'],
 ];
 // 0.47.0 (AvG) : en dégât des eaux, on décontamine sous la dépose.
-const surfaceChoices = () =>
-  isDde()
-    ? SURFACE_CHOICES.map((c) => (c[0] === 'depnet' ? [c[0], 'Déposer + décontaminer', c[2]] : c))
-    : SURFACE_CHOICES;
+// 0.54.0 (AvG) : « décontaminer » partout, plus seulement en dégât des eaux.
+const surfaceChoices = () => SURFACE_CHOICES;
 function surfaceCurrent(s) {
   const treated = s.zones.filter((z) => z.treat);
   return !treated.length
@@ -201,10 +199,10 @@ function wallPill(r, s) {
   if (cur === 'mixte' && !C.partsArea(parts)) return ['is-todo', 'Déposer : à préciser'];
   const short = {
     rien: ['is-none', 'Rien'],
-    nettoyer: ['is-clean', 'Nettoyer'],
+    nettoyer: ['is-clean', 'Décontaminer'],
     deposer: ['is-remove', 'Déposer'],
     mixte: ['is-remove', 'Déposer une partie'],
-    depnet: ['is-depnet', isDde() ? 'Dép. + décont.' : 'Dép. + nett.'],
+    depnet: ['is-depnet', 'Dép. + décont.'],
   };
   return short[cur] || short.rien;
 }
@@ -384,7 +382,7 @@ function surfaceActionHtml(s) {
         ? 'Déposer : <b>à préciser</b>'
         : 'Déposer <b>' +
           fmt(dep) +
-          '</b> · Nettoyer <b>' +
+          '</b> · Décontaminer <b>' +
           (total === null ? 'À confirmer' : fmt(Math.round((total - dep) * 100) / 100)) +
           '</b> m²') +
     '</div></div>';

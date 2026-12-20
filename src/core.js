@@ -1621,6 +1621,7 @@ const MetreCore = (() => {
       ...(x.mission !== undefined ? { mission: parseMission(x.mission) } : {}),
       ...(x.appel !== undefined ? { appel: parseAppel(x.appel) } : {}),
       ...(x.depart !== undefined ? { depart: parseDepart(x.depart) } : {}),
+      ...(x.synthese !== undefined ? { synthese: parseSynthese(x.synthese) } : {}),
       updatedAt: new Date().toISOString(),
       buildings: x.buildings.map((b) => {
         if (!Array.isArray(b.floors) || b.floors.length > 100) throw Error('Étages invalides.');
@@ -1798,7 +1799,15 @@ const MetreCore = (() => {
                 if (v.notes !== undefined) r.notes = noteText(v.notes);
                 if (v.items !== undefined) r.items = parseItems(v.items);
                 if (v.elements !== undefined)
-                  r.elements = parseItems(v.elements, ['action', ['', ...ELEMENT_ACTIONS], '']);
+                  // 0.54.0 : migration « Nettoyer » → « Décontaminer » (anciens relevés).
+                  r.elements = parseItems(
+                    Array.isArray(v.elements)
+                      ? v.elements.map((x) =>
+                          x && x.action === 'Nettoyer' ? { ...x, action: 'Décontaminer' } : x,
+                        )
+                      : v.elements,
+                    ['action', ['', ...ELEMENT_ACTIONS], ''],
+                  );
                 if (v.meubles !== undefined)
                   r.meubles = parseItems(v.meubles, ['kind', MEUBLE_KINDS, 'Libre']).map((x, i) =>
                     withFronts(x, v.meubles[i]),
@@ -1835,7 +1844,10 @@ const MetreCore = (() => {
   }
   // Visite (0.6.0) : niveau d'enfumage, éléments (menuiseries, plinthes…) et meubles par pièce.
   const ENFUMAGE = ['Aucun', 'Léger', 'Moyen', 'Fort', 'Très fort'];
-  const ELEMENT_ACTIONS = ['Nettoyer', 'Décaper', 'Encapsuler', 'Déposer'];
+  // 0.54.0 (AvG) : « Décontaminer », jamais « Nettoyer » (métier : décontamination après sinistre).
+  // Les anciens relevés gardent « Nettoyer » en mémoire : elementAction() le lit comme « Décontaminer ».
+  const ELEMENT_ACTIONS = ['Décontaminer', 'Décaper', 'Encapsuler', 'Déposer'];
+  const elementAction = (a) => (a === 'Nettoyer' ? 'Décontaminer' : a || '');
   const MEUBLE_KINDS = ['Rattaché', 'Libre'];
   // 0.18.0 (AvG) : nombre de portes et de tiroirs d'un meuble (cuisine haute/basse, commode…),
   // en tout pour la ligne. Facultatif : absent = non compté.
@@ -1919,6 +1931,8 @@ const MetreCore = (() => {
         ...(x.marks === undefined ? {} : { marks: parseMarks(x.marks) }),
         // 0.29.0 : version mise dans les PDF (absente = annotée ; orig = originale ; both = les deux).
         ...(PHOTO_SHOW.includes(x.show) ? { show: x.show } : {}),
+        // 0.54.0 (AvG) : photo clé (★), reprise en page 1 « Synthèse » du rapport.
+        ...(x.key === true ? { key: true } : {}),
       };
     });
   }
@@ -2105,6 +2119,12 @@ const MetreCore = (() => {
   }
   // Rappel « Avant de quitter le chantier » (0.23.0) : cases cochées, jamais bloquantes.
   const DEPART_ITEMS = ['photos', 'taux', 'materiel', 'suspicions'];
+  // 0.54.0 : texte « En bref » de la page 1 du rapport, saisi à la main (sinon automatique).
+  function parseSynthese(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Synthèse invalide.');
+    const bref = noteText(v.bref ?? '');
+    return bref.trim() ? { bref } : {};
+  }
   function parseDepart(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Rappel de départ invalide.');
     const r = {};
@@ -2390,7 +2410,7 @@ const MetreCore = (() => {
           for (const x of r.elements || [])
             add(
               'Élément',
-              x.label + (x.action ? ' — ' + x.action : ''),
+              x.label + (x.action ? ' — ' + elementAction(x.action) : ''),
               x.qty,
               x.unit,
               x.qty === null ? 'À compléter' : x.note,
@@ -2868,6 +2888,7 @@ const MetreCore = (() => {
     UNITS,
     ENFUMAGE,
     ELEMENT_ACTIONS,
+    elementAction,
     MEUBLE_KINDS,
     MAX_FRONTS,
     frontsText,

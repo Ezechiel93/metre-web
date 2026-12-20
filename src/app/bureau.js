@@ -20,9 +20,9 @@ function roomState(r) {
         : (m.error || 'mesures à confirmer').replace(/\.$/, ''),
   };
 }
-// 0.47.0 : « Décontaminer » pour le nettoyage (AvG 0.48.0, pas « désinfecter ») sous une dépose en dégât des eaux.
-const cleanVerb = (l) =>
-  /décontamination|désinfection/.test(l?.note || '') ? 'Décontaminer' : 'Nettoyer';
+// 0.54.0 (AvG) : toujours « Décontaminer », jamais « Nettoyer » (la catégorie CSV « À nettoyer »
+// reste la même pour garder un format d'export stable).
+const cleanVerb = () => 'Décontaminer';
 const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
 // Renvoie du HTML (area() met l'unité en <small>).
 const qtyText = (l) =>
@@ -316,7 +316,7 @@ function renderBureau(p) {
             })
             .join('') +
           '</div>'
-        : '<p class="muted room-none">Aucune surface à nettoyer ni à déposer.</p>') +
+        : '<p class="muted room-none">Aucune surface à décontaminer ni à déposer.</p>') +
       list(
         x,
         'Menuiseries',

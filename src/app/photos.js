@@ -345,7 +345,13 @@ function renderPhotoDialog() {
     (photoView.index + 1) +
     ' / ' +
     list.length +
-    '</span><button type="button" class="icon-action cursor-interaction" data-photo="close" aria-label="Fermer">✕</button></div><p class="muted photo-q">' +
+    '</span><button type="button" class="photo-key-toggle cursor-interaction' +
+    (ph.key ? ' is-on' : '') +
+    '" data-photo="star" aria-pressed="' +
+    !!ph.key +
+    '">' +
+    (ph.key ? '★ Photo clé' : '☆ Photo clé') +
+    '</button><button type="button" class="icon-action cursor-interaction" data-photo="close" aria-label="Fermer">✕</button></div><p class="muted photo-q">' +
     (photoView.fresh ? 'À quoi correspond-elle ? (un toucher, ou rien)' : 'Repère') +
     '</p><div class="chips photo-tags">' +
     tags
@@ -694,6 +700,31 @@ const thumbHtml = (rid, ph, i, r) =>
   '">' +
   (ph.tag ? '<span>' + esc(photoTagLabel(r, ph.tag)) + '</span>' : '') +
   (ph.marks?.items.length ? '<i class="photo-marked" title="Photo annotée">✎</i>' : '') +
+  (ph.key ? '<i class="photo-key" title="Photo clé (page 1 du rapport)">★</i>' : '') +
+  '</button>';
+// 0.54.0 (AvG) : photos clés ★ du dossier, reprises en page 1 « Synthèse » du rapport.
+const keyPhotoCount = (p) =>
+  p.buildings.reduce(
+    (a, b) =>
+      a +
+      b.floors.reduce(
+        (c, f) => c + f.rooms.reduce((d, r) => d + (r.photos || []).filter((x) => x.key).length, 0),
+        0,
+      ),
+    0,
+  );
+// Étoile posée sur la vignette (Visite) : un toucher = photo clé, un autre = retirée.
+const starBtn = (rid, ph, i) =>
+  '<button type="button" class="photo-star cursor-interaction' +
+  (ph.key ? ' is-on' : '') +
+  '" data-photo-star="' +
+  rid +
+  '" data-index="' +
+  i +
+  '" aria-pressed="' +
+  !!ph.key +
+  '" aria-label="Photo clé pour la page 1 du rapport">' +
+  (ph.key ? '★' : '☆') +
   '</button>';
 function renderVisitPhotos(r) {
   const list = r?.photos || [];
@@ -705,8 +736,23 @@ function renderVisitPhotos(r) {
     '</span></h3>' +
     (list.length
       ? '<div class="photo-grid">' +
-        list.map((ph, i) => thumbHtml(r.id, ph, i, r)).join('') +
-        '</div>'
+        list
+          .map(
+            (ph, i) =>
+              '<div class="photo-cell">' +
+              thumbHtml(r.id, ph, i, r) +
+              starBtn(r.id, ph, i) +
+              '</div>',
+          )
+          .join('') +
+        '</div>' +
+        (keyPhotoCount(ctx().p)
+          ? '<p class="photo-key-hint">★ ' +
+            list.filter((x) => x.key).length +
+            ' photo(s) clé(s) dans cette pièce · ' +
+            keyPhotoCount(ctx().p) +
+            ' dans le dossier. Les 3 premières vont en page 1 du rapport.</p>'
+          : '<p class="photo-key-hint muted">☆ Touche l’étoile d’une photo pour la mettre en page 1 du rapport (facultatif).</p>')
       : '<p class="muted">Aucune photo. Le bouton « Photo » en haut les ajoute ici.</p>');
 }
 // Bureau : bande de vignettes et nombre de photos par surface.
@@ -907,6 +953,15 @@ function setupPhotos() {
       renderPhotoDialog();
       return;
     }
+    if (act === 'star') {
+      mutate(() => {
+        const ph = findRoomById(rid).r.photos[at];
+        if (ph.key) delete ph.key;
+        else ph.key = true;
+      });
+      renderPhotoDialog();
+      return;
+    }
     if (act === 'end-annotate') {
       photoView.tool = '';
       renderPhotoDialog();
@@ -1082,6 +1137,18 @@ function setupPhotos() {
   photoAside.className = 'visit-photos';
   photoAside.id = 'mw-visit-photos';
   visitPlan.append(photoAside);
+  root.addEventListener('click', (e) => {
+    const s = e.target.closest('[data-photo-star]');
+    if (!s) return;
+    e.stopPropagation();
+    const at = +s.dataset.index || 0;
+    mutate(() => {
+      const ph = findRoomById(s.dataset.photoStar)?.r.photos[at];
+      if (!ph) return;
+      if (ph.key) delete ph.key;
+      else ph.key = true;
+    });
+  });
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-photo-open]');
     if (!t) return;

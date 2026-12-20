@@ -26,6 +26,7 @@ const openAbout = () => {
   setupBureau();
   setupPhotos();
   setupReport();
+  setupSynthese();
   setupBackup();
   setupEvents();
   setupJourney();

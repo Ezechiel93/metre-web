@@ -257,13 +257,13 @@ function renderVisitAside(r) {
             '"><dt>' +
             esc(l.libelle) +
             ' · ' +
-            (l.categorie === 'À déposer' ? 'déposer' : 'nettoyer') +
+            (l.categorie === 'À déposer' ? 'déposer' : 'décontaminer') +
             '</dt><dd>' +
             area(l.quantite === null ? NaN : l.quantite) +
             '</dd></div>',
         )
         .join('')
-    : '<div class="is-empty"><dt>Rien à nettoyer ni à déposer pour l’instant</dt></div>';
+    : '<div class="is-empty"><dt>Rien à décontaminer ni à déposer pour l’instant</dt></div>';
   const pl = C.plinthes(r),
     plRow = q('#mw-recap-plinths').closest('div');
   if (r.shape === 'stair') {
@@ -665,7 +665,7 @@ function setupVisit() {
   planLegend.id = 'mw-plan-legend';
   planLegend.className = 'plan-legend';
   planLegend.innerHTML =
-    '<span class="is-nettoyer">nettoyer</span><span class="is-deposer">déposer</span><span class="is-mixte">déposer une partie</span><span class="is-depnet">déposer + nettoyer</span><span class="is-rien">rien</span><span class="is-todo">revêtement à préciser</span>';
+    '<span class="is-nettoyer">décontaminer</span><span class="is-deposer">déposer</span><span class="is-mixte">déposer une partie</span><span class="is-depnet">déposer + décontaminer</span><span class="is-rien">rien</span><span class="is-todo">revêtement à préciser</span>';
   planPick.before(planLegend);
   recap.className = 'visit-recap';
   recap.innerHTML =

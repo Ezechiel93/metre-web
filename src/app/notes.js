@@ -9,9 +9,9 @@ function itemRow(x, list = 'items') {
       ? '<button type="button" data-item-action class="item-act cursor-interaction' +
         (x.action ? ' is-set' + (x.action === 'Déposer' ? ' is-remove' : '') : '') +
         '" aria-label="Action prévue : ' +
-        esc(x.action || 'à choisir') +
+        esc(C.elementAction(x.action) || 'à choisir') +
         '">' +
-        esc(x.action || 'Action ?') +
+        esc(C.elementAction(x.action) || 'Action ?') +
         '</button>'
       : list === 'meubles'
         ? '<button type="button" data-item-kind class="item-act is-set cursor-interaction" aria-label="Type de meuble : ' +
@@ -903,7 +903,7 @@ function setupNotes() {
       mutate(() => {
         const x = findItem(id);
         const order = ['', ...C.ELEMENT_ACTIONS];
-        if (x) x.action = order[(order.indexOf(x.action || '') + 1) % order.length];
+        if (x) x.action = order[(order.indexOf(C.elementAction(x.action)) + 1) % order.length];
       });
       return;
     }

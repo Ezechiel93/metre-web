@@ -176,11 +176,10 @@ function spreadWallLabels(svg) {
     }
   return labels.filter((x) => short.has(x) && x.m[2]).map((x) => [x.m[1], x.m[2]]);
 }
-function reportHtml(p) {
-  const mission = C.missionOf(p),
-    appel = C.appelOf(p),
-    today = new Date().toLocaleDateString('fr-FR'),
-    rooms = [];
+// Pièces du rapport, dans l'ordre du dossier, avec leurs lignes du Bureau (0.54.0 : partagé
+// avec la page « Synthèse » et la fenêtre « Pour qui ? »).
+function reportRooms(p) {
+  const rooms = [];
   for (const b of p.buildings)
     for (const f of b.floors)
       for (const r of f.rooms) {
@@ -199,6 +198,13 @@ function reportHtml(p) {
             .join(' · '),
         });
       }
+  return rooms;
+}
+function reportHtml(p, audience = 'expert') {
+  const mission = C.missionOf(p),
+    appel = C.appelOf(p),
+    today = new Date().toLocaleDateString('fr-FR'),
+    rooms = reportRooms(p);
   const dl = (pairs) =>
     pairs.filter(([, v]) => v && String(v).trim()).length
       ? '<dl>' +
@@ -245,7 +251,8 @@ function reportHtml(p) {
     ceilingP: 'Paliers',
   };
   const stairSub = (l) => STAIR_SUB[(l.surfaces?.[0] || '').split('_')[0]] || '';
-  const cell = (x, fam) => {
+  // short (0.54.0, page Synthèse) : « Déc. » / « Dép. » au lieu des verbes entiers.
+  const cell = (x, fam, short = false) => {
     if (!x.complete) return '<td class="rp-muted">—</td>';
     const out = [];
     const subs =
@@ -263,7 +270,13 @@ function reportHtml(p) {
           '<div class="rp-cell-line"><span class="' +
             (cat === 'À nettoyer' ? 'rp-c' : 'rp-r') +
             '">' +
-            (cat === 'À nettoyer' ? 'Nettoyer' : 'Déposer') +
+            (short
+              ? cat === 'À nettoyer'
+                ? 'Déc.'
+                : 'Dép.'
+              : cat === 'À nettoyer'
+                ? 'Décontaminer'
+                : 'Déposer') +
             (sub ? ' ' + sub.toLowerCase() : '') +
             '</span>' +
             rpQty({ quantite: q0, unite: 'm²', categorie: cat }) +
@@ -280,7 +293,7 @@ function reportHtml(p) {
     '<section class="rp-page rp-cover">' +
     '<header class="rp-top"><div><h1>' +
     esc(heading) +
-    '</h1><div class="rp-sub">Rapport de visite · relevé de surfaces, document sans prix</div></div><div class="rp-ref">' +
+    '</h1><div class="rp-sub">Détail du dossier · relevé de surfaces, document sans prix</div></div><div class="rp-ref">' +
     (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
     (appel.rdv ? 'Visite le ' + esc(rpDate(appel.rdv)) + '<br>' : '') +
     'Établi le ' +
@@ -316,7 +329,8 @@ function reportHtml(p) {
       ...C.CONDITIONS.map(([k, label]) => [label, appel[k]]),
     ]) +
     '</div></div>' +
-    attentionBox(p, rooms, mission) +
+    // 0.54.0 : les points d'attention sont en page 1 « Synthèse » (Expert, Bailleur).
+    (audience === 'assure' ? attentionBox(p, rooms, mission) : '') +
     // 0.45.0 (audit du PDF) : notes de l'appel avant le tableau, pour qu'elles ne partent pas
     // seules sur une page 2 presque vide.
     (appel.notes.trim()
@@ -476,7 +490,7 @@ function reportHtml(p) {
           .join('') +
         '</tbody></table>'
       : x.complete
-        ? '<p class="rp-muted">Aucune surface à nettoyer ni à déposer.</p>'
+        ? '<p class="rp-muted">Aucune surface à décontaminer ni à déposer.</p>'
         : '';
     const refBox =
       '<div class="rp-box rp-refs"><h3>Mesures de ' +
@@ -498,7 +512,7 @@ function reportHtml(p) {
         (x.complete || x.r.free?.points?.length
           ? reportPlan(x.r, surfaces)
           : '<p class="rp-muted">Plan en attente de mesures.</p>') +
-        '<div class="rp-legend"><span><i class="is-clean"></i>À nettoyer</span><span><i class="is-remove"></i>À déposer (tout ou partie)</span></div></div>';
+        '<div class="rp-legend"><span><i class="is-clean"></i>À décontaminer</span><span><i class="is-remove"></i>À déposer (tout ou partie)</span></div></div>';
     return (
       '<section class="rp-page rp-room">' +
       '<header class="rp-room-head"><h1>' +
@@ -543,6 +557,7 @@ function reportHtml(p) {
   return {
     title,
     html:
+      synthesisPage(p, rooms, surfaceLines, audience, cell) +
       cover +
       sitePlanReportPages(p) +
       rooms.map(roomPage).join('') +
@@ -570,7 +585,8 @@ const RP_WATCH = [
 ];
 // Encadré « Points d'attention » de la page 1 : seulement ce qui a été saisi (suspicions,
 // constats, déblais, pièces à compléter), rien d'inventé. Absent si rien à signaler.
-function attentionBox(p, rooms, mission) {
+// 0.54.0 : les éléments servent aussi à la page « Synthèse » (prochaines étapes, à prévoir).
+function attentionItems(p, rooms, mission) {
   const items = [];
   const add = (kind, status, text) => items.push({ kind, status, text });
   for (const x of rooms)
@@ -625,6 +641,10 @@ function attentionBox(p, rooms, mission) {
     );
   const todo = rooms.filter((x) => !x.complete).map((x) => x.r.name);
   if (todo.length) add('Relevé', 'À compléter', todo.join(', ') + '.');
+  return items;
+}
+function attentionBox(p, rooms, mission) {
+  const items = attentionItems(p, rooms, mission);
   if (!items.length) return '';
   const tone = (s) =>
     s === 'Confirmé' ? 'is-high' : s === 'Négatif' || s === 'Recensés' ? 'is-info' : 'is-warn';
@@ -774,7 +794,7 @@ function summaryPage(rooms, surfaceLines) {
   return (
     '<section class="rp-page rp-summary"><header class="rp-room-head"><h1>Bilan des quantités</h1><span class="rp-muted">toutes pièces additionnées</span></header>' +
     (rows.length
-      ? '<table class="rp-table rp-sum"><thead><tr><th>Surface</th><th>À nettoyer</th><th>À déposer</th></tr></thead><tbody>' +
+      ? '<table class="rp-table rp-sum"><thead><tr><th>Surface</th><th>À décontaminer</th><th>À déposer</th></tr></thead><tbody>' +
         rows
           .map(
             ([g, label]) =>
@@ -947,12 +967,12 @@ function photoDossierHtml(p) {
     '</div></section>';
   return { title, html: rooms.map(section).join('') };
 }
-async function exportReport(kind = 'report') {
+async function exportReport(kind = 'report', audience = 'expert') {
   const { p } = ctx();
   if (!p) return;
   let built;
   try {
-    built = kind === 'photos' ? photoDossierHtml(p) : reportHtml(p);
+    built = kind === 'photos' ? photoDossierHtml(p) : reportHtml(p, audience);
   } finally {
     render(); // remet le plan de la pièce en cours
   }
@@ -971,10 +991,15 @@ async function exportReport(kind = 'report') {
       img.complete ? null : new Promise((res) => ((img.onload = res), (img.onerror = res))),
     ),
   );
-  const label = kind === 'photos' ? 'Dossier photographique' : 'Rapport de visite',
+  // 0.54.0 : un PDF par destinataire (« rapport-expert … », « rapport-assure … »).
+  const label =
+      kind === 'photos'
+        ? 'Dossier photographique'
+        : 'Rapport de visite · ' + rpAudienceLabel(audience),
     name =
       fileSafe(
-        (kind === 'photos' ? 'dossier photographique ' : 'rapport ') + (p.name || 'visite'),
+        (kind === 'photos' ? 'dossier photographique ' : 'rapport-' + audience + ' ') +
+          (p.name || 'visite'),
       ).slice(0, 70) + '.pdf';
   if (window.MetrePlatform?.savePdf) {
     try {
@@ -1024,8 +1049,8 @@ function setupReport() {
   reportBox.hidden = true;
   document.body.append(reportBox);
   root.addEventListener('click', (e) => {
-    if (e.target.closest('[data-export-report]'))
-      exportReport().catch((err) => message(err.message, true));
+    // 0.54.0 : d'abord « Pour qui ? » (Expert, Bailleur, Assuré), puis un PDF par case.
+    if (e.target.closest('[data-export-report]')) openReportFor();
     if (e.target.closest('[data-export-photo-pdf]'))
       exportReport('photos').catch((err) => message(err.message, true));
   });
