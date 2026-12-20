@@ -415,6 +415,8 @@ function renderBureau(p) {
       : '';
   bureau.innerHTML =
     head +
+    // 0.61.0 : dossier pas sauvegardé depuis plus de 24 h (tablette) : bandeau jaune.
+    backupBannerHtml(overdue(p) ? [p] : [], true) +
     index +
     alert +
     suspBox +

@@ -109,7 +109,10 @@ function missionCard(pr, i, today) {
     '"' +
     (i === active ? ' aria-current="true"' : '') +
     '><span class="mission-tags">' +
-    (needsBackup(pr) ? '<span class="tag backup-tag">À sauvegarder</span>' : '') +
+    // 0.61.0 : étiquette seulement quand le dossier est en retard (plus de 24 h).
+    (overdue(pr)
+      ? '<span class="tag backup-tag">⚠ Pas sauvegardé depuis ' + lateText(pr, true) + '</span>'
+      : '') +
     tags +
     (meta ? '<span class="tag quiet-tag">' + esc(meta) + '</span>' : '') +
     '</span><span class="mission-title"><strong>' +
@@ -126,7 +129,12 @@ function missionCard(pr, i, today) {
     esc(s.m.ref || 'Sans n° de mission') +
     '</span><span>' +
     esc(stage) +
-    '</span></span><span class="mission-steps" aria-hidden="true">' +
+    '</span></span>' +
+    // 0.61.0 : rassure d'un coup d'œil quand la dernière sauvegarde est à jour.
+    (nudgeWanted && savedAt(pr) && !needsBackup(pr)
+      ? '<span class="mission-saved">✓ ' + esc(savedText(savedAt(pr))) + '</span>'
+      : '') +
+    '<span class="mission-steps" aria-hidden="true">' +
     bars +
     '</span></button>'
   );

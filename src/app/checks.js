@@ -211,15 +211,44 @@ function openLeave() {
         esc(cond.map(lowerFirst).join(', ')) +
         ' ?</button></p>'
       : '') +
-    (backup
-      ? '<p class="leave-backup">Ce dossier n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder le dossier (avec photos)</button></p>'
-      : '') +
-    '<div class="delete-actions"><button type="button" data-leave-stay class="cursor-interaction">Rester sur la visite</button><button type="button" data-leave-go class="' +
+    // 0.61.0 (AvG) : pied collé en bas de la fenêtre, toujours visible : gros bouton de
+    // sauvegarde (un toucher), puis l'encadré vert « Dossier sauvegardé à… » une fois fait.
+    '<div class="leave-foot">' +
+    (backup ? leaveSaveHtml(p) : '') +
+    '<div class="leave-actions"><button type="button" data-leave-stay class="cursor-interaction">Rester sur la visite</button><button type="button" data-leave-go class="' +
     (backup ? '' : 'primary ') +
-    'cursor-interaction">Aller au Bureau' +
-    (rows.some((x) => x.asks.length) ? ' quand même' : '') +
-    ' →</button></div>';
+    'cursor-interaction">' +
+    (rows.some((x) => x.asks.length) ? 'Bureau quand même' : 'Aller au Bureau') +
+    ' →</button></div></div>';
+  refreshIcons();
   leave.showModal();
+}
+
+const dossierPhotos = (p) => C.roomsIn(p).reduce((n, r) => n + (r.photos || []).length, 0);
+function leaveSaveHtml(p) {
+  const n = dossierPhotos(p);
+  return (
+    '<button type="button" data-export-dossier class="leave-save cursor-interaction"><i data-lucide="save" aria-hidden="true"></i><span>Sauvegarder le dossier maintenant<small>Un seul fichier' +
+    (sealed ? ' protégé' : '') +
+    (n ? ', avec ' + (n > 1 ? 'les ' + n + ' photos' : 'la photo') : '') +
+    '</small></span></button>'
+  );
+}
+function showLeaveSaved(p, photos) {
+  const btn = leave.querySelector('.leave-save');
+  if (!btn) return;
+  const done = document.createElement('div');
+  done.className = 'leave-saved';
+  done.setAttribute('role', 'status');
+  done.innerHTML =
+    '<span class="leave-saved-ic" aria-hidden="true">✓</span><span>Dossier sauvegardé à ' +
+    esc(hhmm(new Date())) +
+    '<small>' +
+    (photos ? 'avec ' + photos + ' photo' + (photos > 1 ? 's' : '') + ' · ' : '') +
+    (sealed ? 'fichier protégé (.metre)' : 'fichier .zip') +
+    '</small></span>';
+  btn.replaceWith(done);
+  leave.querySelector('[data-leave-go]')?.classList.add('primary');
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).

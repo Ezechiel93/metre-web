@@ -7,6 +7,12 @@ let aboutDialog; // initialisé au démarrage (setup)
 const openAbout = () => {
   q('.file-menu')?.removeAttribute('open');
   if (!aboutDialog.open) aboutDialog.showModal();
+  // 0.61.0 : état du stockage protégé (tablette).
+  storageStateText().then((text) => {
+    const line = q('#mw-about-storage');
+    line.hidden = !text;
+    line.textContent = text;
+  });
 };
 
 (typeof MetreLock !== 'undefined' ? MetreLock.run : (fn) => fn())(() => {

@@ -171,13 +171,6 @@
   flex: none;
   flex-wrap: nowrap;
 }
-#metre-workbench.is-short .backup-pill {
-  min-width: 44px;
-  padding: 4px 10px;
-}
-#metre-workbench.is-short .backup-pill #mw-nudge-text {
-  display: none;
-}
 /* 0.57.0 (audit 20/12) : la colonne fait 140 px utiles. Depuis « + Escalier » (0.38.0), quatre
    boutons sur une ligne se chevauchaient : deux par ligne (Pièce, Façade / Escalier, ⧉). */
 #metre-workbench.is-short[data-step='visite'] .add-room-row {

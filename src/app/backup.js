@@ -48,7 +48,42 @@ function markSent(pr) {
   try {
     localStorage.setItem(SENT_KEY, JSON.stringify(list));
   } catch {}
+  const dates = savedDates();
+  for (const k of Object.keys(dates)) if (!ids.has(k)) delete dates[k];
+  dates[pr.id] = Date.now();
+  try {
+    localStorage.setItem(SAVED_AT_KEY, JSON.stringify(dates));
+  } catch {}
   clearDirty(pr);
+}
+// 0.61.0 : date de la dernière sauvegarde de chaque dossier (« ✓ Sauvegardé aujourd'hui à… »).
+// Clé à part : SENT_KEY garde son format (empreinte du relevé) d'avant.
+const SAVED_AT_KEY = 'metre-dossiers-sauvegardes-le';
+function savedDates() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVED_AT_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+function savedAt(pr) {
+  const t = savedDates()[pr?.id];
+  return Number.isFinite(t) ? t : null;
+}
+const hhmm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function savedText(t) {
+  const d = new Date(t),
+    today = new Date(),
+    yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  const day =
+    d.toDateString() === today.toDateString()
+      ? 'aujourd’hui'
+      : d.toDateString() === yesterday.toDateString()
+        ? 'hier'
+        : 'le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return 'Sauvegardé ' + day + ' à ' + hhmm(d);
 }
 // 0.32.0 (AvG, ergonomie lot 3) : le bandeau orange devient une pastille dans l'en-tête
 // (« ⚠ 2 à sauvegarder »), sur Mes missions et au Bureau. Un toucher sauvegarde le dossier en
@@ -59,7 +94,12 @@ function markSent(pr) {
 const DIRTY_KEY = 'metre-dossiers-a-sauvegarder-depuis',
   OVERDUE_MS = 24 * 3600 * 1000;
 function overdue(pr) {
-  if (!needsBackup(pr)) return false;
+  const since = dirtySince(pr);
+  return since !== null && Date.now() - since > OVERDUE_MS;
+}
+// Depuis quand le dossier attend sa sauvegarde (null s'il n'en a pas besoin).
+function dirtySince(pr) {
+  if (!needsBackup(pr)) return null;
   let list = {};
   try {
     list = JSON.parse(localStorage.getItem(DIRTY_KEY) || '{}') || {};
@@ -70,7 +110,13 @@ function overdue(pr) {
       localStorage.setItem(DIRTY_KEY, JSON.stringify(list));
     } catch {}
   }
-  return Date.now() - list[pr.id] > OVERDUE_MS;
+  return list[pr.id];
+}
+// « depuis plus de 24 h » le premier jour, puis « depuis 3 jours ».
+function lateText(pr, short) {
+  const days = Math.floor((Date.now() - (dirtySince(pr) ?? Date.now())) / 86400000);
+  if (days < 2) return short ? '24 h' : 'plus de 24 h';
+  return days + (short ? ' j' : ' jours');
 }
 function clearDirty(pr) {
   try {
@@ -79,27 +125,52 @@ function clearDirty(pr) {
     localStorage.setItem(DIRTY_KEY, JSON.stringify(list));
   } catch {}
 }
-function backupTarget() {
-  const p = ctx().p,
-    home = view === 'home' || !p;
-  if (!home) return currentStep() === 'bureau' && needsBackup(p) ? p : null;
-  return projects.find(overdue) || null;
+// 0.61.0 (AvG, protéger les données de la tablette) : l'ancien ⚠ de l'en-tête disparaît.
+// Tant que tout va bien, rien ne s'affiche. Un dossier qui n'est sauvegardé nulle part depuis
+// plus de 24 h allume un bandeau jaune (Mes dossiers, et en haut du Bureau de ce dossier), avec
+// « Sauvegarder maintenant ». Jamais bloquant, jamais pendant la visite.
+function lateProjects() {
+  return projects.filter(overdue).sort((a, b) => (dirtySince(a) ?? 0) - (dirtySince(b) ?? 0));
+}
+function backupBannerHtml(list, inDossier) {
+  if (!list.length) return '';
+  const first = list[0],
+    who = inDossier
+      ? 'Ce dossier n’est sauvegardé'
+      : '« ' +
+        esc(first.name || 'Dossier sans nom') +
+        ' »' +
+        (list.length > 1
+          ? ' et ' +
+            (list.length - 1) +
+            ' autre' +
+            (list.length > 2 ? 's' : '') +
+            ' ne sont sauvegardés'
+          : ' n’est sauvegardé');
+  return (
+    '<div class="backup-banner" role="status"><span class="backup-banner-ic" aria-hidden="true">!</span><span class="backup-banner-text"><b>' +
+    who +
+    ' nulle part depuis ' +
+    lateText(first) +
+    '.</b>' +
+    (list.length > 1 && !inDossier ? 'Ils n’existent' : 'Il n’existe') +
+    ' que sur cet appareil.</span><button type="button" class="primary cursor-interaction" data-export-dossier data-backup-id="' +
+    esc(first.id) +
+    '">Sauvegarder maintenant</button></div>'
+  );
 }
 function renderNudge() {
-  const pill = q('#mw-backup-nudge');
-  if (!pill) return;
-  const p = ctx().p,
-    home = view === 'home' || !p,
-    count = home ? projects.filter(overdue).length : backupTarget() ? 1 : 0;
-  pill.hidden = !count;
-  if (!count) return;
-  q('#mw-nudge-text').textContent = count > 1 ? count + ' à sauvegarder' : 'À sauvegarder';
-  pill.setAttribute('aria-label', q('#mw-nudge-text').textContent);
-  const target = backupTarget();
-  pill.title =
-    '« ' +
-    (target?.name || '') +
-    ' » n’est enregistré que sur cet appareil. Toucher pour sauvegarder le dossier (avec photos) et le reprendre sur le PC.';
+  const home = q('#mw-home');
+  if (!home) return;
+  let bar = q('#mw-backup-banner');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'mw-backup-banner';
+    q('#mw-home-list').before(bar);
+  }
+  const html = backupBannerHtml(lateProjects(), false);
+  bar.hidden = !html;
+  if (bar.innerHTML !== html) bar.innerHTML = html;
 }
 async function exportDossier(p = ctx().p) {
   if (!p) return;
@@ -118,7 +189,9 @@ async function exportDossier(p = ctx().p) {
     return;
   }
   markSent(p);
+  askPersist();
   render();
+  if (leave.open) showLeaveSaved(p, out.photos);
   message(
     'Dossier sauvegardé, avec ' +
       out.photos +
@@ -293,15 +366,38 @@ async function importBackup(file) {
   message(parts.join(' '), loaded.repaired > 0 || ph.missing > 0);
 }
 
+// ── 0.61.0 : stockage protégé (mesure 1) ────────────────────────────────────────────────
+// Sur la tablette, Chrome peut effacer les données d'un site s'il manque de place, sauf si le
+// site a obtenu le stockage « persistant ». Métré le demande au lancement depuis 0.13.0
+// (mobile/web-platform.js) ; Chrome l'accorde selon l'usage du site. On redemande après chaque
+// sauvegarde (le site est alors bien « utilisé ») et l'état est affiché dans « À propos ».
+function askPersist() {
+  if (!nudgeWanted) return;
+  navigator.storage
+    ?.persisted?.()
+    .then((ok) => ok || navigator.storage.persist())
+    .catch(() => {});
+}
+async function storageStateText() {
+  if (!nudgeWanted || !navigator.storage?.persisted) return '';
+  let ok = false;
+  try {
+    ok = (await navigator.storage.persisted()) || (await navigator.storage.persist());
+  } catch {}
+  return ok
+    ? '✓ Stockage protégé : le navigateur ne peut pas effacer Métré de lui-même.'
+    : 'Stockage non protégé : le navigateur peut effacer Métré s’il manque de place. Sauvegardez vos dossiers.';
+}
+
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
 function setupBackup() {
   nudgeWanted = window.MetrePlatform?.name !== 'windows';
   root.addEventListener('click', (e) => {
-    const pill = e.target.closest('#mw-backup-nudge');
-    if (pill || e.target.closest('[data-export-dossier]'))
-      exportDossier(pill ? backupTarget() : ctx().p).catch((err) =>
-        message('Sauvegarde impossible : ' + err.message, true),
-      );
+    const btn = e.target.closest('[data-export-dossier]');
+    if (!btn) return;
+    const id = btn.dataset.backupId,
+      target = id ? projects.find((x) => x.id === id) : ctx().p;
+    exportDossier(target).catch((err) => message('Sauvegarde impossible : ' + err.message, true));
   });
   // Photo absente (relevé repris d'un autre appareil) : on le dit, sans image cassée.
   root.addEventListener(

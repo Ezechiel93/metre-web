@@ -469,8 +469,7 @@ body {
 }
 
 /* ── 0.24.0 : verrou par code (src/lock.js) ─────────────────────────────────────────── */
-html.metre-locked #metre-workbench,
-html.metre-locked #mw-backup-nudge {
+html.metre-locked #metre-workbench {
   visibility: hidden;
 }
 

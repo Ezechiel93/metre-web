@@ -2098,34 +2098,12 @@
   flex: none;
   min-height: 44px;
 }
-/* 0.32.0 : rappel de sauvegarde = pastille dans l'en-tête (ancien bandeau 0.16.0). */
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .backup-pill {
-  min-height: 40px;
-  padding: 4px 14px;
-  border: 1px solid var(--warn);
-  border-radius: 999px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-weight: 600;
-  white-space: nowrap;
-}
 @media (min-width: 901px) {
   @container (max-width: 860px) {
     #metre-workbench[data-step='visite'] .surface-tile {
       grid-template-columns: minmax(56px, 1fr) 80px auto;
       grid-template-areas: 'name area mat' 'action action action' 'parts parts parts';
     }
-  }
-}
-/* Tablette en vertical : la ligne du logo est pleine, la pastille ne garde que ⚠. */
-@media (max-width: 900px) {
-  #metre-workbench .backup-pill {
-    min-width: 44px;
-    padding: 4px 10px;
-  }
-  #metre-workbench .backup-pill #mw-nudge-text {
-    display: none;
   }
 }
 /* Point 1 : en vertical, pendant la saisie d'une ouverture, le plan passe au-dessus du

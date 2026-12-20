@@ -2501,15 +2501,121 @@
 #metre-workbench .leave-ok {
   color: var(--ok);
 }
-#metre-workbench .leave-backup {
+/* 0.61.0 (AvG) : pied de « Avant de quitter le chantier », collé en bas de la fenêtre. */
+#metre-workbench .leave-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--leave-pad, 24px));
+  display: grid;
+  gap: 12px;
+  margin: 16px calc(-1 * var(--leave-pad, 24px)) calc(-1 * var(--leave-pad, 24px));
+  padding: 14px var(--leave-pad, 24px) 18px;
+  border-top: 1px solid var(--line);
+  background: var(--leave-bg, var(--panel));
+  box-shadow: 0 -8px 16px rgb(0 0 0 / 6%);
+}
+#metre-workbench .leave-actions {
+  display: flex;
+  gap: 12px;
+}
+#metre-workbench .leave-actions button {
+  flex: 1 1 0;
+  min-height: 48px;
+  white-space: nowrap;
+}
+#metre-workbench .leave-save {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 19px;
+  font-weight: 800;
+  text-align: left;
+}
+#metre-workbench .leave-save svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+#metre-workbench .leave-save small,
+#metre-workbench .leave-saved small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#metre-workbench .leave-save small {
+  opacity: 0.9;
+}
+#metre-workbench .leave-saved {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 16px;
+  border: 1px solid var(--ok);
+  border-radius: 16px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 17px;
+  font-weight: 700;
+}
+#metre-workbench .leave-saved-ic {
+  font-size: 26px;
+}
+/* 0.61.0 : dossier pas sauvegardé depuis plus de 24 h (Mes dossiers, haut du Bureau). */
+#metre-workbench #mw-backup-banner[hidden] {
+  display: none;
+}
+#metre-workbench .backup-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 14px;
   background: var(--warn-soft);
+  color: var(--ink);
+}
+#metre-workbench .bureau .backup-banner {
+  margin: 14px 0 0;
+}
+#metre-workbench .backup-banner-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--warn-soft);
+  font-weight: 800;
+}
+#metre-workbench .backup-banner-text {
+  flex: 1 1 240px;
+  line-height: 1.35;
+}
+#metre-workbench .backup-banner-text b {
+  display: block;
+}
+#metre-workbench .backup-banner button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 18px;
+}
+#metre-workbench .mission-saved {
+  color: var(--ok);
+  font-size: 14px;
+  font-weight: 600;
+}
+#metre-workbench .about-storage {
   font-size: 14px;
 }
 #metre-workbench .room-card {
@@ -2934,10 +3040,6 @@
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .page-card .card-fold[hidden] {
-  display: none;
-}
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .backup-pill[hidden] {
   display: none;
 }
 /* 0.32.0 : vers 1280 px de large, la ligne d'une surface (nom, m², 4 boutons, revêtement)
