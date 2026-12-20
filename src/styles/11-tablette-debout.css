@@ -3154,8 +3154,9 @@
 #metre-workbench .steps-sheet .steps-row.is-current .journey-num {
   background: var(--brand);
 }
-/* Pastilles des onglets : un point seulement quand il manque quelque chose (jaune). */
-#metre-workbench .tab-dot:not([data-state='warn']) {
+/* Pastilles des onglets : vert = rempli, jaune = à vérifier, rien tant que l'onglet est vide.
+   0.60.1 (AvG) : le vert revient, sans lui on ne savait plus ce qui était rempli. */
+#metre-workbench .tab-dot:not([data-state='warn']):not([data-state='ok']) {
   visibility: hidden;
 }
 
