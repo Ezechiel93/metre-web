@@ -573,15 +573,13 @@ function setupEvents() {
       resetOpening(true);
     });
   });
-  q('#mw-save').addEventListener('click', () => {
-    if (mutate(() => {})) message('Relevé enregistré sur cet appareil.');
+  // 0.58.0 (lot A) : « Enregistrer maintenant » retiré (l'enregistrement est automatique) ;
+  // Clair / Sombre retirés du menu (bouton lune / soleil) : reste le choix automatique.
+  q('#mw-theme-auto').addEventListener('click', () => {
+    const auto = (window.MetreTheme?.get() || 'auto') === 'auto';
+    window.MetreTheme?.set(auto ? effectiveTheme() : 'auto');
+    renderTheme();
   });
-  document.querySelectorAll('[data-theme-choice]').forEach((b) =>
-    b.addEventListener('click', () => {
-      window.MetreTheme?.set(b.dataset.themeChoice);
-      renderTheme();
-    }),
-  );
   q('#mw-theme-toggle').addEventListener('click', () => {
     window.MetreTheme?.set(effectiveTheme() === 'dark' ? 'light' : 'dark');
     renderTheme();
@@ -628,13 +626,13 @@ function setupEvents() {
       })
     )
       return;
-    message('Relevé repris.');
+    message('Dossier ouvert.');
   });
   q('#mw-new').addEventListener('click', () => {
     if (
       !mutate(() => {
         tab = 'geometry';
-        projects.push(U.project(C, 'Relevé ' + (projects.length + 1)));
+        projects.push(U.project(C, 'Dossier ' + (projects.length + 1)));
         active = projects.length - 1;
         selectedB = selectedF = selectedR = null;
         bulkWalls.clear();
@@ -643,9 +641,7 @@ function setupEvents() {
       })
     )
       return;
-    message(
-      'Nouveau relevé ajouté. Pour retrouver le précédent, choisissez-le dans la liste des relevés en haut.',
-    );
+    message('Nouveau dossier créé. Les autres restent dans « Mes dossiers ».');
     q('#mw-project-name').focus();
     q('#mw-project-name').select();
   });

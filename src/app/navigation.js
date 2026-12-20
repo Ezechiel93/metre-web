@@ -73,7 +73,7 @@ function checkCreation(action, data) {
   const { p, b, f, r } = ctx();
   let added = 0;
   if (action === 'add-building' || action === 'copy-building') {
-    if (p.buildings.length >= 100) throw Error('Ce relevé contient déjà 100 bâtiments.');
+    if (p.buildings.length >= 100) throw Error('Ce dossier contient déjà 100 bâtiments.');
     const source = action === 'copy-building' ? p.buildings.find((x) => x.id === data.bid) : null;
     added = source ? C.roomsIn(source).length : 1;
   }
@@ -88,7 +88,7 @@ function checkCreation(action, data) {
     added = 1;
   }
   if (C.roomsIn(p).length + added > 1000)
-    throw Error('Ce relevé atteindrait la limite de 1 000 pièces.');
+    throw Error('Ce dossier atteindrait la limite de 1 000 pièces.');
 }
 
 function mutate(fn, refresh = render, before = snapshot()) {

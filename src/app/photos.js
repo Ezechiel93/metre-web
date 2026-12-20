@@ -836,7 +836,7 @@ async function exportPhotos() {
     return;
   }
   const bytes = T.zip(entries),
-    name = fileSafe(p.name || 'releve').slice(0, 60) + '-photos.zip';
+    name = fileSafe(p.name || 'dossier').slice(0, 60) + '-photos.zip';
   const saved = await saveZipFile(name, bytes, 'photos');
   message(
     saved

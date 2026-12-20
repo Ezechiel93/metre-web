@@ -480,6 +480,8 @@ let mobEdit = null;
 // Rien n'est retiré ; une famille dépliée le reste pendant la séance.
 const MOB_SHOWN = 5;
 const mobMore = new Set();
+// Meuble compté à l'unité, ou relevé en longueur / surface (unit ml, m²…).
+const mobMeasured = (x) => !!x.unit && x.unit !== 'u';
 function mobPill(x) {
   const fronts = C.frontsText(x),
     detail = [fronts, x.note].filter((v) => v && v.trim()).join(' · ');
@@ -494,7 +496,14 @@ function mobPill(x) {
     (mobEdit === x.id) +
     '">' +
     esc(x.label || 'Sans nom') +
-    (x.qty > 1 ? ' <b>×' + x.qty + '</b>' : '') +
+    // 0.58.0 : un meuble relevé en mètres (cuisine 4,20 ml) n'est pas « ×4.2 ».
+    (mobMeasured(x)
+      ? x.qty > 0
+        ? ' <b>' + fmt(x.qty) + ' ' + esc(x.unit) + '</b>'
+        : ''
+      : x.qty > 1
+        ? ' <b>×' + x.qty + '</b>'
+        : '') +
     (isAppareil(x) && x.kind === 'Rattaché' ? ' <small>encastré</small>' : '') +
     (detail ? ' <small>' + esc(detail) + '</small>' : '') +
     '</button><button type="button" data-mob-plus class="mob-step cursor-interaction" aria-label="Un ' +
@@ -514,7 +523,7 @@ function renderMobilier(r) {
     const mine = list.filter((x) =>
         kind === 'Appareil' ? isAppareil(x) : !isAppareil(x) && (x.kind || 'Libre') === kind,
       ),
-      count = mine.reduce((a, x) => a + (x.qty > 0 ? x.qty : 1), 0);
+      count = mine.reduce((a, x) => a + (x.qty > 0 && !mobMeasured(x) ? x.qty : 1), 0);
     q('#mw-mob-count-' + key).textContent = count ? String(count) : '';
     q('#mw-mob-' + key).innerHTML = mine.length
       ? mine.map(mobPill).join('')

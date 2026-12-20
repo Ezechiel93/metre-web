@@ -29,7 +29,7 @@ function requestDeletion(kind) {
     room: 'la pièce',
     floor: 'le niveau',
     building: 'le bâtiment',
-    project: 'le relevé',
+    project: 'le dossier',
   };
   q('#mw-delete-title').textContent =
     'Supprimer ' + labels[kind] + ' « ' + target.item.name + ' » ?';
@@ -228,13 +228,13 @@ function renderEmpty() {
   const { p, b, f } = ctx();
   q('.project-identity').hidden = !p;
   q('#mw-project-name').value = p?.name || '';
-  q('#mw-context-label').textContent = 'Gestion du relevé';
+  q('#mw-context-label').textContent = 'Gestion du dossier';
   q('#mw-projects').innerHTML = projects.length
     ? projects.map((x, i) => '<option value="' + i + '">' + esc(x.name) + '</option>').join('')
-    : '<option value="">Aucun relevé</option>';
+    : '<option value="">Aucun dossier</option>';
   q('#mw-projects').value = projects.length ? String(active) : '';
   q('#mw-projects').disabled = !projects.length;
-  q('#mw-title').textContent = f?.name || b?.name || p?.name || 'Vos relevés';
+  q('#mw-title').textContent = f?.name || b?.name || p?.name || 'Vos dossiers';
   q('#mw-breadcrumb').textContent = [b?.name, f?.name].filter(Boolean).join(' / ');
   q('#mw-building-name').value = b?.name || '';
   q('#mw-floor-name').value = f?.name || '';
@@ -246,13 +246,13 @@ function renderEmpty() {
   q('#mw-empty-state').hidden = false;
   const kind = !p ? 'project' : !b ? 'building' : !f ? 'floor' : 'room';
   const titles = {
-    project: 'Aucun relevé',
-    building: 'Aucun bâtiment dans ce relevé',
+    project: 'Aucun dossier',
+    building: 'Aucun bâtiment dans ce dossier',
     floor: 'Aucun niveau dans ce bâtiment',
     room: 'Aucune pièce sur ce niveau',
   };
   const descriptions = {
-    project: 'Créez un relevé ou reprenez une sauvegarde depuis le menu Fichier.',
+    project: 'Créez un dossier ou ouvrez une sauvegarde depuis le menu Fichier.',
     building: 'Ajoutez un bâtiment pour commencer vos mesures.',
     floor: 'Ajoutez un niveau, puis ses pièces.',
     room: 'Ajoutez une pièce pour saisir ses dimensions.',
@@ -261,7 +261,7 @@ function renderEmpty() {
   q('#mw-empty-description').textContent = descriptions[kind];
   q('#mw-empty-actions').innerHTML =
     kind === 'project'
-      ? '<button data-create-project="true" class="primary cursor-interaction">+ Créer un relevé</button>'
+      ? '<button data-create-project="true" class="primary cursor-interaction">+ Nouveau dossier</button>'
       : '<button data-action="add-' +
         kind +
         '" class="primary cursor-interaction">+ Ajouter ' +

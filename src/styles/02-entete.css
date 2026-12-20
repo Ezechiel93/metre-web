@@ -94,24 +94,22 @@
 #metre-workbench .file-dropdown {
   z-index: 30;
 }
-#metre-workbench .theme-choice {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* 0.58.0 (lot A) : un seul choix dans le menu, « Clair / sombre selon l'appareil », coché ou non. */
+#metre-workbench .file-dropdown .theme-auto {
   border-top: 1px solid var(--line);
   margin-top: 6px;
-  padding-top: 8px;
+  padding-top: 10px;
 }
-#metre-workbench .theme-choice > span {
-  font-size: 12px;
+#metre-workbench .file-dropdown .theme-auto::before {
+  content: '☐';
+  margin-right: 8px;
+  font-size: 1.15em;
+  line-height: 1;
   color: var(--sub);
-  margin-right: auto;
-  padding-left: 4px;
 }
-#metre-workbench .theme-choice button[aria-pressed='true'] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
+#metre-workbench .file-dropdown .theme-auto[aria-pressed='true']::before {
+  content: '☑';
+  color: var(--brand);
 }
 #metre-workbench .theme-toggle-icon {
   display: inline-flex;

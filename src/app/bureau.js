@@ -116,7 +116,7 @@ function renderBureau(p) {
     // 0.43.0 (audit ergonomie, lot 3) : sur la tablette, ces boutons s'ouvrent en feuille du
     // bas depuis « Exporter ⌄ », l'export devis en premier, chacun avec une ligne d'aide.
     '<div class="sheet-head export-head"><b>Exporter</b><button type="button" class="primary cursor-interaction" data-export-close>✓ OK</button></div>' +
-    '<button type="button" data-export-dossier class="cursor-interaction" title="Un seul fichier avec le relevé et ses photos, à reprendre sur un autre appareil">Sauvegarder relevé + photos<small class="exp-hint">Le fichier à garder, avec les photos</small></button>' +
+    '<button type="button" data-export-dossier class="cursor-interaction" title="Un seul fichier avec le dossier et ses photos, à reprendre sur un autre appareil">Sauvegarder le dossier<small class="exp-hint">Le fichier à garder, avec les photos</small></button>' +
     (rows.some((x) => x.r.photos?.length)
       ? '<button type="button" data-export-photo-pdf class="cursor-interaction" title="Seulement les photos, rangées et nommées par pièce">Dossier photographique (PDF)<small class="exp-hint">Seulement les photos, rangées par pièce</small></button><button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)<small class="exp-hint">Les photos en fichiers, par pièce</small></button>'
       : '') +
@@ -365,7 +365,7 @@ function renderBureau(p) {
   // 0.21.0 (AvG) : sommaire des pièces (la colonne « Mes pièces » est masquée au Bureau).
   const index =
     rows.length > 1
-      ? '<nav class="bureau-index" aria-label="Pièces du relevé">' +
+      ? '<nav class="bureau-index" aria-label="Pièces du dossier">' +
         rows
           .map(
             (x) =>

@@ -213,7 +213,7 @@ function openOldReview() {
           '<label class="old-row"><input type="checkbox" data-old-id="' +
           esc(pr.id) +
           '"><span><strong>' +
-          esc(pr.name || 'Relevé sans nom') +
+          esc(pr.name || 'Dossier sans nom') +
           '</strong><small>Modifié le ' +
           esc(day(pr.updatedAt)) +
           ' · ' +
@@ -223,7 +223,7 @@ function openOldReview() {
           '</small></span></label>',
       )
       .join('') +
-    '</div><p class="fineprint" id="mw-old-warn" hidden>Suppression définitive : le relevé et ses photos ne pourront pas être récupérés.</p>' +
+    '</div><p class="fineprint" id="mw-old-warn" hidden>Suppression définitive : le dossier et ses photos ne pourront pas être récupérés.</p>' +
     '<div class="delete-actions"><button type="button" data-old-close class="cursor-interaction" autofocus>Fermer</button>' +
     '<button type="button" data-old-delete class="danger-fill cursor-interaction" disabled>Supprimer la sélection</button></div>';
   oldDialog.showModal();
@@ -274,9 +274,9 @@ function renderJourney() {
   root.dataset.view = home ? 'home' : view;
   root.dataset.step = home ? '' : currentStep();
   // Dossier en cours : son nom remplace « Métré » à côté du logo (rien n'est ajouté à l'écran).
-  const brandName = home ? 'Métré' : p.name || 'Relevé sans nom';
+  const brandName = home ? 'Métré' : p.name || 'Dossier sans nom';
   q('#mw-brand-name').textContent = brandName;
-  q('#mw-home-button').title = home ? 'Mes missions' : brandName + ' · retour à Mes missions';
+  q('#mw-home-button').title = home ? 'Mes dossiers' : brandName + ' · retour à Mes dossiers';
   if (home) {
     renderHome();
     renderOldBanner();
@@ -386,7 +386,8 @@ function setMission(key, value) {
   mutate(() => {
     const before = C.missionOf(p);
     p.mission = { ...before, [key]: value };
-    if (key === 'adresse' && value && /^(Mon relevé|Relevé \d+)$/.test(p.name)) p.name = value;
+    if (key === 'adresse' && value && /^(Mon relevé|Relevé \d+|Dossier \d+)$/.test(p.name))
+      p.name = value;
   });
 }
 function setAppel(key, value, refresh) {
@@ -503,7 +504,7 @@ function setupJourney() {
         if (view === 'work') setTab('geometry');
       })
     ) {
-      message('Mission reprise.');
+      message('Dossier repris.');
       if (fixMission) flashField(q('[data-mission="' + fixMission + '"]'));
     }
   });
@@ -511,7 +512,7 @@ function setupJourney() {
     if (
       mutate(() => {
         tab = 'geometry';
-        projects.push(U.project(C, 'Relevé ' + (projects.length + 1)));
+        projects.push(U.project(C, 'Dossier ' + (projects.length + 1)));
         active = projects.length - 1;
         selectedB = selectedF = selectedR = null;
         bulkWalls.clear();

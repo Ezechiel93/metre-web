@@ -15,7 +15,7 @@ function renderSummary(p, b, f) {
     ' bâtiment' +
     (p.buildings.length > 1 ? 's' : '');
   const levels = [
-    ['Relevé · ' + p.name, p],
+    ['Dossier · ' + p.name, p],
     ['Bâtiment · ' + placeLabel(p.buildings, b, 'Bâtiment'), b],
     ['Niveau · ' + placeLabel(b.floors, f, 'Niveau'), f],
     [(ctx().r.shape === 'facade' ? 'Façade · ' : 'Pièce · ') + ctx().r.name, ctx().r],
@@ -128,7 +128,7 @@ async function download(requested) {
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .replace(/[^a-z0-9]+/gi, '-')
-          .slice(0, 72) || 'releve') +
+          .slice(0, 72) || 'dossier') +
         suffix +
         '.' +
         kind;
@@ -153,7 +153,7 @@ async function download(requested) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/gi, '-')
-        .slice(0, 72) || 'releve') +
+        .slice(0, 72) || 'dossier') +
       suffix +
       '.' +
       kind;
@@ -166,7 +166,7 @@ async function download(requested) {
         ? lines
           ? 'Export CSV préparé, avec une ligne par quantité.'
           : 'Export CSV préparé, avec une ligne par surface ou zone.'
-        : 'Sauvegarde téléchargée. Utilisez Fichier → Reprendre une sauvegarde pour l’ouvrir.',
+        : 'Sauvegarde téléchargée. Utilisez Fichier → Ouvrir une sauvegarde pour l’ouvrir.',
     );
   } catch (e) {
     message(e.message, true);

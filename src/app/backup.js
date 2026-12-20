@@ -72,14 +72,14 @@ function renderNudge() {
   pill.title =
     '« ' +
     (target?.name || '') +
-    ' » n’est enregistré que sur cet appareil. Toucher pour le sauvegarder (relevé + photos) et le reprendre sur le PC.';
+    ' » n’est enregistré que sur cet appareil. Toucher pour sauvegarder le dossier (avec photos) et le reprendre sur le PC.';
 }
 async function exportDossier(p = ctx().p) {
   if (!p) return;
   message('Préparation de la sauvegarde…');
   const out = await T.exportDossier(p, photoBytes, APP_VERSION);
   // 0.24.0 : Métré protégé → sauvegarde chiffrée (.metre), lisible seulement avec la clé.
-  let name = fileSafe(p.name || 'releve').slice(0, 60) + '-metre.zip',
+  let name = fileSafe(p.name || 'dossier').slice(0, 60) + '-metre.zip',
     bytes = out.bytes;
   if (sealed) {
     bytes = await MetreLock.sealBackup(bytes);
@@ -93,14 +93,14 @@ async function exportDossier(p = ctx().p) {
   markSent(p);
   render();
   message(
-    'Sauvegarde prête : relevé + ' +
+    'Dossier sauvegardé, avec ' +
       out.photos +
       ' photo' +
       (out.photos > 1 ? 's' : '') +
       (out.missing
         ? ' (' + out.missing + ' absente' + (out.missing > 1 ? 's' : '') + ' sur cet appareil)'
         : '') +
-      '. Sur le PC : Fichier → Reprendre une sauvegarde.' +
+      '. Sur le PC : Fichier → Ouvrir une sauvegarde.' +
       (!sealed && out.photos ? CLEAR_PHOTOS_NOTE : ''),
     out.missing > 0,
   );
@@ -241,8 +241,8 @@ async function importBackup(file) {
   renderNudge();
   const parts = [
     at >= 0
-      ? 'Relevé remplacé par la version du fichier (l’ancienne reste récupérable avec ↶).'
-      : 'Relevé repris. Les autres relevés ont été conservés.',
+      ? 'Dossier remplacé par la version du fichier (l’ancienne reste récupérable avec ↶).'
+      : 'Dossier ouvert. Les autres dossiers ont été conservés.',
   ];
   if (ph.added)
     parts.push(

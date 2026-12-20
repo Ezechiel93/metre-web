@@ -49,11 +49,72 @@ function placeJourney() {
     } else if (place.parentElement === organize) q('#mw-tree').before(place);
   }
 }
+// ── 0.58.0 (AvG, lot A « un seul langage ») : les mesures s'écrivent 2,80 comme partout.
+// Chrome affiche toujours « 2.8 » dans un champ nombre, quelle que soit la langue. Chaque champ
+// nombre devient donc un champ texte (marqué data-num) qui AFFICHE la virgule mais dont .value
+// rend toujours le point : le reste du code (calculs, pavé, brouillons) ne voit aucune
+// différence. Un texte qui n'est pas un nombre se lit '' (comme un champ nombre de Chrome).
+// Lu au premier champ (au chargement, un fichier ne fait que déclarer).
+let NATIVE_VALUE = null;
+const NUM_RE = /^\s*-?(\d+([.,]\d*)?|[.,]\d+)\s*$/;
+const numSel = (extra = '', scope = '') =>
+  scope + 'input[type="number"]' + extra + ',' + scope + 'input[data-num]' + extra;
+const isNumField = (el) => !!el?.matches?.('input[type="number"],input[data-num]');
+// Deux décimales pour les mesures au centième (2,80 · 6,00), sauf pendant la frappe au clavier.
+function numShow(el, v) {
+  const s = String(v ?? '').trim();
+  if (!NUM_RE.test(s)) return s;
+  const dot = s.replace(',', '.');
+  if (el.dataset.num === 'dec2' && document.activeElement !== el && Number.isFinite(Number(dot)))
+    return Number(dot).toFixed(2).replace('.', ',');
+  return dot.replace('.', ',');
+}
+function numify(el) {
+  if (el.dataset.num || el.type !== 'number') return;
+  NATIVE_VALUE ||= Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const raw = NATIVE_VALUE.get.call(el);
+  el.dataset.num = el.getAttribute('step') === '0.01' ? 'dec2' : '1';
+  el.type = 'text';
+  if (!el.getAttribute('inputmode')) el.setAttribute('inputmode', 'decimal');
+  el.setAttribute('autocomplete', 'off');
+  el.spellcheck = false;
+  Object.defineProperty(el, 'value', {
+    configurable: true,
+    get() {
+      const s = NATIVE_VALUE.get.call(this);
+      // Forme canonique, comme un champ nombre : « 3,50 » se lit « 3.5 ».
+      return NUM_RE.test(s) ? String(Number(s.trim().replace(',', '.'))) : '';
+    },
+    set(v) {
+      NATIVE_VALUE.set.call(this, numShow(this, v));
+    },
+  });
+  NATIVE_VALUE.set.call(el, numShow(el, raw));
+  // Comme un champ nombre : les lettres ne s'écrivent pas.
+  el.addEventListener('beforeinput', (e) => {
+    if (e.data && /[^\d.,\s-]/.test(e.data)) e.preventDefault();
+  });
+}
+function numifyAll(scope = document) {
+  scope.querySelectorAll?.('input[type="number"]').forEach(numify);
+}
+function setupNumbers() {
+  numifyAll();
+  new MutationObserver((list) => {
+    for (const m of list)
+      for (const n of m.addedNodes)
+        if (n.nodeType === 1) n.matches('input[type="number"]') ? numify(n) : numifyAll(n);
+  }).observe(document.body, { childList: true, subtree: true });
+  // Fin de frappe au clavier (PC) : 2,8 devient 2,80.
+  document.addEventListener(
+    'blur',
+    (e) => e.target?.dataset?.num === 'dec2' && (e.target.value = e.target.value),
+    true,
+  );
+}
 // Clavier « Suivant » sur les mesures (l'Entrée enchaîne déjà les champs).
 const markNext = () =>
-  qa('input[type=number]:not([enterkeyhint])').forEach((n) =>
-    n.setAttribute('enterkeyhint', 'next'),
-  );
+  qa(numSel(':not([enterkeyhint])')).forEach((n) => n.setAttribute('enterkeyhint', 'next'));
 // Clavier ouvert : l'appli cache le haut et la barre du bas, et garde le champ tapé visible
 // juste au-dessus du clavier, avec le plan au-dessus.
 const typing = (el) =>
@@ -463,9 +524,7 @@ function effectiveTheme() {
 }
 function renderTheme() {
   const cur = window.MetreTheme ? window.MetreTheme.get() : 'auto';
-  document
-    .querySelectorAll('[data-theme-choice]')
-    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === cur)));
+  q('#mw-theme-auto')?.setAttribute('aria-pressed', String(cur === 'auto'));
   const dark = effectiveTheme() === 'dark',
     btn = q('#mw-theme-toggle');
   if (!btn) return;
@@ -723,6 +782,7 @@ function setupVisit() {
   window.visualViewport?.addEventListener('resize', keyboardCheck);
   window.addEventListener('resize', keyboardCheck);
   setupPad();
+  setupNumbers();
   root.addEventListener('focusin', (e) => {
     if (typing(e.target)) lastField = e.target;
     keyboardCheck();
@@ -763,8 +823,8 @@ function setupVisit() {
   });
   // Entrée dans une mesure : champ suivant, puis onglet suivant après la hauteur.
   q('#mw-pane-geometry').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type !== 'number') return;
-    const fields = qa('#mw-pane-geometry input[type=number]').filter(
+    if (e.key !== 'Enter' || !isNumField(e.target)) return;
+    const fields = qa(numSel('', '#mw-pane-geometry ')).filter(
       (n) => n.offsetParent !== null && !n.disabled,
     );
     const i = fields.indexOf(e.target);
@@ -851,7 +911,7 @@ let padField = null,
   padFresh = true;
 const padTouch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
 const padEligible = (el) =>
-  !!el?.matches?.('input[type="number"]') &&
+  isNumField(el) &&
   root.contains(el) &&
   (!el.readOnly || el.dataset.padRo === '1') &&
   !el.disabled &&
@@ -866,7 +926,7 @@ function padLock(el) {
   el.setAttribute('inputmode', 'none');
 }
 function padLockAll() {
-  qa('input[type="number"]').forEach((n) => padEligible(n) && padLock(n));
+  qa(numSel()).forEach((n) => padEligible(n) && padLock(n));
 }
 function padUnlockAll() {
   qa('input[data-pad-ro="1"]').forEach((n) => {
@@ -962,7 +1022,7 @@ function padSuggest(el) {
     ['0.5', '1', '2', '3', '5'].forEach((v) => add(v));
   } else if (el.closest('#mw-pane-geometry')) {
     // Murs : les longueurs déjà tapées dans la pièce (mur opposé, même côté).
-    qa('#mw-pane-geometry input[type=number]')
+    qa(numSel('', '#mw-pane-geometry '))
       .filter((n) => n !== el && n.id !== 'mw-h' && n.offsetParent !== null && Number(n.value) > 0)
       .slice(0, 4)
       .forEach((n) => add(n.value));
@@ -973,7 +1033,7 @@ function padSuggest(el) {
   return out.slice(0, 9);
 }
 function padGeoSibling(el, dir) {
-  const fields = qa('#mw-pane-geometry input[type=number]').filter(
+  const fields = qa(numSel('', '#mw-pane-geometry ')).filter(
     (n) => n.offsetParent !== null && !n.disabled,
   );
   const i = fields.indexOf(el);
@@ -982,7 +1042,7 @@ function padGeoSibling(el, dir) {
 function padSibling(dir) {
   if (!padField) return null;
   const scope = padField.closest('[role="tabpanel"], dialog, form, .card') || root;
-  const list = [...scope.querySelectorAll('input[type="number"]')].filter(
+  const list = [...scope.querySelectorAll(numSel())].filter(
     (n) => n.offsetParent !== null && !n.disabled && (!n.readOnly || n.dataset.padRo === '1'),
   );
   const i = list.indexOf(padField);
@@ -1147,7 +1207,7 @@ function setupPad() {
   root.addEventListener(
     'touchend',
     (e) => {
-      const el = e.target.closest?.('input[type="number"]'),
+      const el = e.target.closest?.(numSel()),
         t = e.changedTouches[0];
       if (!el || !padEligible(el) || !t || !touchAt) return;
       if (Math.hypot(t.clientX - touchAt[0], t.clientY - touchAt[1]) > 12) return; // défilement
@@ -1162,7 +1222,7 @@ function setupPad() {
     'pointerdown',
     (e) => {
       if (pad.hidden || pad.contains(e.target)) return;
-      if (e.target.closest?.('input[type="number"]') && e.pointerType !== 'mouse') return;
+      if (e.target.closest?.(numSel()) && e.pointerType !== 'mouse') return;
       padCommit();
       padClose();
     },

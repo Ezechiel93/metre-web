@@ -212,7 +212,7 @@ function openLeave() {
         ' ?</button></p>'
       : '') +
     (backup
-      ? '<p class="leave-backup">Ce relevé n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder relevé + photos</button></p>'
+      ? '<p class="leave-backup">Ce dossier n’est enregistré que sur cet appareil. <button type="button" data-export-dossier class="primary cursor-interaction">Sauvegarder le dossier (avec photos)</button></p>'
       : '') +
     '<div class="delete-actions"><button type="button" data-leave-stay class="cursor-interaction">Rester sur la visite</button><button type="button" data-leave-go class="' +
     (backup ? '' : 'primary ') +
