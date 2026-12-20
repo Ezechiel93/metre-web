@@ -1481,6 +1481,13 @@ body {
 #metre-workbench .file-dropdown .danger-text {
   color: var(--danger);
 }
+/* 0.57.0 (audit 20/12) : « Supprimer ce relevé » tout en bas du menu, séparé des autres
+   choix, pour ne pas le toucher par erreur en visant « À propos » ou « Sécurité ». */
+#metre-workbench .file-dropdown > #mw-delete-project {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
 #metre-workbench[data-step='visite'] .room-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -5884,17 +5891,8 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench .tap-ok[hidden] {
   display: none;
 }
-/* Tablette couchée : la colonne des pièces est basse, « Dupliquer » reste sur la même ligne
-   en icône seule (le titre le décrit). */
-#metre-workbench.is-short[data-step='visite'] .add-room-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
-  gap: 4px;
-}
-#metre-workbench.is-short[data-step='visite'] .add-room-row .add-room {
-  padding-left: 2px;
-  padding-right: 2px;
-  font-size: 13px;
-}
+/* Tablette couchée : « Dupliquer » en icône seule (le titre le décrit). La grille des boutons
+   d'ajout est plus bas (0.57.0). */
 #metre-workbench.is-short[data-step='visite'] .add-room-row .copy-room {
   grid-column: auto;
   font-size: 0;
@@ -6012,6 +6010,21 @@ html.metre-locked #mw-backup-nudge {
     flex: none;
   }
 }
+/* 0.57.0 (audit 20/12) : tablette debout ou téléphone, il restait ~20 px pour le nom du
+   dossier (« D. »). Il est masqué ; il reste visible au Bureau et dans Mes missions. */
+@media (max-width: 700px) {
+  #metre-workbench .top .brand-name {
+    display: none;
+  }
+  /* Le logo ne se laisse plus écraser (coupé à gauche au Bureau, où il y a 4 étapes). */
+  #metre-workbench .top .brandgroup {
+    flex: none;
+  }
+  /* « Annuler la suppression » grisé ne sert à rien : il ne prend la place que s'il est utile. */
+  #metre-workbench .top #mw-undo-top:disabled {
+    display: none;
+  }
+}
 /* Un chiffre et son unité restent sur la même ligne (« 45,59 m² », pas « m² » seul dessous). */
 #metre-workbench .visit-recap dd {
   white-space: nowrap;
@@ -6053,17 +6066,32 @@ html.metre-locked #mw-backup-nudge {
 #metre-workbench.is-short .backup-pill #mw-nudge-text {
   display: none;
 }
-/* La colonne faisait 140 px utiles : « + Pièce », « + Façade » et ⧉ n'y tenaient pas sur une
-   ligne (textes qui débordaient). Boutons serrés, texte un peu plus petit, une seule ligne. */
+/* 0.57.0 (audit 20/12) : la colonne fait 140 px utiles. Depuis « + Escalier » (0.38.0), quatre
+   boutons sur une ligne se chevauchaient : deux par ligne (Pièce, Façade / Escalier, ⧉). */
 #metre-workbench.is-short[data-step='visite'] .add-room-row {
-  grid-template-columns: auto auto 26px;
-  justify-content: space-between;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
 }
 #metre-workbench.is-short[data-step='visite'] .add-room-row .add-room:not(.copy-room) {
-  padding-inline: 3px;
-  font-size: 11px;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 13px;
   white-space: nowrap;
+}
+/* 0.57.0 (audit 20/12) : depuis « 🗺 Plan du logement » (0.49), l'en-tête faisait 1 160 px pour
+   1 000 : toute la page sortait par la droite (Fichier, thème, enfumage Fort / Très fort,
+   onglet Notes, bouton suivant invisibles). Étapes faites = coche seule (comme en portrait),
+   « 🗺 Plan » court, et l'en-tête ne peut plus élargir la page. */
+#metre-workbench.is-short .journey-plan-long,
+#metre-workbench.is-short .top > .journey .journey-step.is-done .journey-text {
+  display: none;
+}
+#metre-workbench.is-short .top > .journey .journey-step.is-done {
+  padding-right: 6px;
+}
+#metre-workbench.is-short .top {
+  min-width: 0;
+  max-width: 100%;
 }
 /* Tablette debout (AvG, capture 0.35.0) : la liste des pièces n'avait que 170 px entre le
    niveau et les boutons « + Pièce / + Façade / Dupliquer », qui semblaient passer par-dessus
@@ -7702,6 +7730,11 @@ html.metre-locked #mw-backup-nudge {
   font-size: 15px;
   white-space: pre;
   gap: 0;
+}
+/* 0.57.0 : sur tablette, le survol « colle » après un toucher. Le bouton Plan, arrivé sous le
+   doigt après le passage au Bureau, devenait gris clair avec texte blanc (illisible). */
+#metre-workbench .journey-plan:hover:not(:disabled) {
+  background: var(--plan);
 }
 #metre-workbench .journey-plan::before {
   content: '';

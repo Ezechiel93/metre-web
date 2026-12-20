@@ -378,7 +378,10 @@ function renderBureau(p) {
               '</button>',
           )
           .join('') +
-        '</nav><p class="bureau-copy-help muted">Cliquez sur un chiffre en m² pour le copier, puis collez-le dans Odoo.</p>'
+        '</nav><p class="bureau-copy-help muted">' +
+        // 0.57.0 : sur tablette on touche, on ne clique pas.
+        (window.matchMedia('(pointer: coarse)').matches ? 'Touchez' : 'Cliquez sur') +
+        ' un chiffre en m² pour le copier, puis collez-le dans Odoo.</p>'
       : '';
   // 0.26.0 (AvG) : suspicions plomb / amiante encore ouvertes = ce qu'il reste à demander.
   // Un toucher sur la ligne mène à la suspicion pour noter le résultat du labo.
