@@ -58,3 +58,87 @@
 #metre-workbench .exp-hint {
   display: none;
 }
+
+/* 0.64.0 : fenêtre « Plan coté (JPEG) » : aperçu, choix, rappel « image en clair ». */
+#metre-workbench .pc-dialog {
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 18px;
+}
+#metre-workbench .pc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#metre-workbench .pc-x {
+  border: 0;
+  background: none;
+  font-size: 20px;
+  color: var(--sub);
+  min-width: 40px;
+  min-height: 40px;
+}
+#metre-workbench .pc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+#metre-workbench .pc-bar > span {
+  margin-left: auto;
+}
+#metre-workbench .pc-floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#metre-workbench .pc-floor {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+#metre-workbench .pc-floor.active {
+  background: var(--brand);
+  border-color: transparent;
+  color: var(--on-brand);
+  font-weight: 700;
+}
+#metre-workbench .pc-img {
+  display: block;
+  width: 100%;
+  max-height: 56vh;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+#metre-workbench .pc-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+#metre-workbench .pc-actions button {
+  min-height: 46px;
+  font-weight: 700;
+}
+#metre-workbench .pc-actions button[hidden] {
+  display: none;
+}
+#metre-workbench .pc-dialog .fineprint {
+  margin: 8px 0 0;
+}
+#metre-workbench .pc-note {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  border: 2px solid var(--warn);
+  border-radius: 10px;
+  background: var(--warn-soft);
+  font-size: 14px;
+  line-height: 1.4;
+}

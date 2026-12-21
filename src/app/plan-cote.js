@@ -685,6 +685,125 @@ function planCoteFloors(p) {
       if (sitePlanUsed(f) && C.planLayout(f).some((x) => x.fp.measured)) out.push({ b, f });
   return out;
 }
+// 0.64.0 (AvG 21/12) : après le clic, une fenêtre d'aperçu avec de vrais choix (Enregistrer,
+// Partager sur tablette, Copier) et un rappel court : l'image est en clair (une plateforme ne lit
+// qu'un JPEG normal) et porte le nom du client + l'adresse (obligatoires pour relier le plan au
+// dossier). Métré n'envoie rien lui-même. Rien de bloquant.
+let pcItems = [],
+  pcCurrent = 0;
+const pcDesktop = () => window.MetrePlatform?.name === 'windows';
+const pcFiles = () => pcItems.map((x) => new File([x.bytes], x.name, { type: 'image/jpeg' }));
+function pcCanShare() {
+  if (pcDesktop() || !navigator.canShare || !pcItems.length) return false;
+  try {
+    return navigator.canShare({ files: pcFiles() });
+  } catch {
+    return false;
+  }
+}
+const pcKo = (n) => Math.max(1, Math.round(n / 1024)) + ' Ko';
+function pcRender() {
+  const dlg = q('#mw-pc-dialog'),
+    it = pcItems[pcCurrent];
+  if (!dlg || !it) return;
+  const tabs = q('#mw-pc-floors');
+  tabs.replaceChildren(
+    ...pcItems.map((x, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pc-floor cursor-interaction' + (i === pcCurrent ? ' active' : '');
+      b.dataset.pcFloor = String(i);
+      b.setAttribute('aria-pressed', String(i === pcCurrent));
+      b.textContent = x.label;
+      return b;
+    }),
+  );
+  tabs.hidden = pcItems.length < 2;
+  q('#mw-pc-img').src = it.url;
+  q('#mw-pc-size').textContent = pcKo(it.bytes.length) + ' · sous 1 Mo';
+  const desk = pcDesktop(),
+    many = pcItems.length > 1;
+  q('#mw-pc-save').textContent = desk ? '💾 Enregistrer sous…' : '⬇ Enregistrer';
+  q('#mw-pc-share').hidden = !pcCanShare();
+  q('#mw-pc-copy').textContent = desk ? '📋 Copier l’image' : '📋 Copier';
+  q('#mw-pc-hint').textContent = desk
+    ? many
+      ? 'Enregistrer sous : une image par étage, dans le dossier choisi. Copier : l’étage affiché.'
+      : 'Enregistrer sous : dans le dossier choisi. Copier : pour coller directement dans la plateforme.'
+    : many
+      ? 'Enregistrer : dans Téléchargements, une image par étage. Copier : l’étage affiché.'
+      : 'Enregistrer : dans Téléchargements de la tablette.';
+  q('#mw-pc-where').textContent = desk
+    ? 'La copie enregistrée reste dans le dossier choisi : supprimez-la après l’envoi.'
+    : 'Une copie reste dans Téléchargements, et l’appli choisie pour partager garde la sienne.';
+}
+function pcClose() {
+  const dlg = q('#mw-pc-dialog');
+  if (dlg?.open) dlg.close();
+}
+function pcCleanup() {
+  for (const x of pcItems) URL.revokeObjectURL(x.url);
+  pcItems = [];
+  pcCurrent = 0;
+  const img = q('#mw-pc-img');
+  if (img) img.removeAttribute('src');
+}
+function pcDownload(name, bytes) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+  a.download = name;
+  root.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function pcSave() {
+  let saved = 0;
+  for (const x of pcItems) {
+    let ok;
+    if (window.MetrePlatform?.saveJpeg) ok = await window.MetrePlatform.saveJpeg(x.name, x.bytes);
+    else {
+      pcDownload(x.name, x.bytes);
+      ok = true;
+    }
+    if (ok) saved++;
+  }
+  if (!saved) return message('Enregistrement annulé.');
+  message(
+    'Plan coté enregistré : ' +
+      saved +
+      ' image' +
+      (saved > 1 ? 's' : '') +
+      ' JPEG' +
+      (pcDesktop() ? '.' : ' dans Téléchargements.'),
+  );
+  pcClose();
+}
+async function pcShare() {
+  try {
+    await navigator.share({ files: pcFiles(), title: 'Métré — plan coté' });
+    message('Plan coté partagé.');
+    pcClose();
+  } catch (err) {
+    if (err?.name !== 'AbortError')
+      message('Partage impossible sur cet appareil : utilisez Enregistrer.', true);
+  }
+}
+async function pcCopy() {
+  const it = pcItems[pcCurrent];
+  if (!it) return;
+  try {
+    if (window.MetrePlatform?.copyImage) await window.MetrePlatform.copyImage(it.bytes);
+    else {
+      // Le presse-papiers des navigateurs n'accepte que le PNG.
+      const png = await new Promise((ok) => it.canvas.toBlob(ok, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    }
+    message('Image copiée (' + it.label + ') : collez-la dans la plateforme.');
+  } catch {
+    message('Copie impossible sur cet appareil : utilisez Enregistrer.', true);
+  }
+}
 async function exportPlanCote() {
   const { p } = ctx(),
     floors = planCoteFloors(p);
@@ -692,46 +811,46 @@ async function exportPlanCote() {
     message('Placez d’abord les pièces sur le plan d’ensemble (🗺 Plan) : l’image en part.', true);
     return;
   }
-  let saved = 0;
+  pcCleanup();
   for (const { b, f } of floors) {
     const cv = planCoteCanvas(p, b, f),
       bytes = cv && (await planCoteJpeg(cv));
     if (!bytes) continue;
-    const name =
-      [
-        fileSafe(C.missionOf(p).client || p.name || 'dossier'),
-        fileSafe(placeLabel(b.floors, f, 'Niveau')),
-        'plan-cote',
-      ]
-        .join('-')
-        .slice(0, 76) + '.jpg';
-    let ok;
-    if (window.MetrePlatform?.saveJpeg) ok = await window.MetrePlatform.saveJpeg(name, bytes);
-    else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
-      a.download = name;
-      root.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      ok = true;
-    }
-    if (ok) saved++;
+    const label = placeLabel(b.floors, f, 'Niveau'),
+      name =
+        [fileSafe(C.missionOf(p).client || p.name || 'dossier'), fileSafe(label), 'plan-cote']
+          .join('-')
+          .slice(0, 76) + '.jpg';
+    pcItems.push({
+      label: (p.buildings.length > 1 ? placeLabel(p.buildings, b, 'Bâtiment') + ' · ' : '') + label,
+      name,
+      bytes,
+      canvas: cv,
+      url: URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })),
+    });
   }
-  message(
-    saved
-      ? 'Plan coté enregistré : ' +
-          saved +
-          ' image' +
-          (saved > 1 ? 's' : '') +
-          ' JPEG (une par étage, moins de 1 Mo).'
-      : 'Enregistrement annulé.',
-  );
+  if (!pcItems.length) return message('Image impossible à fabriquer.', true);
+  pcRender();
+  const dlg = q('#mw-pc-dialog');
+  if (!dlg.open) dlg.showModal();
 }
 function setupPlanCote() {
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-export-plan-cote]'))
       exportPlanCote().catch((err) => message(err.message, true));
+  });
+  const dlg = q('#mw-pc-dialog');
+  if (!dlg) return;
+  dlg.addEventListener('close', pcCleanup);
+  dlg.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.pcFloor) {
+      pcCurrent = +t.dataset.pcFloor;
+      pcRender();
+    } else if (t.id === 'mw-pc-close') pcClose();
+    else if (t.id === 'mw-pc-save') pcSave().catch((err) => message(err.message, true));
+    else if (t.id === 'mw-pc-share') pcShare();
+    else if (t.id === 'mw-pc-copy') pcCopy();
   });
 }

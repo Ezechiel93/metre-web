@@ -338,6 +338,9 @@
         if (error?.name === 'AbortError') return false;
       }
     }
+    return download(name, blob);
+  }
+  function download(name, blob) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -354,7 +357,9 @@
     photos,
     vault: V && window.crypto?.subtle ? { call: (op, args = {}) => ops[op](args) } : undefined,
     saveZip: (name, bytes) => deliver(name, new Blob([bytes], { type: 'application/zip' })),
-    saveJpeg: (name, bytes) => deliver(name, new Blob([bytes], { type: 'image/jpeg' })),
+    // 0.64.0 : le plan coté a sa propre fenêtre (Enregistrer / Partager / Copier) ;
+    // « Enregistrer » = vrai téléchargement, sans menu de partage.
+    saveJpeg: (name, bytes) => download(name, new Blob([bytes], { type: 'image/jpeg' })),
     saveFile: (name, content) =>
       deliver(
         name,
