@@ -95,7 +95,7 @@
 }
 #metre-workbench.is-short[data-step='visite'] #mw-room-name {
   field-sizing: content;
-  min-width: 120px;
+  min-width: 3ch;
   max-width: 260px;
   width: auto;
 }
@@ -220,4 +220,19 @@
   #metre-workbench .journey-plan-long {
     display: none;
   }
+}
+/* 0.63.0 (AvG 21/12) : couchée, clavier ouvert, le plan entier tient au-dessus du pavé (le mur
+   du bas était caché dessous). */
+#metre-workbench.is-short.kb-open.is-opening[data-tab='openings'] .plan-heading,
+#metre-workbench.is-short.kb-open.is-opening[data-tab='openings'] .visit-plan #mw-draw-shape,
+#metre-workbench.is-short.kb-open.is-opening[data-tab='openings'] #mw-pane-openings .section-head,
+#metre-workbench.is-short.kb-open.is-opening[data-tab='openings']
+  #mw-pane-openings
+  .opening-choice {
+  display: none;
+}
+#metre-workbench.is-short.kb-open.is-opening[data-tab='openings'] .visit-plan .plan svg#mw-plan,
+#metre-workbench.is-short.kb-open.is-opening[data-tab='openings'] #mw-free-canvas {
+  min-height: 0;
+  height: clamp(120px, calc(100dvh - var(--pad-h, 150px) - 160px), 260px);
 }

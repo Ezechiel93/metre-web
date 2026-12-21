@@ -50,6 +50,39 @@ function openingHits(r, points, lengths) {
   }
   return html;
 }
+// Ouvertures à dessiner : celles de la pièce, avec celle du formulaire telle qu'elle est saisie.
+function omShown(r) {
+  const list = (r.openings || []).map((o) => ({ ...o, current: o.id === omSelected }));
+  if (r.id !== draftOwner || q('#mw-opening-form').hidden) return list;
+  const width = Number(q('#mw-opening-width').value),
+    draft = {
+      type: q('#mw-opening-type').value,
+      wall: q('#mw-opening-wall').value,
+      qty: Number(q('#mw-opening-qty').value) || 1,
+      current: true,
+    },
+    old = list.find((o) => o.id === editingOpening);
+  if (width > 0) draft.width = width >= 10 ? width / 100 : width; // saisie en cm
+  if (!old) return draft.width ? [...list, { id: 'draft', ...draft }] : list;
+  if (old.wall !== draft.wall) delete old.offset;
+  Object.assign(old, draft);
+  return list;
+}
+// Redessine seulement les ouvertures (pendant la frappe dans le formulaire).
+function omRepaint() {
+  const r = ctx().r;
+  if (!r) return;
+  for (const svg of qa('#mw-plan, #mw-free-canvas')) {
+    const box = svg.querySelector('.plan-openings'),
+      walls = omWalls(svg);
+    if (box && walls.length)
+      box.innerHTML = openingMarksInner(
+        r,
+        walls.map((w) => [w[0], w[1]]),
+        walls.map((w) => w[4]),
+      );
+  }
+}
 // Début de l'ouverture sur son mur (m), comme le dessin : distance relevée ou centrée.
 function omStart(o, L) {
   const w = Math.min(o.width, L);
@@ -257,6 +290,11 @@ function omUp(e) {
     // Plusieurs ouvertures identiques (×2…) : réparties sur le mur, seul le mur change.
     if (omQty(o) > 1) delete o.offset;
     else o.offset = d.target.start;
+    // Formulaire ouvert sur cette ouverture : il suit le mur choisi au doigt.
+    if (editingOpening === o.id) {
+      q('#mw-opening-wall').value = wall;
+      rememberOpening();
+    }
   });
   if (from !== wall)
     message(

@@ -336,6 +336,16 @@ const MOBILIER = {
     'Console',
     'Étagère',
     'Établi',
+    // 0.63.0 (retour terrain AvG 21/12).
+    'Table basse',
+    'Tabouret',
+    'Pouf',
+    'Lampe',
+    'Tapis',
+    'Rideaux',
+    'Matelas',
+    'Porte-manteau',
+    'Tableau / cadre',
   ],
 };
 // 0.36.0 (AvG, retours tablette lot C) : le mobilier proposé dépend de la pièce. Le type de
@@ -375,7 +385,7 @@ const PIECES = [
       'Évier',
       'Meuble colonne',
     ],
-    Libre: ['Table', 'Chaise'],
+    Libre: ['Table', 'Chaise', 'Tabouret'],
     Appareil: [
       'Réfrigérateur',
       'Four',
@@ -383,6 +393,10 @@ const PIECES = [
       'Hotte',
       'Lave-vaisselle',
       'Micro-ondes',
+      'Cafetière',
+      'Mixeur',
+      'Grille-pain',
+      'Bouilloire',
     ],
   },
   {
@@ -390,35 +404,65 @@ const PIECES = [
     nom: 'Chambre',
     re: /chambre/i,
     Rattaché: ['Placard', 'Dressing', 'Radiateur', 'Plafonnier'],
-    Libre: ['Lit', 'Table de chevet', 'Armoire', 'Commode', 'Bureau (meuble)', 'Chaise'],
+    Libre: [
+      'Lit',
+      'Matelas',
+      'Table de chevet',
+      'Armoire',
+      'Commode',
+      'Bureau (meuble)',
+      'Chaise',
+      'Lampe',
+    ],
+    Appareil: ['Télévision', 'Ordinateur', 'Lecteur DVD', 'Console de jeux'],
   },
   {
     key: 'sejour',
     nom: 'Salon / séjour',
     re: /s[ée]jour|salon|salle à manger|living/i,
     Rattaché: ['Radiateur', 'Plafonnier', 'Applique', 'Cheminée'],
-    Libre: ['Canapé', 'Fauteuil', 'Table', 'Chaise', 'Meuble TV', 'Buffet', 'Bibliothèque'],
+    Libre: [
+      'Canapé',
+      'Fauteuil',
+      'Table basse',
+      'Table',
+      'Chaise',
+      'Meuble TV',
+      'Buffet',
+      'Bibliothèque',
+      'Lampe',
+      'Tapis',
+    ],
+    Appareil: [
+      'Télévision',
+      'Lecteur DVD',
+      'Ordinateur',
+      'Console de jeux',
+      'Box internet',
+      'Enceinte / barre de son',
+    ],
   },
   {
     key: 'entree',
     nom: 'Entrée',
     re: /entr[ée]e|couloir|d[ée]gagement|palier|\bhall\b/i,
     Rattaché: ['Placard', 'Radiateur', 'Plafonnier'],
-    Libre: ['Meuble à chaussures', 'Console'],
+    Libre: ['Meuble à chaussures', 'Console', 'Porte-manteau'],
   },
   {
     key: 'buanderie',
     nom: 'Buanderie',
     re: /buanderie|cellier/i,
     Rattaché: ['Bac à laver', 'Étagère fixée', 'Placard'],
-    Appareil: ['Lave-linge', 'Sèche-linge', 'Réfrigérateur'],
+    Appareil: ['Lave-linge', 'Sèche-linge', 'Réfrigérateur', 'Congélateur', 'Fer à repasser'],
   },
   {
     key: 'bureau',
     nom: 'Bureau',
     re: /^bureau\b/i,
     Rattaché: ['Placard', 'Étagère fixée'],
-    Libre: ['Bureau (meuble)', 'Chaise', 'Bibliothèque', 'Étagère'],
+    Libre: ['Bureau (meuble)', 'Chaise', 'Bibliothèque', 'Étagère', 'Lampe'],
+    Appareil: ['Ordinateur', 'Écran', 'Imprimante', 'Box internet'],
   },
   {
     key: 'cave',
@@ -428,6 +472,88 @@ const PIECES = [
     Libre: ['Étagère', 'Établi'],
   },
 ];
+// 0.63.0 (AvG 21/12) : « Autres » ne propose que ce qui peut se trouver dans la pièce ; tout le
+// reste se trouve en tapant son nom (recherche en haut de l'onglet).
+const MOB_AUTRES = {
+  sdb: {
+    Rattaché: ['Lave-mains', 'Placard', 'Étagère fixée', 'Radiateur', 'Applique', 'Plafonnier'],
+    Libre: ['Étagère', 'Tabouret', 'Tapis', 'Panier à linge', 'Rideaux'],
+    Appareil: ['Sèche-cheveux', 'Chauffe-eau', 'Fer à repasser'],
+  },
+  wc: {
+    Rattaché: ['Radiateur', 'Placard', 'Miroir', 'Applique', 'Plafonnier'],
+    Libre: ['Étagère', 'Tapis'],
+    Appareil: ['Chauffe-eau'],
+  },
+  cuisine: {
+    Rattaché: ['Placard', 'Étagère fixée', 'Radiateur', 'Applique', 'Plafonnier'],
+    Libre: ['Buffet', 'Étagère', 'Poubelle', 'Vaisselle', 'Rideaux', 'Tapis'],
+    Appareil: [
+      'Congélateur',
+      'Robot de cuisine',
+      'Friteuse',
+      'Petit électroménager',
+      'Cave à vin',
+      'Lave-linge',
+      'Chauffe-eau',
+      'Télévision',
+    ],
+  },
+  chambre: {
+    Rattaché: ['Applique', 'Étagère fixée', 'Miroir', 'Cheminée'],
+    Libre: [
+      'Lit bébé',
+      'Bibliothèque',
+      'Étagère',
+      'Fauteuil',
+      'Meuble TV',
+      'Tapis',
+      'Rideaux',
+      'Tableau / cadre',
+    ],
+    Appareil: ['Écran', 'Imprimante', 'Enceinte / barre de son', 'Ventilateur', 'Radio-réveil'],
+  },
+  sejour: {
+    Rattaché: ['Placard', 'Étagère fixée', 'Miroir'],
+    Libre: [
+      'Pouf',
+      'Étagère',
+      'Console',
+      'Commode',
+      'Bureau (meuble)',
+      'Rideaux',
+      'Tableau / cadre',
+    ],
+    Appareil: ['Écran', 'Imprimante', 'Ventilateur', 'Climatiseur mobile', 'Aspirateur'],
+  },
+  entree: {
+    Rattaché: ['Étagère fixée', 'Miroir', 'Applique', 'Dressing'],
+    Libre: ['Commode', 'Armoire', 'Étagère', 'Tapis', 'Tableau / cadre'],
+    Appareil: ['Box internet', 'Aspirateur'],
+  },
+  buanderie: {
+    Rattaché: ['Évier', 'Radiateur', 'Plafonnier'],
+    Libre: ['Étagère', 'Armoire', 'Panier à linge', 'Table à repasser'],
+    Appareil: ['Aspirateur', 'Chauffe-eau', 'Cave à vin'],
+  },
+  bureau: {
+    Rattaché: ['Radiateur', 'Applique', 'Plafonnier', 'Dressing'],
+    Libre: ['Fauteuil', 'Armoire', 'Commode', 'Table', 'Tapis', 'Rideaux', 'Tableau / cadre'],
+    Appareil: ['Enceinte / barre de son', 'Télévision', 'Ventilateur', 'Climatiseur mobile'],
+  },
+  cave: {
+    Rattaché: ['Placard', 'Bac à laver', 'Évier', 'Plafonnier'],
+    Libre: ['Armoire', 'Table', 'Chaise', 'Vélo', 'Cartons', 'Outillage'],
+    Appareil: [
+      'Congélateur',
+      'Réfrigérateur',
+      'Lave-linge',
+      'Sèche-linge',
+      'Cave à vin',
+      'Chauffe-eau',
+    ],
+  },
+};
 // Le type choisi compte d'abord, puis le nom de la pièce (« Salle de bains 1er », « Cuisine »).
 const pieceOf = (r) =>
   PIECES.find((x) => x.re.test(r?.type || '')) || PIECES.find((x) => x.re.test(r?.name || ''));
@@ -470,11 +596,171 @@ const APPAREILS = [
   'Lave-linge',
   'Sèche-linge',
   'Petit électroménager',
+  // 0.63.0 (retour terrain AvG 21/12) : petit électroménager détaillé, image, son, informatique.
+  'Congélateur',
+  'Cafetière',
+  'Mixeur',
+  'Grille-pain',
+  'Bouilloire',
+  'Robot de cuisine',
+  'Friteuse',
+  'Aspirateur',
+  'Fer à repasser',
+  'Ventilateur',
+  'Télévision',
+  'Lecteur DVD',
+  'Console de jeux',
+  'Box internet',
+  'Enceinte / barre de son',
+  'Ordinateur',
+  'Écran',
+  'Imprimante',
 ];
-const isAppareil = (x) => APPAREILS.includes(x.label) || x.label === 'Électroménager';
+// Objets plus rares : jamais proposés en bouton hors de leur pièce, mais trouvés en tapant.
+const MOB_RARES = {
+  Rattaché: ['Volet roulant', 'Boîte aux lettres', 'Poêle', 'Insert de cheminée', 'Climatisation'],
+  Libre: [
+    'Lit bébé',
+    'Lit superposé',
+    'Canapé-lit',
+    'Sommier',
+    'Banc',
+    'Coiffeuse',
+    'Vitrine',
+    'Vaisselle',
+    'Vêtements',
+    'Linge de maison',
+    'Livres',
+    'Jouets',
+    'Panier à linge',
+    'Poubelle',
+    'Table à repasser',
+    'Table à langer',
+    'Poussette',
+    'Plante',
+    'Aquarium',
+    'Piano',
+    'Instrument de musique',
+    'Vélo',
+    'Trottinette',
+    'Cartons',
+    'Outillage',
+    'Salon de jardin',
+    'Barbecue',
+  ],
+  Appareil: [
+    'Cave à vin',
+    'Chauffe-eau',
+    'Sèche-cheveux',
+    'Radio-réveil',
+    'Climatiseur mobile',
+    'Radiateur électrique mobile',
+    'Déshumidificateur',
+    'Machine à coudre',
+    'Tablette',
+    'Téléphone',
+    'Vidéoprojecteur',
+    'Chaîne hi-fi',
+    'Appareil à raclette',
+    'Balance',
+  ],
+};
+const APPAREILS_TOUS = new Set([...APPAREILS, ...MOB_RARES.Appareil]);
+// Mots courants qui mènent au bon objet.
+const MOB_SYNONYMES = {
+  Télévision: 'tele tv televiseur ecran plat',
+  Réfrigérateur: 'frigo frigidaire',
+  'Lave-linge': 'machine a laver',
+  'Lave-vaisselle': 'machine vaisselle',
+  'Plaque de cuisson': 'gaziniere cuisiniere induction gaz',
+  Ordinateur: 'pc portable mac',
+  Écran: 'moniteur pc',
+  Cafetière: 'machine a cafe expresso nespresso',
+  Mixeur: 'blender mixer',
+  'Robot de cuisine': 'thermomix cookeo multicuiseur',
+  'Grille-pain': 'toaster',
+  'Console de jeux': 'playstation xbox nintendo ps5',
+  'Box internet': 'wifi modem routeur',
+  'Enceinte / barre de son': 'haut parleur home cinema',
+  'Lecteur DVD': 'blu ray magnetoscope',
+  Hotte: 'aspirante',
+  'Bloc WC': 'toilettes cuvette',
+  'Meuble vasque': 'lavabo evier',
+  Canapé: 'sofa divan',
+  Fauteuil: 'siege',
+  Rideaux: 'voilage store',
+  Tapis: 'moquette carpette',
+  Armoire: 'penderie',
+  Friteuse: 'airfryer',
+  'Chauffe-eau': 'ballon cumulus',
+  'Table de chevet': 'table de nuit',
+  Lampe: 'lampadaire luminaire',
+  Plafonnier: 'lustre suspension luminaire',
+  'Porte-manteau': 'patere',
+};
+const mobNorm = (v) =>
+  String(v)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+// Objets trouvés : chaque mot tapé doit commencer un mot de l'objet (ou d'un mot courant). Ceux
+// de la pièce d'abord, puis ceux dont le nom commence par la saisie.
+function mobSearch(text, r) {
+  const words = mobNorm(text).split(' ').filter(Boolean),
+    key = pieceOf(r)?.key,
+    out = [];
+  if (!words.length) return out;
+  for (const family of ['Rattaché', 'Libre', 'Appareil']) {
+    const usual = [...(pieceOf(r)?.[family] || []), ...(MOB_AUTRES[key]?.[family] || [])],
+      base = family === 'Appareil' ? APPAREILS : MOBILIER[family];
+    for (const label of new Set([...base, ...MOB_RARES[family]])) {
+      const name = mobNorm(label),
+        all = (name + ' ' + (MOB_SYNONYMES[label] || '')).split(' ');
+      if (!words.every((w) => all.some((x) => x.startsWith(w)))) continue;
+      out.push({
+        label,
+        kind: family === 'Appareil' ? 'Libre' : family,
+        rank: (name.startsWith(words.join(' ')) ? 0 : 2) + (usual.includes(label) ? 0 : 1),
+      });
+    }
+  }
+  return out.sort((a, b) => a.rank - b.rank).slice(0, 8);
+}
+function renderMobSearch() {
+  const typed = q('#mw-mob-search').value.trim(),
+    found = mobSearch(typed, ctx().r),
+    own = typed.charAt(0).toUpperCase() + typed.slice(1),
+    chip = (label, kind, text) =>
+      '<button type="button" class="chip cursor-interaction" data-mob-add="' +
+      esc(label) +
+      '" data-kind="' +
+      kind +
+      '">+ ' +
+      esc(text) +
+      '</button>';
+  q('#mw-mob-found').hidden = !typed;
+  q('#mw-mob-found').innerHTML = !typed
+    ? ''
+    : found.map((x) => chip(x.label, x.kind, x.label)).join('') +
+      (found.some((x) => mobNorm(x.label) === mobNorm(typed))
+        ? ''
+        : (found.length ? '' : '<p class="muted">Pas dans la liste, tu peux l’ajouter :</p>') +
+          chip(own, 'Libre', '« ' + own + ' » (libre)') +
+          chip(own, 'Rattaché', '« ' + own + ' » (fixe)'));
+}
+const isAppareil = (x) => APPAREILS_TOUS.has(x.label) || x.label === 'Électroménager';
 // Meubles à façades : on demande tout de suite portes et tiroirs (cuisine haute ou basse).
 const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$|^Meuble colonne$/.test(label);
-const MEUBLE_LABELS = [...MOBILIER.Rattaché, ...MOBILIER.Libre, ...APPAREILS];
+const MEUBLE_LABELS = [
+  ...new Set([
+    ...MOBILIER.Rattaché,
+    ...MOBILIER.Libre,
+    ...APPAREILS,
+    ...Object.values(MOB_RARES).flat(),
+  ]),
+];
 let mobEdit = null;
 // 0.32.0 (AvG, ergonomie lot 3) : 5 boutons par famille, les autres derrière « Autres ▾ ».
 // Rien n'est retiré ; une famille dépliée le reste pendant la séance.
@@ -515,6 +801,7 @@ function renderMobilier(r) {
   const list = r.meubles || [],
     piece = pieceOf(r);
   renderMobRoom(r);
+  renderMobSearch();
   for (const [kind, key] of [
     ['Rattaché', 'rattache'],
     ['Libre', 'libre'],
@@ -531,7 +818,8 @@ function renderMobilier(r) {
     const addKind = kind === 'Appareil' ? 'Libre' : kind,
       family = kind === 'Appareil' ? APPAREILS : MOBILIER[kind],
       first = piece ? piece[kind] || [] : family.slice(0, MOB_SHOWN),
-      names = [...new Set([...first, ...family])],
+      // Pièce connue : « Autres » reste dans la pièce ; sinon toute la famille.
+      names = [...new Set([...first, ...(piece ? MOB_AUTRES[piece.key][kind] : family)])],
       // Pièce connue : seulement ses meubles habituels (même aucun), le reste dans « Autres ».
       folded = !mobMore.has(key) && names.length > first.length + 1,
       shown = folded ? first : names;
@@ -801,7 +1089,13 @@ function setupNotes() {
     if (btn.hasAttribute('data-mob-add')) {
       const label = btn.dataset.mobAdd,
         kind = btn.dataset.kind,
+        searched = !!btn.closest('#mw-mob-found'),
         same = label && (ctx().r.meubles || []).find((x) => x.label === label && x.kind === kind);
+      // Objet trouvé : le champ se vide et reste prêt pour l'objet suivant.
+      if (searched) {
+        q('#mw-mob-search').value = '';
+        q('#mw-mob-search').focus();
+      }
       // Retoucher un meuble déjà noté en compte un de plus, plutôt qu'une seconde ligne.
       if (same) mutate(() => (same.qty = (same.qty > 0 ? same.qty : 1) + 1));
       else {
@@ -846,6 +1140,13 @@ function setupNotes() {
       mobEdit = null;
       renderMobilier(ctx().r);
     }
+  });
+  q('#mw-mob-search').addEventListener('input', renderMobSearch);
+  // Entrée ajoute le premier objet trouvé (ou l'objet tapé s'il n'est pas dans la liste).
+  q('#mw-mob-search').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    q('#mw-mob-found [data-mob-add]')?.click();
   });
   q('#mw-pane-notes').addEventListener('click', (e) => {
     const btn = e.target.closest('button');

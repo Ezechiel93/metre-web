@@ -234,7 +234,12 @@ let pickedWall = null;
 function fitPlan(svg, fresh = false) {
   // #mw-plan est redessiné avec son propre cadre : on le reprend comme cadre complet.
   if (fresh && svg.id === 'mw-plan') delete svg.dataset.fullBox;
-  const crop = root.classList.contains('is-opening') && matchMedia('(max-width: 900px)').matches;
+  // 0.63.0 : onglet Ouvertures, le plan reste en haut, petit et recadré ; couché, clavier ouvert.
+  const crop = matchMedia('(max-width: 900px)').matches
+    ? root.dataset.tab === 'openings'
+    : root.classList.contains('is-opening') &&
+      root.classList.contains('is-short') &&
+      root.classList.contains('kb-open');
   if (!crop) {
     if (svg.dataset.fullBox) svg.setAttribute('viewBox', svg.dataset.fullBox);
     delete svg.dataset.fullBox;
@@ -735,6 +740,26 @@ function setupVisit() {
   q('.room-title').prepend(q('#mw-room-name'));
   q('#mw-room-name').setAttribute('aria-label', 'Nom de la pièce');
   q('.room-identity').remove();
+  // 0.63.0 (AvG 21/12) : dire où l'on change le nom, sans changer le menu. Feuille « Pièces » :
+  // un titre au-dessus du champ et un au-dessus de la liste ; ailleurs, un crayon à côté du nom.
+  const nameHint = document.createElement('label'),
+    namePen = document.createElement('button'),
+    listHint = document.createElement('p');
+  nameHint.className = 'room-name-hint';
+  nameHint.htmlFor = 'mw-room-name';
+  nameHint.textContent = '✎ Nom de cette pièce';
+  namePen.type = 'button';
+  namePen.id = 'mw-room-name-pen';
+  namePen.className = 'room-name-pen cursor-interaction';
+  namePen.textContent = '✎';
+  namePen.title = 'Changer le nom de la pièce';
+  namePen.setAttribute('aria-label', namePen.title);
+  namePen.addEventListener('click', editRoomName);
+  q('.room-title').prepend(nameHint);
+  q('#mw-room-name').after(namePen);
+  listHint.className = 'room-list-hint';
+  listHint.textContent = 'Aller à une autre pièce';
+  q('#mw-tree').before(listHint);
   q('.workspace-context .room-metrics').after(q('.smoke-block'));
   prevRoom.type = 'button';
   prevRoom.id = 'mw-prev-room';
@@ -1257,7 +1282,7 @@ function renderRoomBar(r) {
   // 0.59.0 (lot B) : une seule ligne, le nom et « 1/2 ». L'état ne s'affiche que s'il manque
   // quelque chose (● en jaune) ; le niveau et « complet » restent dans la liste des pièces.
   roomPick.innerHTML =
-    '<span class="rp-text"><b></b><small class="rp-pos"></small></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
+    '<span class="rp-text"><b></b><span class="rp-pen" title="Changer le nom">✎</span><small class="rp-pos"></small></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
   roomPick.querySelector('b').textContent = r.name || 'Pièce sans nom';
   const small = roomPick.querySelector('small');
   small.textContent = i + 1 + '/' + f.rooms.length;
@@ -1285,6 +1310,11 @@ function renderRoomBar(r) {
     'aria-label',
     'Niveau d’enfumage : ' + (lvl !== null ? C.ENFUMAGE[lvl] : 'à renseigner'),
   );
+}
+function editRoomName() {
+  const n = q('#mw-room-name');
+  n.focus();
+  n.select();
 }
 const stepsSheet = document.createElement('div');
 function renderStepsSheet() {
@@ -1401,9 +1431,11 @@ function setupTabletBar() {
   sheetHead.innerHTML =
     '<b>Pièces</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button>';
   q('.shell > aside')?.prepend(sheetHead);
-  roomPick.addEventListener('click', () => {
+  roomPick.addEventListener('click', (e) => {
     root.classList.remove('smoke-open');
     root.classList.toggle('rooms-open');
+    // Toucher le crayon : la feuille s'ouvre avec le nom prêt à être retapé.
+    if (e.target.closest('.rp-pen') && root.classList.contains('rooms-open')) editRoomName();
   });
   smokePill.addEventListener('click', () => {
     root.classList.remove('rooms-open');

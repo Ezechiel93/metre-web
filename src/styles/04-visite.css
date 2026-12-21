@@ -1591,16 +1591,76 @@
 }
 
 /* 0.7.3 : le plan de la pièce est le dessin ; ouvertures posées sur les murs. */
-#metre-workbench .plan-opening {
-  stroke-width: 7;
+#metre-workbench .plan-openings line {
+  pointer-events: none;
   stroke-linecap: butt;
 }
+#metre-workbench .plan-opening-edge {
+  stroke-width: 15;
+}
+#metre-workbench .plan-opening {
+  stroke-width: 9;
+}
+#metre-workbench .plan-opening-edge.door {
+  stroke: #e86f00;
+}
 #metre-workbench .plan-opening.door {
-  stroke: light-dark(#4a5058, #d8dde3);
+  stroke: #ffd9b3;
+}
+#metre-workbench .plan-opening-edge.window {
+  stroke: var(--brand);
 }
 #metre-workbench .plan-opening.window {
-  stroke: var(--brand);
-  stroke-opacity: 0.55;
+  stroke: #fff;
+}
+#metre-workbench .plan-openings .plan-opening-current {
+  stroke: #ffc21a;
+  stroke-width: 27;
+  stroke-linecap: round;
+}
+/* Mobilier : recherche d'un objet. */
+#metre-workbench .mob-search {
+  margin-bottom: 12px;
+}
+#metre-workbench .mob-search label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+#metre-workbench .mob-search input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 16px;
+}
+#metre-workbench .mob-search .mob-add:not([hidden]) {
+  margin-top: 10px;
+}
+#metre-workbench .mob-search .mob-add p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+/* Nom de la pièce : crayon à côté du titre. */
+#metre-workbench .room-name-hint,
+#metre-workbench .room-list-hint {
+  display: none;
+}
+#metre-workbench .room-name-pen {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--brand);
+  font-size: 18px;
+}
+#metre-workbench:not([data-step='visite']) .room-name-pen {
+  display: none;
 }
 #metre-workbench #mw-free-board[hidden],
 #metre-workbench .plan-box .plan[hidden] {
@@ -3871,10 +3931,9 @@
   stroke: #ffd25a;
   stroke-opacity: 0.25;
 }
-#metre-workbench .plan-opening-hit.is-selected {
-  stroke: #ffd25a;
-  stroke-opacity: 0.55;
-  stroke-width: 18;
+/* Formulaire ouvert : le mur s'y choisit, la barre des flèches ferait doublon. */
+#metre-workbench.is-opening .opening-move {
+  display: none;
 }
 #metre-workbench .is-moving-opening,
 #metre-workbench .is-moving-opening .plan-opening-hit {
