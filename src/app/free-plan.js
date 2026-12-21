@@ -79,36 +79,42 @@ let freeShowShapes = false;
 // Numéros d'angles seulement quand des diagonales sont à mesurer (contour non orthogonal).
 // Ouvertures posées sur le plan : un trait épais sur le mur, à sa distance réelle (ou centré si
 // la distance n'est pas relevée). Portes en orange, fenêtres en bleu clair.
+// 0.63.0 (AvG 21/12) : dessinées PAR-DESSUS les murs colorés (elles étaient cachées dessous), en
+// cadre comme sur le plan d'ensemble : porte orange, fenêtre bleue. L'ouverture en cours de
+// saisie suit le formulaire (mur, largeur) et elle est entourée de jaune.
 function openingMarks(r, points, lengths) {
+  return '<g class="plan-openings">' + openingMarksInner(r, points, lengths) + '</g>';
+}
+function openingMarksInner(r, points, lengths) {
   let html = '';
-  for (const o of r.openings || []) {
+  for (const o of omShown(r)) {
     const i = String(o.wall || '').charCodeAt(4) - 65,
       a = points[i],
       b = points[(i + 1) % points.length],
       L = lengths[i];
     if (!a || !b || !(L > 0) || !(o.width > 0)) continue;
-    const w = Math.min(o.width, L),
-      start = Number.isFinite(o.offset) && o.offset >= 0 ? Math.min(o.offset, L - w) : (L - w) / 2,
-      t0 = start / L,
-      t1 = (start + w) / L,
-      at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
-      [x1, y1] = at(t0),
-      [x2, y2] = at(t1),
-      door = /porte/i.test(o.type);
+    const [x1, y1, x2, y2] = omSpanPoints([...a, ...b, L], omStart(o, L), Math.min(o.width, L)),
+      kind = spIsWindow(o.type) || /porte-fen/i.test(o.type) ? 'window' : 'door',
+      line = (cls) =>
+        '<line class="' +
+        cls +
+        '" data-opening-id="' +
+        esc(o.id || '') +
+        '" x1="' +
+        x1 +
+        '" y1="' +
+        y1 +
+        '" x2="' +
+        x2 +
+        '" y2="' +
+        y2 +
+        '"';
     html +=
-      '<line class="plan-opening' +
-      (door ? ' door' : ' window') +
-      '" data-opening-id="' +
-      esc(o.id || '') +
-      '" x1="' +
-      x1 +
-      '" y1="' +
-      y1 +
-      '" x2="' +
-      x2 +
-      '" y2="' +
-      y2 +
-      '"><title>' +
+      (o.current ? line('plan-opening-current') + '/>' : '') +
+      line('plan-opening-edge ' + kind) +
+      '/>' +
+      line('plan-opening ' + kind) +
+      '><title>' +
       esc(o.type + ' ' + fmt(o.width) + ' m' + (o.qty > 1 ? ' × ' + o.qty : '')) +
       '</title></line>';
   }
@@ -223,12 +229,12 @@ function drawFreeCanvas(r) {
   if (data.closed) {
     const pts = points.map((p) => [p.x, p.y]);
     html += wallStateMarkup(r, C.measure(r), pts);
-    html += openingMarks(
+    html += openingHits(
       r,
       pts,
       points.map((p) => p.length),
     );
-    html += openingHits(
+    html += openingMarks(
       r,
       pts,
       points.map((p) => p.length),

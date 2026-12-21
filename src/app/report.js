@@ -46,7 +46,9 @@ function reportPlan(r, lines) {
   const svg = q('#mw-plan').cloneNode(true);
   svg.removeAttribute('id');
   svg
-    .querySelectorAll('.plan-pick, .plan-opening-hit, .plan-walls-data, .plan-wall-target')
+    .querySelectorAll(
+      '.plan-pick, .plan-opening-hit, .plan-opening-current, .plan-walls-data, .plan-wall-target',
+    )
     .forEach((n) => n.remove());
   svg.querySelectorAll('*').forEach((n) => {
     for (const a of [...n.attributes])

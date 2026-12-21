@@ -225,6 +225,7 @@ function openingText() {
   q('#mw-opening-submit').textContent = editingOpening ? 'Enregistrer' : 'Ajouter ' + what;
 }
 function previewOpening() {
+  omRepaint();
   q('#mw-opening-offset-wrap').hidden = !openingSlope();
   const read = (k) => {
       const v = q('#mw-opening-' + k).value.trim();

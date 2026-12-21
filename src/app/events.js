@@ -234,6 +234,8 @@ function setupEvents() {
     if (d.openingEdit) {
       const o = ctx().r.openings.find((x) => x.id === d.openingEdit);
       editingOpening = o.id;
+      // 0.63.0 : « Modifier » montre aussi l'ouverture sur le plan (cadre jaune, flèches).
+      if (omSelected !== o.id) omSelect(o.id);
       draftOwner = ctx().r.id;
       q('#mw-opening-type').value = o.type;
       q('#mw-opening-wall').value = o.wall;
@@ -512,6 +514,11 @@ function setupEvents() {
     if (openingSlope())
       o.offset =
         q('#mw-opening-offset').value.trim() === '' ? NaN : Number(q('#mw-opening-offset').value);
+    // Ouverture déjà déplacée sur le plan : modifier ses mesures ne la remet pas au milieu.
+    else {
+      const old = r.openings.find((x) => x.id === o.id);
+      if (old && old.wall === o.wall && Number.isFinite(old.offset)) o.offset = old.offset;
+    }
     // Valeurs saisies en cm (ex. 60 pour 0,60 m) : converties si c'est la seule façon de tenir.
     const g0 = C.geometry(r);
     const cm = g0.error ? null : C.openingInCm(r, o, g0.lengths[o.wall.charCodeAt(4) - 65]);
@@ -541,7 +548,9 @@ function setupEvents() {
       );
     }
     const candidate = C.copy(r);
-    candidate.openings = candidate.openings.filter((x) => x.id !== o.id).concat(o);
+    const at = candidate.openings.findIndex((x) => x.id === o.id);
+    if (at < 0) candidate.openings.push(o);
+    else candidate.openings[at] = o;
     const m = C.measure(candidate);
     if (!m.valid) {
       q('#mw-opening-error').textContent =
