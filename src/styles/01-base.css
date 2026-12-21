@@ -295,6 +295,12 @@ html {
   color-scheme: light dark;
   height: 100%;
 }
+/* 0.63.1 (retour terrain AvG 21/12) : sur la tablette, tirer la page vers le bas une fois en haut
+   la rechargeait (geste de Chrome), et Métré redemandait le code. Geste désactivé. */
+html,
+body {
+  overscroll-behavior: none;
+}
 html[data-theme='light'] {
   color-scheme: light;
 }

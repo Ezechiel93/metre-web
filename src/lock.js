@@ -140,14 +140,19 @@ const MetreLock = (() => {
     const card = el(
       'div',
       { class: 'lock-body', tabindex: '-1', 'data-focus': true },
-      icon ? el('div', { class: 'lock-icon', 'aria-hidden': 'true' }) : brand(),
+      // 0.63.1 (retour terrain AvG 21/12) : liens en haut à droite, loin des touches du pavé.
+      el(
+        'div',
+        { class: 'lock-top' },
+        icon ? el('div', { class: 'lock-icon', 'aria-hidden': 'true' }) : brand(),
+        links,
+      ),
       el('h2', {}, title),
       text ? el('p', { class: 'lock-text' }, text) : null,
       dots,
       counter,
       live,
       keys,
-      el('div', { class: 'lock-links' }, links),
     );
     return card;
   }
@@ -439,7 +444,7 @@ const MetreLock = (() => {
           icon: true,
           title: 'Métré est verrouillé',
           text: 'Tape ton code.',
-          links: [link('Code oublié ? Utiliser la clé de secours', () => forgot())],
+          links: [link('Code oublié ?', () => forgot())],
           onPin: async (pin) => {
             try {
               await call(op, { pin });
