@@ -120,6 +120,9 @@ function renderBureau(p) {
     (rows.some((x) => x.r.photos?.length)
       ? '<button type="button" data-export-photo-pdf class="cursor-interaction" title="Seulement les photos, rangées et nommées par pièce">Dossier photographique (PDF)<small class="exp-hint">Seulement les photos, rangées par pièce</small></button><button type="button" data-export-photos class="cursor-interaction">Photos (ZIP)<small class="exp-hint">Les photos en fichiers, par pièce</small></button>'
       : '') +
+    (planCoteFloors(p).length
+      ? '<button type="button" data-export-plan-cote class="cursor-interaction" title="Une image JPEG légère par étage, cotée, pour les plateformes">Plan coté (JPEG)<small class="exp-hint">Une image par étage, moins de 1 Mo</small></button>'
+      : '') +
     '<button type="button" data-export-report class="cursor-interaction" title="Plan, surfaces, notes et photos de chaque pièce, sans prix">Rapport de visite (PDF)<small class="exp-hint">Plans, surfaces, notes et photos, sans prix</small></button><button type="button" data-export="lines" class="cursor-interaction">Lignes détaillées (CSV)<small class="exp-hint">Tout le détail, mur par mur</small></button><button type="button" data-export="devis" class="primary cursor-interaction">Exporter pour le devis (CSV)<small class="exp-hint">Pour Odoo : une ligne par surface et par action</small></button></div></div>';
   // 0.10.3 : un revêtement manquant est une alerte (il compte pour le devis), pas le support.
   const noFinish = rows

@@ -354,6 +354,7 @@
     photos,
     vault: V && window.crypto?.subtle ? { call: (op, args = {}) => ops[op](args) } : undefined,
     saveZip: (name, bytes) => deliver(name, new Blob([bytes], { type: 'application/zip' })),
+    saveJpeg: (name, bytes) => deliver(name, new Blob([bytes], { type: 'image/jpeg' })),
     saveFile: (name, content) =>
       deliver(
         name,

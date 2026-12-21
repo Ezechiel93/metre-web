@@ -1435,6 +1435,64 @@ const MetreCore = (() => {
       return { x: m.x, y: m.y, kind: m.kind };
     });
   }
+  // 0.62.0 (AvG 21/12) : étages alignés grâce à l'escalier. Rang d'un niveau d'après son nom
+  // (RDC = 0, « 1er étage » ou « R+1 » = 1, Sous-sol = -1) ; null si le nom ne le dit pas.
+  function levelRank(name) {
+    const s = String(name || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (/^(rdc|rez[ -]?de[ -]?chaussee)$/.test(s)) return 0;
+    let m = /^r ?\+ ?(\d{1,2})$/.exec(s) || /^(\d{1,2}) ?(er|re|e|eme|ieme)?( etage)?$/.exec(s);
+    if (m) return +m[1];
+    if (/^(sous[ -]?sol|r ?- ?1)$/.test(s)) return -1;
+    m = /^r ?- ?(\d)$/.exec(s);
+    return m ? -m[1] : null;
+  }
+  // Même niveau : même rang, sinon même nom (« Combles » = « combles »).
+  function sameLevel(a, b) {
+    const ra = levelRank(a),
+      rb = levelRank(b);
+    if (ra !== null || rb !== null) return ra === rb;
+    const n = (x) =>
+      String(x || '')
+        .trim()
+        .toLowerCase();
+    return !!n(a) && n(a) === n(b);
+  }
+  // Cages d'escalier d'un bâtiment : la pièce (rangée sur l'étage home) et les autres étages
+  // qu'elle dessert d'après les noms de ses niveaux (RDC, R+1…). Rien d'enregistré.
+  function stairLinks(b) {
+    const out = [];
+    for (const home of b?.floors || [])
+      for (const r of home.rooms || []) {
+        if (r.shape !== 'stair' || !Array.isArray(r.stair?.levels)) continue;
+        const names = r.stair.levels.map((lv) => lv.name);
+        const floors = b.floors.filter(
+          (f) => f !== home && names.some((n) => sameLevel(n, f.name)),
+        );
+        if (floors.length) out.push({ r, home, floors });
+      }
+    return out;
+  }
+  // Étage juste en dessous, seulement s'il est aligné avec celui-ci par une même cage d'escalier.
+  // « Combles » se pose sur le plus haut étage numéroté.
+  function floorBelow(b, f) {
+    const rank = (x) =>
+      /^combles?$/i.test(String(x.name || '').trim())
+        ? Math.max(0, ...b.floors.map((y) => levelRank(y.name) ?? -Infinity)) + 1
+        : levelRank(x.name);
+    const rf = rank(f);
+    if (rf === null) return null;
+    for (const s of stairLinks(b)) {
+      const set = [s.home, ...s.floors];
+      if (!set.includes(f)) continue;
+      const below = set.find((g) => g !== f && rank(g) === rf - 1);
+      if (below) return below;
+    }
+    return null;
+  }
   // Pièces de l'étage posées sur le plan : place enregistrée, sinon rangement automatique en
   // rangées sous les pièces déjà placées (comme un tableau, rien n'est enregistré).
   function planLayout(f) {
@@ -1634,6 +1692,7 @@ const MetreCore = (() => {
               id: uid(),
               name: text(f.name),
               ...(f.marks !== undefined ? { marks: parsePlanMarks(f.marks) } : {}),
+              ...(f.under === false ? { under: false } : {}),
               rooms: f.rooms.map((v) => {
                 if (++count > 1000) throw Error('Relevé trop volumineux.');
                 const r = {
@@ -2864,6 +2923,10 @@ const MetreCore = (() => {
     planLayout,
     parsePlace,
     parsePlanMarks,
+    levelRank,
+    sameLevel,
+    stairLinks,
+    floorBelow,
     stepIssues,
     draftNumber,
     parseDraft,

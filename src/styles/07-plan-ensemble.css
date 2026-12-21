@@ -179,3 +179,45 @@
   color: var(--sub);
   font-size: 14px;
 }
+/* 0.62.0 : portes et fenêtres déplacées sur le plan d'ensemble, étages alignés par l'escalier. */
+#metre-workbench .sp-op-hit {
+  stroke: transparent;
+  stroke-width: 26px;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: grab;
+}
+#metre-workbench .sp-op-glow {
+  stroke: #ffcf33;
+  stroke-width: 14px;
+  stroke-linecap: round;
+  opacity: 0.75;
+  pointer-events: none;
+}
+#metre-workbench .sp-op-preview {
+  stroke: var(--brand);
+  stroke-width: 9px;
+  stroke-linecap: round;
+  opacity: 0.85;
+  pointer-events: none;
+}
+#metre-workbench .sp-svg.is-moving-op .sp-op-glow {
+  stroke-dasharray: 4 4;
+}
+#metre-workbench .sp-ghost {
+  cursor: not-allowed;
+}
+#metre-workbench .sp-ghost text,
+#metre-workbench .sp-layer-under {
+  pointer-events: none;
+}
+#metre-workbench .sp-under-toggle {
+  color: #6a3fc9;
+  border-color: #6a3fc9;
+}
+#metre-workbench .sp-under-toggle.on {
+  background: light-dark(#efe9fb, #2c2340);
+}
+#metre-workbench .sp-op-name {
+  font-size: 14px;
+}

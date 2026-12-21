@@ -26,6 +26,7 @@ const openAbout = () => {
   setupRoom();
   setupStair();
   setupSitePlan();
+  setupPlanCote();
   setupOpeningMove();
   setupSupports();
   setupNotes();
