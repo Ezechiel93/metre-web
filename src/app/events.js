@@ -196,22 +196,6 @@ function setupEvents() {
       askPlace = null;
       return;
     }
-    if (d.treatment) {
-      mutate(() => {
-        const r = ctx().r;
-        C.measure(r).rows.forEach((s) =>
-          r.surfaces[s.key].zones.forEach((z) => (z.treat = d.treatment === 'all')),
-        );
-      });
-      return;
-    }
-    if (d.editZones) {
-      zoneWall = d.editZones;
-      editorOpen = true;
-      renderSurfaces(ctx().r, C.measure(ctx().r));
-      q('#mw-zone-wall').focus();
-      return;
-    }
     if (d.zonePick !== undefined) {
       mutate(() => {
         const z = ctx().r.surfaces[zoneWall]?.zones[+d.zonePick];
@@ -606,7 +590,6 @@ function setupEvents() {
       if (!ok) message('Impossible d’ouvrir le dossier des sauvegardes.', true);
     });
   }
-  q('#mw-export').addEventListener('click', () => download('csv'));
   q('#mw-import').addEventListener('click', () => q('#mw-file').click());
   if (typeof MetreLock !== 'undefined' && MetreLock.available) {
     q('#mw-security').hidden = false;
@@ -625,20 +608,6 @@ function setupEvents() {
     } finally {
       q('#mw-file').value = '';
     }
-  });
-  q('#mw-projects').addEventListener('change', (e) => {
-    if (
-      !mutate(() => {
-        tab = 'geometry';
-        active = +e.target.value;
-        selectedB = selectedF = selectedR = null;
-        bulkWalls.clear();
-        editorOpen = false;
-        resetOpening();
-      })
-    )
-      return;
-    message('Dossier ouvert.');
   });
   q('#mw-new').addEventListener('click', () => {
     if (
@@ -665,14 +634,6 @@ function setupEvents() {
   q('#mw-editor-close').addEventListener('click', () => {
     editorOpen = false;
     q('#mw-zones-panel').hidden = true;
-  });
-  q('#mw-next').addEventListener('click', () => {
-    const TABS = tabsNow();
-    requestTab(TABS[Math.min(TABS.length - 1, TABS.indexOf(tab) + 1)]);
-  });
-  q('#mw-back').addEventListener('click', () => {
-    const TABS = tabsNow();
-    setTab(TABS[Math.max(0, TABS.indexOf(tab) - 1)]);
   });
   qa('[data-tab]').forEach((n) =>
     n.addEventListener('keydown', (e) => {

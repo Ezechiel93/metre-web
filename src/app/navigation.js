@@ -147,7 +147,6 @@ function setTab(value) {
   root.dataset.tab = tab;
   q('#mw-head-ceiling-tile').hidden = tab === 'summary';
   q('.side-total').hidden = tab === 'summary';
-  const index = TABS.indexOf(tab);
   // Visite (0.9.0, demande AvG) : un onglet = une section, le plan reste à droite. Le long
   // défilement de 0.7.0 rendait la visite longue et compliquée sur ordinateur.
   qa('[data-tab]').forEach((n) => {
@@ -175,28 +174,6 @@ function setTab(value) {
     // « + Pièce suivante » seulement en fin de pièce : le bas reste simple pendant la saisie.
     q('#mw-add-next-room').hidden = !!after || !!nextRoomOf();
   }
-  q('#mw-back').hidden = index === 0;
-  q('#mw-next').hidden = index === TABS.length - 1;
-  q('#mw-next').textContent =
-    {
-      geometry: 'Ouvertures →',
-      openings: 'Traitements →',
-      surfaces: 'Mobilier →',
-      mobilier: TABS.includes('humidite') ? 'Humidité →' : 'Carnet →',
-      humidite: 'Carnet →',
-      notes: 'Bureau →',
-    }[tab] || '';
-  q('#mw-next').disabled = false;
-  q('#mw-step-hint').textContent =
-    {
-      geometry: 'Toutes les mesures sont en mètres',
-      openings: 'Sans ouverture ? Passez à la suite.',
-      surfaces: 'Seules les surfaces cochées seront à traiter',
-      mobilier: 'Mobilier fixe et libre',
-      humidite: 'Valeurs en %, sans seuil',
-      notes: 'Notes et quantités de la pièce',
-      summary: 'Sauvegarde locale sur cet appareil',
-    }[tab] || '';
   if (q('#mw-journey')) renderJourney();
 }
 const measureChoice = document.createElement('div');

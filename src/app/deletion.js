@@ -215,8 +215,6 @@ function renderDeletionControls() {
       (lastDeleted.replaced ? ' » : ancienne version remplacée.' : ' » supprimé.')
     : '';
   q('#mw-backup').disabled = !p;
-  const total = p ? C.totals(p) : null;
-  q('#mw-export').disabled = !total || !total.valid || total.count === 0;
   qa('[data-action="add-building"]').forEach((n) => (n.disabled = !p));
   qa('[data-action="add-floor"]').forEach((n) => (n.disabled = !b));
   qa('[data-action="add-room"]').forEach((n) => (n.disabled = !f));
@@ -229,18 +227,12 @@ function renderEmpty() {
   q('.project-identity').hidden = !p;
   q('#mw-project-name').value = p?.name || '';
   q('#mw-context-label').textContent = 'Gestion du dossier';
-  q('#mw-projects').innerHTML = projects.length
-    ? projects.map((x, i) => '<option value="' + i + '">' + esc(x.name) + '</option>').join('')
-    : '<option value="">Aucun dossier</option>';
-  q('#mw-projects').value = projects.length ? String(active) : '';
-  q('#mw-projects').disabled = !projects.length;
   q('#mw-title').textContent = f?.name || b?.name || p?.name || 'Vos dossiers';
   q('#mw-breadcrumb').textContent = [b?.name, f?.name].filter(Boolean).join(' / ');
   q('#mw-building-name').value = b?.name || '';
   q('#mw-floor-name').value = f?.name || '';
   q('#mw-head-ceiling-tile').hidden = true;
   q('.steps').hidden = true;
-  q('.next-bar').hidden = true;
   qa('[role="tabpanel"]').forEach((n) => (n.hidden = true));
   q('#mw-errors').textContent = '';
   q('#mw-empty-state').hidden = false;
