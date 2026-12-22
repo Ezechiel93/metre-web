@@ -179,7 +179,7 @@ function omRenderBar() {
         (Number.isFinite(o.offset) ? '' : ' disabled') +
         '>↺ Au milieu</button>') +
     (changed ? '<button type="button" data-om-undo class="om-text">↶ Annuler</button>' : '') +
-    '<button type="button" data-om-close class="om-close" aria-label="Terminer le déplacement">×</button>';
+    '<button type="button" data-om-close class="om-close primary" aria-label="Terminer le déplacement">✓ OK</button>';
   // Sens des flèches : à l'écran (gauche/droite ou haut/bas), quel que soit le sens du mur.
   if (wl) {
     const forward = vertical ? wl[3] > wl[1] : wl[2] > wl[0];

@@ -275,6 +275,10 @@ function renderJourney() {
   const p = ctx().p;
   const home = view === 'home' || !p;
   q('#mw-home').hidden = !home;
+  // Menu Fichier : sur « Mes dossiers », aucun dossier n'est ouvert à sauvegarder ou supprimer.
+  q('#mw-go-home').hidden = home;
+  q('#mw-backup').hidden = home;
+  q('#mw-delete-project').hidden = home;
   q('#mw-journey').hidden = home;
   q('#mw-page-mission').hidden = home || view !== 'mission';
   q('#mw-page-appel').hidden = home || view !== 'appel';
@@ -491,10 +495,11 @@ function setupJourney() {
     }
   });
   qa('[data-step]').forEach((n) => n.addEventListener('click', () => goStep(n.dataset.step)));
-  q('#mw-home-button').addEventListener('click', () => {
-    view = 'home';
-    render();
-  });
+  for (const id of ['#mw-home-button', '#mw-go-home'])
+    q(id).addEventListener('click', () => {
+      view = 'home';
+      render();
+    });
   q('#mw-home-list').addEventListener('click', (e) => {
     const card = e.target.closest('[data-open-project]');
     if (!card) return;

@@ -23,7 +23,7 @@ function renderHumidite(r) {
     keys = humSurfaces(r);
   if (!keys.includes(humSurface)) humSurface = keys[0];
   q('#mw-hum-list').innerHTML = list.length
-    ? '<table class="hum-table"><thead><tr><th>N°</th><th>Où</th><th class="number">Valeur</th><th><span class="sr-only">Retirer</span></th></tr></thead><tbody>' +
+    ? '<table class="hum-table"><thead><tr><th>N°</th><th>Où</th><th class="number">Valeur</th><th><span class="sr-only">Supprimer</span></th></tr></thead><tbody>' +
       list
         .map(
           (x, i) =>
@@ -33,11 +33,15 @@ function renderHumidite(r) {
             esc(C.humiditeLabel(x.surface)) +
             '</td><td class="number"><b>' +
             esc(pct(x.valeur)) +
-            '</b></td><td class="number"><button type="button" class="link-action cursor-interaction" data-hum-remove="' +
-            esc(x.id) +
-            '" aria-label="Retirer le relevé ' +
-            (i + 1) +
-            '">✕</button></td></tr>',
+            '</b></td><td class="number">' +
+            trashBtn(
+              'data-hum-remove="' +
+                esc(x.id) +
+                '" aria-label="Supprimer le relevé ' +
+                (i + 1) +
+                '"',
+            ) +
+            '</td></tr>',
         )
         .join('') +
       '</tbody></table>'
@@ -262,9 +266,9 @@ function renderSusp(r) {
               esc(C.suspicionOuLabel(y.ou)) +
               '</b> <span>' +
               (suspText(y) || '<i>suite à préciser</i>') +
-              '</span></button><button type="button" class="link-action cursor-interaction" data-susp-remove="' +
-              esc(y.id) +
-              '" aria-label="Retirer la suspicion">✕</button></li>',
+              '</span></button>' +
+              trashBtn('data-susp-remove="' + esc(y.id) + '" aria-label="Supprimer la suspicion"') +
+              '</li>',
           )
           .join('') +
         '</ul>'
@@ -295,8 +299,9 @@ function renderSusp(r) {
                 '</span></label>'
               : '')
           : '') +
-        '<div class="susp-actions"><button type="button" class="cursor-interaction" data-susp-photo>📷 Photo du matériau</button><button type="button" class="primary cursor-interaction" data-susp-close>OK</button></div></div>'
+        '<div class="susp-actions"><button type="button" class="cursor-interaction" data-susp-photo><i data-lucide="camera" aria-hidden="true"></i>Photo du matériau</button><button type="button" class="primary cursor-interaction" data-susp-close>✓ OK</button></div></div>'
       : '');
+  refreshIcons();
 }
 // Toutes les suspicions du relevé, pour le Bureau et le départ du chantier.
 function allSuspicions(p) {

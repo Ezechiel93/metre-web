@@ -12,8 +12,8 @@ let sitePlan = null;
 const SP_SNAP = 0.05;
 const SP_PRINT_SMOKE = ['#2f8a4e', '#c99a00', '#e07800', '#c62d1f', '#3b2420'];
 const SP_MARK = {
-  feu: { icon: '🔥', label: 'Départ du feu', color: '#c62d1f' },
-  eau: { icon: '💧', label: 'Départ des eaux', color: '#1f5fbf' },
+  feu: { icon: '🔥', sign: 'flame', label: 'Départ du feu', color: '#c62d1f' },
+  eau: { icon: '💧', sign: 'droplets', label: 'Départ des eaux', color: '#1f5fbf' },
 };
 // Épaisseur de cloison (mètres) : écart laissé par l'aimant entre deux pièces voisines.
 const SP_WALL = 0.1;
@@ -1097,7 +1097,7 @@ function renderSitePlan() {
     ? spOpBar(f, op)
     : sel
       ? '<button type="button" class="cursor-interaction" data-sp-rotate>↻ Tourner</button>' +
-        '<button type="button" class="cursor-interaction" data-sp-flip>⇄ Retourner</button>' +
+        '<button type="button" class="cursor-interaction" data-sp-flip><i data-lucide="flip-horizontal-2" aria-hidden="true"></i>Miroir</button>' +
         '<button type="button" class="primary cursor-interaction" data-sp-open="' +
         esc(sel.r.id) +
         '">Ouvrir ' +
@@ -1118,7 +1118,7 @@ function renderSitePlan() {
                   : 'Touchez le plan à l’endroit du ' +
                     (sitePlan.arm === 'feu' ? 'départ du feu.' : 'départ des eaux.')
                 : overlaps
-                  ? '⚠ Des pièces se chevauchent (en rouge) : touchez « 🧲 Ranger » ou faites-les glisser.'
+                  ? '⚠ Des pièces se chevauchent (en rouge) : touchez « Recoller » ou faites-les glisser.'
                   : ghost
                     ? '🔒 L’escalier est posé sur ' +
                       esc(placeLabel(b.floors, ghost.home, 'Niveau')) +
@@ -1163,8 +1163,9 @@ function renderSitePlan() {
           '" aria-pressed="' +
           (sitePlan.arm === k) +
           '">' +
-          v.icon +
-          ' ' +
+          '<i data-lucide="' +
+          v.sign +
+          '" aria-hidden="true"></i>' +
           esc(v.label) +
           '</button>',
       )
@@ -1173,7 +1174,7 @@ function renderSitePlan() {
     (sitePlan.arm === 'porte' ? ' on' : '') +
     '" data-sp-arm="porte" aria-pressed="' +
     (sitePlan.arm === 'porte') +
-    '" title="Poser une porte sur un mur : elle est créée dans les deux pièces">🚪 Porte</button>' +
+    '" title="Poser une porte sur un mur : elle est créée dans les deux pièces"><i data-lucide="door-open" aria-hidden="true"></i>Porte</button>' +
     (align.below
       ? '<button type="button" class="sp-arm sp-under-toggle cursor-interaction' +
         (f.under !== false ? ' on' : '') +
@@ -1186,8 +1187,8 @@ function renderSitePlan() {
         '</button>'
       : '') +
     (sitePlan.undoTidy
-      ? '<button type="button" class="sp-arm cursor-interaction" data-sp-untidy>↶ Annuler le rangement</button>'
-      : '<button type="button" class="sp-arm cursor-interaction" data-sp-tidy title="Recolle les pièces placées à leurs voisines">🧲 Ranger</button>') +
+      ? '<button type="button" class="sp-arm cursor-interaction" data-sp-untidy title="Remet les pièces où elles étaient">↶ Annuler</button>'
+      : '<button type="button" class="sp-arm cursor-interaction" data-sp-tidy title="Recolle les pièces placées à leurs voisines"><i data-lucide="magnet" aria-hidden="true"></i>Recoller</button>') +
     '</div><div class="sp-canvas' +
     (sitePlan.arm ? ' is-arm' : '') +
     '"><svg class="sp-svg" viewBox="' +
@@ -1212,6 +1213,7 @@ function renderSitePlan() {
     '</div><div class="sp-actions">' +
     actions +
     '</div>';
+  refreshIcons();
 }
 // ── 0.62.0 (AvG 21/12) : portes et fenêtres déplacées sur le plan d'ensemble ─────────────
 // Même geste que sur le plan de la pièce (0.56.0) : on la touche, on la glisse le long des murs
@@ -1274,7 +1276,7 @@ function spOpApply(f, sel, i, start) {
       if (start === null) delete o.offset;
       else o.offset = start;
       sdFollow(it, o, twin);
-      // « Annuler le rangement » ne reprend plus une porte déplacée depuis.
+      // « Annuler » (après « Recoller ») ne reprend plus une porte déplacée depuis.
       if (sitePlan.undoDoors)
         sitePlan.undoDoors = sitePlan.undoDoors.filter(
           (p) => p.oid !== o.id && p.oid !== twin?.o.id,
@@ -1476,7 +1478,7 @@ function spFaces(points, ox, oy) {
   });
   return out;
 }
-// « Ranger » : recolle chaque pièce déjà placée à ses voisines (petits écarts de 40 cm au plus),
+// « Recoller » : recolle chaque pièce déjà placée à ses voisines (petits écarts de 40 cm au plus),
 // en partant de la plus grande, et sort une pièce qui en chevauche une autre en la déplaçant le
 // moins possible (cloison de 10 cm gardée). Rien d'enregistré pour les pièces jamais placées.
 function spTidy(f) {
@@ -1833,7 +1835,7 @@ function spClick(e) {
     const before = new Map(f.rooms.filter((r) => r.plan).map((r) => [r.id, { ...r.plan }])),
       moves = spTidy(f);
     if (!moves.size) {
-      message('Placez d’abord quelques pièces : « Ranger » les recolle ensuite.', false);
+      message('Placez d’abord quelques pièces : « Recoller » les colle ensuite.', false);
       return;
     }
     const links = C.stairLinks(ctx().b),

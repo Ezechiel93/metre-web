@@ -11,7 +11,7 @@ const C = MetreCore,
   qa = (s) => [...root.querySelectorAll(s)],
   storageKey = 'metre-workbench-v2';
 // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-const APP_VERSION = '0.67.2';
+const APP_VERSION = '0.68.0';
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -195,6 +195,11 @@ function ctx() {
   selectedR = r?.id || null;
   return { p, b, f, r };
 }
+// 0.68.0 : supprimer = toujours la même corbeille rouge (`attrs` : data-…, aria-label).
+const trashBtn = (attrs) =>
+  '<button type="button" class="icon-action trash-action cursor-interaction" ' +
+  attrs +
+  '><i data-lucide="trash-2" aria-hidden="true"></i></button>';
 function refreshIcons() {
   if (typeof lucide !== 'undefined')
     lucide.createIcons({ attrs: { width: 16, height: 16, 'stroke-width': 1.7 } });

@@ -405,7 +405,7 @@ function sdUndoCreate(f, sel) {
     sitePlan.op = null;
   }, sdRefresh);
 }
-// Places des portes d'un étage, pour « Annuler le rangement ».
+// Places des portes d'un étage, pour « Annuler » après « Recoller ».
 const sdPlaces = (f) =>
   f.rooms.flatMap((r) =>
     (r.openings || []).map((o) => ({

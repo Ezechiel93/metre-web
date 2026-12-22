@@ -50,11 +50,6 @@
   background: var(--panel);
   border: 1px solid var(--line);
 }
-#metre-workbench .export-choices {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 #metre-workbench .quantity-summary,
 #metre-workbench .summary-section {
   overflow-x: auto;

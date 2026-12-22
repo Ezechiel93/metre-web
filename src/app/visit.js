@@ -1470,7 +1470,7 @@ function setupTabletBar() {
   bureauBar.className = 'bureau-bar';
   bureauBar.innerHTML =
     '<button type="button" data-export-dossier class="cursor-interaction"><i data-lucide="save" aria-hidden="true"></i>Sauvegarder</button>' +
-    '<button type="button" class="primary export-open cursor-interaction" data-export-open aria-label="Exporter : devis, rapport, lignes, sauvegarde"><span>Exporter</span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i></button>';
+    '<button type="button" class="primary export-open cursor-interaction" data-export-open aria-label="Exporter : devis, rapport, lignes"><span>Exporter</span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i></button>';
   root.append(bureauBar);
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-export-open]')) {
