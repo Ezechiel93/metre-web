@@ -1913,7 +1913,11 @@ const MetreCore = (() => {
                     bottom: num(o.bottom),
                     qty: num(o.qty),
                   };
-                  if (o.offset !== undefined) out.offset = num(o.offset);
+                  if (o.offset !== undefined) {
+                    out.offset = num(o.offset);
+                    // 0.65.0 : place trouvée par le plan d'ensemble (porte commune).
+                    if (o.auto === true) out.auto = true;
+                  }
                   if (!(
                     out.width > 0 &&
                     out.height > 0 &&

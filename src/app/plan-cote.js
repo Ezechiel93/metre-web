@@ -281,18 +281,23 @@ function planCoteCanvas(p, b, f) {
     c.stroke();
   }
   // Ouvertures : cadre orange (porte) ou trait bleu (fenêtre) dans l'épaisseur du mur.
+  // Porte commune : un seul cadre, d'une face à l'autre de la cloison.
+  const shared = sdDrawn(items),
+    px = X(1) - X(0);
   for (const it of items) {
     if (!it.fp.measured) continue;
     for (const g of spOpeningGeo(it, it.points)) {
+      if (shared.skip.has(g.o)) continue;
       const a = [X(g.p0[0]), Y(g.p0[1])],
         z = [X(g.p1[0]), Y(g.p1[1])],
         n = g.n,
-        d = 7;
+        d = 7,
+        far = d + (shared.frame.has(g.o) ? shared.frame.get(g.o) * px : 0);
       c.beginPath();
       c.moveTo(a[0] + n[0] * d, a[1] + n[1] * d);
       c.lineTo(z[0] + n[0] * d, z[1] + n[1] * d);
-      c.lineTo(z[0] - n[0] * d, z[1] - n[1] * d);
-      c.lineTo(a[0] - n[0] * d, a[1] - n[1] * d);
+      c.lineTo(z[0] - n[0] * far, z[1] - n[1] * far);
+      c.lineTo(a[0] - n[0] * far, a[1] - n[1] * far);
       c.closePath();
       c.fillStyle = '#ffffff';
       c.fill();

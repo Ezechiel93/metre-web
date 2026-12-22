@@ -135,7 +135,16 @@ function omSelect(id) {
 function omCommit(fn) {
   const o = omOpening();
   if (!o) return;
-  mutate(() => fn(o));
+  // Porte commune à deux pièces (plan d'ensemble) : celle d'en face suit.
+  const { f, r } = ctx(),
+    items = C.planLayout(f).filter((x) => x.placed),
+    it = items.find((x) => x.r === r),
+    twin = it && spOpTwin(items, it, o);
+  mutate(() => {
+    fn(o);
+    if (it) sdFollow(it, o, twin);
+    else delete o.auto;
+  });
 }
 function omRenderBar() {
   const o = omOpening();
