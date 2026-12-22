@@ -512,7 +512,7 @@ function setupJourney() {
         if (view === 'work') setTab('geometry');
       })
     ) {
-      message('Dossier repris.');
+      message('');
       if (fixMission) flashField(q('[data-mission="' + fixMission + '"]'));
     }
   });

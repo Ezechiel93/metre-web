@@ -374,7 +374,9 @@ function renderOpenings(r, m) {
           fmt(C.openingArea(o)) +
           ' m²</strong><div class="opening-item-actions"><button data-opening-edit="' +
           o.id +
-          '" class="quiet edit-action cursor-interaction"><span aria-hidden="true">✎</span> Modifier</button><button data-opening-remove="' +
+          '" class="quiet edit-action cursor-interaction">' +
+          PEN +
+          'Modifier</button><button data-opening-remove="' +
           o.id +
           '" class="icon-action trash-action cursor-interaction" aria-label="Retirer ' +
           esc(o.type) +

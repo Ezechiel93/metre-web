@@ -244,6 +244,7 @@ function renderEmpty() {
   qa('[role="tabpanel"]').forEach((n) => (n.hidden = true));
   q('#mw-errors').textContent = '';
   q('#mw-empty-state').hidden = false;
+  renderRoomBar(null);
   const kind = !p ? 'project' : !b ? 'building' : !f ? 'floor' : 'room';
   const titles = {
     project: 'Aucun dossier',

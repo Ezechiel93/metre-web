@@ -154,15 +154,24 @@ function allWallsHtml(m, walls, unfold, compact = false) {
         html: '<span>Différent selon les murs</span>' + CHEVRON,
       };
   const ok = walls.every((w) => w.zones.every((z) => z.valid));
+  // 0.67.0 : sur la tablette, le bouton est à côté des m² (sous « Murs », il les décalait).
+  const toggle =
+    '<button type="button" class="walls-toggle cursor-interaction" data-walls-toggle aria-expanded="' +
+    unfold +
+    '">' +
+    (unfold ? 'Regrouper' : walls.length + ' murs') +
+    '<i class="chev' +
+    (unfold ? ' is-up' : '') +
+    '" aria-hidden="true"></i></button>';
   return (
     '<div class="surface-tile all-walls' +
     (unfold ? ' is-unfolded' : '') +
     (compact ? ' is-compact' : '') +
-    '"><span class="all-walls-label">Murs<button type="button" class="walls-toggle cursor-interaction" data-walls-toggle aria-expanded="' +
-    unfold +
-    '">' +
-    (unfold ? 'Regrouper ▴' : walls.length + ' murs ▾') +
-    '</button></span><strong class="surface-area">' +
+    '"><span class="all-walls-label">Murs' +
+    (compact ? '' : toggle) +
+    '</span>' +
+    (compact ? toggle : '') +
+    '<strong class="surface-area">' +
     area(ok ? m.wallNet : NaN) +
     '</strong>' +
     (compact
@@ -227,7 +236,7 @@ function actPillHtml(key, name, [cls, text]) {
     esc(text) +
     '">' +
     esc(text) +
-    '<i aria-hidden="true">⌄</i></button>'
+    '<i class="chev" aria-hidden="true"></i></button>'
   );
 }
 function wallRowHtml(r, s, open = false) {
