@@ -1,0 +1,420 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+// 0.65.0 (AvG 22/12) : une porte entre deux pièces = une seule porte sur le plan d'ensemble.
+// Chaque pièce garde sa propre ouverture (chaque face est déduite de son mur), mais les deux
+// sont reconnues, mises face à face et déplacées ensemble. Le plan ne change jamais une mesure
+// (largeur, hauteur) : seulement la place le long du mur.
+//   o.offset absent   : porte jamais placée (dessinée au milieu de son mur) ;
+//   o.auto === true   : place trouvée par l'appli, elle peut encore la changer ;
+//   o.offset sans auto : place choisie par l'utilisateur, elle sert de référence.
+// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
+// chargé avant src/app.js ; voir docs/architecture.md.
+
+// Deux murs se font face si l'épaisseur entre eux ne dépasse pas SD_GAP (mètres).
+const SD_GAP = 0.3;
+// Portes placées à la main des deux côtés : reconnues comme la même jusqu'à cet écart.
+const SD_REACH = 1;
+const SD_WIDTHS = [0.63, 0.73, 0.83, 0.93];
+const sdFloats = (o) => !Number.isFinite(o.offset) || o.auto === true;
+const sdSloped = (it, i) => C.wallProfile(it.r, C.wallKey(i)).sloped;
+const sdClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// Mur i d'une pièce : origine, direction u, normale n vers l'intérieur, longueur.
+function sdWall(it, i) {
+  const pts = it.points,
+    a = pts[i],
+    b = pts[(i + 1) % pts.length],
+    len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  let area = 0;
+  pts.forEach((p, k) => {
+    const q = pts[(k + 1) % pts.length];
+    area += p[0] * q[1] - q[0] * p[1];
+  });
+  const s = area > 0 ? 1 : -1;
+  return { a, u, n: [-u[1] * s, u[0] * s], len };
+}
+// Portion commune de deux murs qui se font face, en mètres le long du mur A ; toB / toA passent
+// d'une position le long d'un mur à la position en face.
+function sdFacing(itA, i, itB, j) {
+  const A = sdWall(itA, i),
+    B = sdWall(itB, j);
+  if (A.n[0] * B.n[0] + A.n[1] * B.n[1] > -0.98) return null;
+  const dx = B.a[0] - A.a[0],
+    dy = B.a[1] - A.a[1],
+    gap = -(dx * A.n[0] + dy * A.n[1]);
+  if (gap < -0.15 || gap > SD_GAP) return null;
+  const t0 = dx * A.u[0] + dy * A.u[1],
+    dir = A.u[0] * B.u[0] + A.u[1] * B.u[1] > 0 ? 1 : -1,
+    end = t0 + dir * B.len,
+    lo = Math.max(0, Math.min(t0, end)),
+    hi = Math.min(A.len, Math.max(t0, end));
+  if (hi - lo < 0.4) return null;
+  return { lo, hi, gap, A, B, toB: (t) => (t - t0) * dir, toA: (t) => t0 + dir * t };
+}
+// Positions possibles du centre, le long de A, pour que les deux portes tiennent dans leur mur.
+function sdRange(face, wa, wb) {
+  const e1 = face.toA(wb / 2),
+    e2 = face.toA(face.B.len - wb / 2),
+    lo = Math.max(wa / 2, Math.min(e1, e2)),
+    hi = Math.min(face.A.len - wa / 2, Math.max(e1, e2));
+  return hi >= lo - 1e-9 ? [lo, Math.max(lo, hi)] : null;
+}
+function sdDoors(items) {
+  const out = [];
+  for (const it of items) {
+    if (!it.fp.measured || it.r.shape === 'stair') continue;
+    for (const g of spOpeningGeo(it, it.points))
+      if (g.kind === 'door' && (g.o.qty || 1) === 1) out.push({ it, o: g.o, i: g.i, w: g.w, g });
+  }
+  return out;
+}
+// Portes communes déjà face à face (centres à moins de 35 cm) : [{ a, b, gap }], chaque porte
+// dans une seule paire.
+function sdPairs(items) {
+  const doors = sdDoors(items),
+    found = [],
+    used = new Set(),
+    mid = (g) => [(g.p0[0] + g.p1[0]) / 2, (g.p0[1] + g.p1[1]) / 2];
+  for (let x = 0; x < doors.length; x++)
+    for (let y = x + 1; y < doors.length; y++) {
+      const a = doors[x],
+        b = doors[y];
+      if (a.it.r === b.it.r) continue;
+      if (a.g.n[0] * b.g.n[0] + a.g.n[1] * b.g.n[1] > -0.9) continue;
+      const p = mid(a.g),
+        q = mid(b.g),
+        d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (d < 0.35)
+        found.push({ a, b, d, gap: (p[0] - q[0]) * a.g.n[0] + (p[1] - q[1]) * a.g.n[1] });
+    }
+  return found
+    .sort((p, q) => p.d - q.d)
+    .filter((p) => {
+      if (used.has(p.a.o) || used.has(p.b.o)) return false;
+      used.add(p.a.o).add(p.b.o);
+      return true;
+    });
+}
+// Dessin : la première porte d'une paire porte le cadre (à travers toute la cloison), l'autre
+// n'est pas redessinée.
+function sdDrawn(items) {
+  const frame = new Map(),
+    skip = new Set();
+  for (const p of sdPairs(items)) {
+    const [main, other] = p.a.w >= p.b.w ? [p.a, p.b] : [p.b, p.a];
+    frame.set(main.o, Math.max(0.1, p.gap));
+    skip.add(other.o);
+  }
+  return { frame, skip };
+}
+// Pièce voisine en face d'une porte (portion de mur commune assez longue pour elle).
+function sdNeighbour(items, it, o) {
+  const g = spOpeningGeo(it, it.points).find((x) => x.o === o);
+  if (!g || g.kind !== 'door' || (o.qty || 1) > 1) return null;
+  const c = g.start + g.w / 2;
+  let best = null;
+  for (const other of items) {
+    if (other.r === it.r || !other.fp.measured || ['circle', 'stair'].includes(other.r.shape))
+      continue;
+    other.points.forEach((_, j) => {
+      const face = sdFacing(it, g.i, other, j),
+        range = face && sdRange(face, g.w, g.w);
+      if (!range || c < range[0] - 0.02 || c > range[1] + 0.02) return;
+      if (!best || Math.abs(face.gap) < Math.abs(best.face.gap))
+        best = { it: other, j, face, c: sdClamp(c, range[0], range[1]) };
+    });
+  }
+  return best;
+}
+// Remet les portes face à face. only : seulement les paires de cette pièce ; floatOnly : ne
+// touche pas aux portes placées à la main. Renvoie le nombre de portes communes et déplacées.
+function sdJoin(f, { only = null, floatOnly = false } = {}) {
+  const items = C.planLayout(f).filter((x) => x.placed),
+    doors = sdDoors(items),
+    cands = [];
+  for (let x = 0; x < doors.length; x++)
+    for (let y = x + 1; y < doors.length; y++) {
+      const a = doors[x],
+        b = doors[y];
+      if (a.it.r === b.it.r) continue;
+      if (only && a.it.r.id !== only && b.it.r.id !== only) continue;
+      const face = sdFacing(a.it, a.i, b.it, b.i),
+        range = face && sdRange(face, a.w, b.w);
+      if (!range) continue;
+      const ta = a.g.start + a.w / 2,
+        tb = face.toA(b.g.start + b.w / 2),
+        d = Math.abs(ta - tb),
+        fa = sdFloats(a.o) && !sdSloped(a.it, a.i),
+        fb = sdFloats(b.o) && !sdSloped(b.it, b.i),
+        inside = (t) => t > face.lo - 0.1 && t < face.hi + 0.1;
+      if ((!fa && !inside(ta)) || (!fb && !inside(tb))) continue;
+      if (!fa && !fb && (d > SD_REACH || (floatOnly && d > 0.03))) continue;
+      if (sdSloped(a.it, a.i) && sdSloped(b.it, b.i) && d > 0.03) continue;
+      cands.push({
+        a,
+        b,
+        face,
+        range,
+        ta,
+        tb,
+        d,
+        fa,
+        fb,
+        // Déjà en face, puis placées à la main et proches, puis la largeur la plus ressemblante.
+        cost: d <= 0.03 ? -1 : !fa && !fb ? d : 2 + Math.abs(a.w - b.w) * 5 + d * 0.05,
+      });
+    }
+  cands.sort((p, q) => p.cost - q.cost);
+  const used = new Set(),
+    settled = new Set(doors.filter((x) => !sdFloats(x.o)).map((x) => x.o));
+  let joined = 0,
+    moved = 0;
+  const busy = (door, face, side) =>
+    spOpeningGeo(door.it, door.it.points)
+      .filter((g) => g.i === door.i && g.o !== door.o && (g.kind !== 'door' || settled.has(g.o)))
+      .map((g) => {
+        const s = [g.start, g.start + g.w];
+        return side ? s.map(face.toA).sort((x, y) => x - y) : s;
+      });
+  for (const p of cands) {
+    if (used.has(p.a.o) || used.has(p.b.o)) continue;
+    const { a, b, face } = p;
+    if (p.d > 0.03) {
+      let t;
+      if (!p.fa || !p.fb) {
+        // Une place choisie à la main fait foi ; deux : celle du mur le plus court.
+        const fromA =
+          !p.fa && !p.fb
+            ? sdSloped(a.it, a.i) || (!sdSloped(b.it, b.i) && face.A.len <= face.B.len)
+            : !p.fa;
+        t = sdClamp(fromA ? p.ta : p.tb, p.range[0], p.range[1]);
+        sdPut(fromA ? b : a, fromA ? face.toB(t) : t);
+      } else {
+        const lo = Math.max(p.range[0], face.lo),
+          hi = Math.min(p.range[1], face.hi),
+          want = sdClamp((face.lo + face.hi) / 2, p.range[0], p.range[1]),
+          half = Math.max(a.w, b.w) / 2 + 0.05,
+          blocks = [...busy(a, face, false), ...busy(b, face, true)],
+          free = [want, ...blocks.flatMap(([s, e]) => [s - half, e + half])]
+            .filter(
+              (v) =>
+                v >= Math.min(lo, want) - 1e-9 &&
+                v <= Math.max(hi, want) + 1e-9 &&
+                blocks.every(([s, e]) => v + half <= s + 0.051 || v - half >= e - 0.051),
+            )
+            .sort((x, y) => Math.abs(x - want) - Math.abs(y - want));
+        if (!free.length) continue;
+        t = free[0];
+        sdPut(a, t);
+        sdPut(b, face.toB(t));
+      }
+      moved++;
+    }
+    used.add(a.o).add(b.o);
+    settled.add(a.o).add(b.o);
+    joined++;
+  }
+  return { joined, moved };
+}
+// Place trouvée par l'appli : centre t le long du mur, au centimètre.
+function sdPut(door, t) {
+  const len = sdWall(door.it, door.i).len;
+  door.o.offset = omRound(sdClamp(t - door.w / 2, 0, len - door.w));
+  door.o.auto = true;
+}
+// La porte d'en face suit celle qui vient d'être déplacée (twin = résultat de spOpTwin avant).
+function sdFollow(it, o, twin) {
+  delete o.auto;
+  if (!twin) return false;
+  const near = sdNeighbourWall(it, o, twin);
+  if (!near) return false;
+  twin.o.wall = C.wallKey(near.j);
+  twin.o.offset = omRound(sdClamp(near.t - twin.o.width / 2, 0, near.len - twin.o.width));
+  delete twin.o.auto;
+  return true;
+}
+function sdNeighbourWall(it, o, twin) {
+  const g = spOpeningGeo(it, it.points).find((x) => x.o === o);
+  if (!g) return null;
+  let best = null;
+  twin.it.points.forEach((_, j) => {
+    const face = sdFacing(it, g.i, twin.it, j);
+    if (!face || twin.o.width > face.B.len) return;
+    const c = g.start + g.w / 2;
+    if (c < face.lo - 0.1 || c > face.hi + 0.1) return;
+    if (!best || Math.abs(face.gap) < best.gap)
+      best = { j, t: face.toB(c), len: face.B.len, gap: Math.abs(face.gap) };
+  });
+  return best;
+}
+// Aimant pendant le glissement : porte voisine encore seule, presque en face.
+function sdSnap(items, it, o, target, tol) {
+  const paired = new Set(sdPairs(items).flatMap((p) => [p.a.o, p.b.o]));
+  let best = null;
+  for (const m of sdDoors(items)) {
+    if (m.it.r === it.r || paired.has(m.o)) continue;
+    const face = sdFacing(it, target.i, m.it, m.i);
+    if (!face) continue;
+    const t = face.toA(m.g.start + m.w / 2),
+      d = Math.abs(t - target.start - o.width / 2);
+    if (t < o.width / 2 - 0.01 || t > face.A.len - o.width / 2 + 0.01) continue;
+    if (d < tol && (!best || d < best.d)) best = { d, start: omRound(t - o.width / 2), it: m.it };
+  }
+  return best;
+}
+// Le mur le plus proche du doigt, dans toutes les pièces de l'étage (50 cm au plus).
+function sdWallAt(items, pt) {
+  let best = null;
+  for (const it of items) {
+    if (!it.fp.measured || ['circle', 'stair'].includes(it.r.shape)) continue;
+    it.points.forEach((_, i) => {
+      const w = sdWall(it, i),
+        dx = pt.x - w.a[0],
+        dy = pt.y - w.a[1],
+        t = sdClamp(dx * w.u[0] + dy * w.u[1], 0, w.len),
+        d = Math.hypot(dx - t * w.u[0], dy - t * w.u[1]);
+      if (d < 0.5 && (!best || d < best.d)) best = { d, it, i, t, len: w.len };
+    });
+  }
+  return best;
+}
+// Ajout refusé si la pièce, jusque-là correcte, ne l'est plus (porte trop haute ou trop large).
+function sdAdd(r, o) {
+  const ok = (x) => {
+      const m = C.measure(x);
+      return !m.error && m.valid;
+    },
+    was = ok(r);
+  if (r.openings.length >= 200) throw Error('Cette pièce contient déjà 200 ouvertures.');
+  r.openings.push(o);
+  if (was && !ok(r)) {
+    r.openings.pop();
+    throw Error('La porte ne tient pas sur ce mur de « ' + (r.name || 'Pièce') + ' ».');
+  }
+}
+// La même porte, vue de la pièce d'en face.
+function sdOtherSide(items, it, o) {
+  const n = sdNeighbour(items, it, o);
+  if (!n) return null;
+  const other = {
+    id: C.uid(),
+    wall: C.wallKey(n.j),
+    type: o.type,
+    width: o.width,
+    height: o.height,
+    bottom: o.bottom,
+    qty: 1,
+    offset: omRound(sdClamp(n.face.toB(n.c) - o.width / 2, 0, n.face.B.len - o.width)),
+  };
+  sdAdd(n.it.r, other);
+  return { it: n.it, o: other };
+}
+function sdRefresh() {
+  render();
+  renderSitePlan();
+}
+// Bouton « Porte » puis un mur touché : la porte est créée des deux côtés d'un coup.
+function sdCreate(f, pt) {
+  const items = C.planLayout(f),
+    at = sdWallAt(items, pt);
+  if (!at) {
+    spNote('Aucun mur à cet endroit : touchez « Porte », puis un mur du plan.');
+    return;
+  }
+  const width = [0.83, 0.73, 0.63].find((w) => w < at.len);
+  if (!width) {
+    spNote('Ce mur est trop court pour une porte.');
+    return;
+  }
+  // Sur une cloison commune : la porte est gardée là où elle tient des deux côtés.
+  let t = at.t;
+  for (const other of items) {
+    if (other.r === at.it.r || !other.fp.measured || ['circle', 'stair'].includes(other.r.shape))
+      continue;
+    const range = other.points
+      .map((_, j) => sdFacing(at.it, at.i, other, j))
+      .filter((face) => face && t >= face.lo && t <= face.hi)
+      .map((face) => sdRange(face, width, width))
+      .find(Boolean);
+    if (range) {
+      t = sdClamp(t, range[0], range[1]);
+      break;
+    }
+  }
+  const done = mutate(() => {
+    const o = {
+      id: C.uid(),
+      wall: C.wallKey(at.i),
+      type: 'Porte',
+      width,
+      height: 2.04,
+      bottom: 0,
+      qty: 1,
+      offset: omRound(sdClamp(t - width / 2, 0, at.len - width)),
+    };
+    sdAdd(at.it.r, o);
+    const other = sdOtherSide(items, at.it, o);
+    sitePlan.sel = null;
+    sitePlan.selMark = null;
+    sitePlan.op = {
+      rid: at.it.r.id,
+      oid: o.id,
+      fresh: true,
+      before: {
+        wall: o.wall,
+        offset: o.offset,
+        twin: other
+          ? { rid: other.it.r.id, oid: other.o.id, wall: other.o.wall, offset: other.o.offset }
+          : null,
+      },
+    };
+  }, sdRefresh);
+  if (!done) spNote('La porte ne tient pas sur ce mur : vérifiez sa longueur et sa hauteur.');
+}
+// Largeur choisie juste après la pose : les deux faces changent, le centre ne bouge pas.
+function sdWidth(f, sel, width) {
+  const items = C.planLayout(f),
+    found = spOpFind(f, sel);
+  if (!found) return;
+  const twin = spOpTwin(items, found.it, found.o);
+  const done = mutate(() => {
+    for (const x of [found, twin].filter(Boolean)) {
+      const len = sdWall(x.it, spWallIndex(x.o)).len;
+      if (!(width < len)) throw Error('Ce mur est trop court pour cette largeur.');
+      const c = omStart(x.o, len) + x.o.width / 2;
+      x.o.width = width;
+      x.o.offset = omRound(sdClamp(c - width / 2, 0, len - width));
+    }
+  }, sdRefresh);
+  if (!done) spNote('Ce mur est trop court pour cette largeur.');
+}
+function sdUndoCreate(f, sel) {
+  mutate(() => {
+    for (const x of [sel, sel.before.twin].filter(Boolean)) {
+      const r = f.rooms.find((y) => y.id === x.rid);
+      if (r) r.openings = r.openings.filter((y) => y.id !== x.oid);
+    }
+    sitePlan.op = null;
+  }, sdRefresh);
+}
+// Places des portes d'un étage, pour « Annuler le rangement ».
+const sdPlaces = (f) =>
+  f.rooms.flatMap((r) =>
+    (r.openings || []).map((o) => ({
+      rid: r.id,
+      oid: o.id,
+      wall: o.wall,
+      offset: o.offset,
+      auto: o.auto,
+    })),
+  );
+function sdRestore(f, places) {
+  for (const p of places || []) {
+    const o = f.rooms.find((r) => r.id === p.rid)?.openings.find((x) => x.id === p.oid);
+    // Mur changé depuis : l'utilisateur a repris la main, on n'y touche pas.
+    if (!o || o.wall !== p.wall) continue;
+    for (const k of ['offset', 'auto'])
+      if (p[k] === undefined) delete o[k];
+      else o[k] = p[k];
+  }
+}

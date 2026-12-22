@@ -517,7 +517,10 @@ function setupEvents() {
     // Ouverture déjà déplacée sur le plan : modifier ses mesures ne la remet pas au milieu.
     else {
       const old = r.openings.find((x) => x.id === o.id);
-      if (old && old.wall === o.wall && Number.isFinite(old.offset)) o.offset = old.offset;
+      if (old && old.wall === o.wall && Number.isFinite(old.offset)) {
+        o.offset = old.offset;
+        if (old.auto) o.auto = true;
+      }
     }
     // Valeurs saisies en cm (ex. 60 pour 0,60 m) : converties si c'est la seule façon de tenir.
     const g0 = C.geometry(r);
