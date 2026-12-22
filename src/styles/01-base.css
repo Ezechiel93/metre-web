@@ -152,10 +152,6 @@ body {
   flex-wrap: wrap;
   margin: 13px 0;
 }
-#metre-workbench .selection-links {
-  display: flex;
-  gap: 3px;
-}
 #metre-workbench .checks {
   display: flex;
   gap: 8px;
@@ -204,20 +200,6 @@ body {
 #metre-workbench .error:empty {
   display: none;
 }
-#metre-workbench .sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-#metre-workbench .danger-action {
-  color: var(--danger) !important;
-}
 #metre-workbench button.danger-fill {
   background: var(--danger);
   border-color: var(--danger);
@@ -236,33 +218,6 @@ body {
 #metre-workbench .empty-state p {
   max-width: 350px;
   margin: 10px auto 20px;
-}
-#metre-workbench button.delete-visible {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 5%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line));
-  font-size: 11px;
-  min-height: 32px;
-  padding: 6px 9px;
-  border-radius: 7px;
-  justify-content: center;
-}
-#metre-workbench button.delete-visible:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 11%, var(--panel));
-  border-color: var(--danger);
-}
-#metre-workbench button.undo-top {
-  color: var(--brand);
-  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
-  font-size: 12px;
-  font-weight: 500;
-  background: var(--soft);
-}
-#metre-workbench button.undo-top:disabled {
-  background: var(--paper);
-  color: var(--sub);
-  border-color: var(--line);
-  opacity: 0.75;
 }
 #metre-workbench .undo-hint {
   font-weight: 400;

@@ -16,7 +16,6 @@ const rpDate = (v) => {
   if (!m) return v || '';
   return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' à ' + m[4] + ' h ' + m[5] : '');
 };
-const RP_FAMILY = { floor: 'Sol', walls: 'Murs', ceiling: 'Plafond' };
 const rpFamily = (l) => {
   const k = l.surfaces?.[0] || '';
   return /^wall/.test(k)

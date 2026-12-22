@@ -241,13 +241,6 @@
   margin-left: auto;
   font-size: 9pt;
 }
-#mw-report .rp-plan-row {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 5mm;
-  margin-bottom: 4mm;
-  break-inside: avoid;
-}
 #mw-report .rp-plan svg {
   display: block;
   width: 100%;
@@ -269,12 +262,6 @@
 }
 #mw-report .rp-plan polyline.outline {
   fill: none;
-}
-#mw-report .rp-plan .l-cutout {
-  fill: none;
-  stroke: #8d97a6;
-  stroke-width: 1.5;
-  stroke-dasharray: 5 4;
 }
 #mw-report .rp-wall {
   stroke-width: 6;
@@ -314,16 +301,6 @@
 }
 #mw-report .rp-legend i.is-remove {
   background: var(--rp-remove);
-}
-#mw-report .rp-refs dl {
-  grid-template-columns: 1fr auto;
-}
-#mw-report .rp-refs dd {
-  text-align: right;
-}
-#mw-report .rp-type {
-  margin: 3mm 0 0;
-  font-size: 9pt;
 }
 #mw-report .rp-tag {
   display: inline-block;

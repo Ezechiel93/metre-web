@@ -144,9 +144,6 @@
 #metre-workbench .bureau-more {
   margin-top: 4px;
 }
-#metre-workbench[data-step='bureau'] #mw-export {
-  display: none;
-}
 /* --- 0.10.3 : revêtement obligatoire, support facultatif --- */
 #metre-workbench .bureau .link-action.fix-link.is-quiet {
   color: var(--sub);

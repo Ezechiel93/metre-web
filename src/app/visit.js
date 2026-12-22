@@ -960,9 +960,6 @@ function padUnlockAll() {
     delete n.dataset.padRo;
   });
 }
-function padFor(el) {
-  return !!el && el === padField && !pad.hidden;
-}
 function padHeight() {
   return pad.hidden ? 0 : pad.offsetHeight;
 }

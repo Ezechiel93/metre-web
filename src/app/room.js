@@ -10,7 +10,6 @@ function renderSurfaces(r, m) {
   if (r?.id !== supportRoom) supportPick = null;
   supportRoom = r?.id;
   renderBulk(m);
-  let checked = 0;
   const firstWall = m.rows.find((x) => /^wall/.test(x.key))?.key;
   const wallRows = m.rows.filter((x) => /^wall/.test(x.key));
   const grouped = wallRows.length > 1;
@@ -34,7 +33,6 @@ function renderSurfaces(r, m) {
               )
             : '';
         const n = s.zones.filter((z) => z.treat).length;
-        if (n) checked++;
         if (isWall && compact && s.key !== openWall) return before + wallRowHtml(r, s);
         const description =
           s.zones.length === 1
@@ -82,14 +80,6 @@ function renderSurfaces(r, m) {
     const zones = r.surfaces[n.dataset.surfaceTreat].zones;
     n.indeterminate = zones.some((z) => z.treat) && !zones.every((z) => z.treat);
   });
-  q('#mw-selection-count').textContent =
-    checked +
-    ' surface' +
-    (checked > 1 ? 's' : '') +
-    ' cochée' +
-    (checked > 1 ? 's' : '') +
-    ' sur ' +
-    m.rows.length;
   q('#mw-surface-calculations').innerHTML = m.rows
     .map(
       (s) =>
@@ -461,17 +451,11 @@ function render() {
       : r.shape === 'stair'
         ? 'Relevé de la cage d’escalier'
         : 'Relevé de la pièce';
-  q('#mw-projects').disabled = false;
   q('#mw-head-ceiling-tile').hidden = false;
   q('.steps').hidden = false;
-  q('.next-bar').hidden = false;
   if (r.shape === 'l' && !Array.isArray(r.lWalls)) r.lWalls = C.lWallValues(r);
   ensureRoom(r);
   const m = C.measure(r);
-  q('#mw-projects').innerHTML = projects
-    .map((x, i) => '<option value="' + i + '">' + esc(x.name) + '</option>')
-    .join('');
-  q('#mw-projects').value = String(active);
   q('#mw-title').textContent = r.name;
   q('#mw-breadcrumb').textContent = [b.name, f.name].filter(Boolean).join('  /  ');
   q('#mw-building-name').value = b.name;

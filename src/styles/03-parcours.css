@@ -1,15 +1,6 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* Mes missions, Mission, Appel client.
    Fichier 3/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
-
-#metre-workbench .project-choice {
-  width: 180px !important;
-  margin: 0 !important;
-  border-color: transparent !important;
-  background: var(--paper) !important;
-  font-size: 12px !important;
-  padding: 8px !important;
-}
 /* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench input,
 #metre-workbench select {
@@ -42,9 +33,6 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   background: var(--paper);
-}
-#metre-workbench .project-delete-button {
-  margin-left: 2px;
 }
 #metre-workbench .project-identity {
   gap: 18px;
