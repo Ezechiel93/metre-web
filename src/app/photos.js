@@ -351,7 +351,7 @@ function renderPhotoDialog() {
     !!ph.key +
     '">' +
     (ph.key ? '★ Photo clé' : '☆ Photo clé') +
-    '</button><button type="button" class="icon-action cursor-interaction" data-photo="close" aria-label="Fermer">✕</button></div><p class="muted photo-q">' +
+    '</button></div><p class="muted photo-q">' +
     (photoView.fresh ? 'À quoi correspond-elle ? (un toucher, ou rien)' : 'Repère') +
     '</p><div class="chips photo-tags">' +
     tags
@@ -374,17 +374,18 @@ function renderPhotoDialog() {
     esc(ph.note || '') +
     '"></label><div class="photo-actions">' +
     (photoView.fresh
-      ? '<button type="button" class="primary cursor-interaction" data-photo="next-shot">📷 Photo suivante</button><button type="button" class="cursor-interaction" data-photo="close">Terminé</button>'
+      ? '<button type="button" class="primary cursor-interaction" data-photo="next-shot"><i data-lucide="camera" aria-hidden="true"></i>Photo suivante</button><button type="button" class="cursor-interaction" data-photo="close">✓ OK</button>'
       : '<button type="button" class="cursor-interaction" data-photo="prev"' +
         (photoView.index ? '' : ' disabled') +
         '>←</button><button type="button" class="cursor-interaction" data-photo="next"' +
         (photoView.index < list.length - 1 ? '' : ' disabled') +
-        '>→</button>') +
+        '>→</button><button type="button" class="primary cursor-interaction" data-photo="close">✓ OK</button>') +
     '<button type="button" class="icon-action trash-action cursor-interaction' +
     (photoView.confirmDelete ? ' is-armed' : '') +
     '" data-photo="delete" aria-label="Supprimer cette photo">' +
-    (photoView.confirmDelete ? 'Supprimer ?' : '🗑') +
+    (photoView.confirmDelete ? 'Supprimer ?' : '<i data-lucide="trash-2" aria-hidden="true"></i>') +
     '</button></div></div></div>';
+  refreshIcons();
 }
 // ── 0.21.0 (AvG) : annoter une photo d'un trait (cercle, flèche, texte) ────────────────
 // Les annotations sont une couche en pixels de l'image d'origine, dessinée par-dessus en SVG
@@ -623,7 +624,11 @@ function annotateHtml(ph, tool) {
             tool === k,
           ),
     ).join('') +
-    chip('data-photo="undo-mark"' + (has ? '' : ' disabled'), '↶ Retour', null) +
+    chip(
+      'data-photo="undo-mark"' + (has ? '' : ' disabled'),
+      '<i data-lucide="undo-2" aria-hidden="true"></i>Annuler',
+      null,
+    ) +
     (tool ? chip('data-photo="end-annotate"', '✓ Terminé', null, ' mark-done') : '') +
     '</div>';
   if (tool && tool !== 'erase')

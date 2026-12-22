@@ -297,9 +297,11 @@ function renderStair(r) {
               cellInput('landing-w', i, y.w, 'Largeur du palier ' + (i + 1)) +
               '<td class="number st-m2">' +
               (y.l > 0 && y.w > 0 ? stM2(y.l * y.w) : '—') +
-              '</td><td><button type="button" class="link-action cursor-interaction" data-st-del="landing" data-i="' +
-              i +
-              '" aria-label="Retirer ce palier">✕</button></td></tr>',
+              '</td><td>' +
+              trashBtn(
+                'data-st-del="landing" data-i="' + i + '" aria-label="Supprimer ce palier"',
+              ) +
+              '</td></tr>',
           )
           .join('') +
         '</tbody></table>'
@@ -332,11 +334,15 @@ function renderStair(r) {
             cellInput('wall-h', i, y.h, 'Hauteur au milieu du mur ' + String.fromCharCode(65 + i)) +
             '<td class="number st-m2">' +
             (y.l > 0 && y.h > 0 ? stM2(y.l * y.h) : '—') +
-            '</td><td><button type="button" class="link-action cursor-interaction" data-st-del="wall" data-i="' +
-            i +
-            '" aria-label="Retirer le mur ' +
-            String.fromCharCode(65 + i) +
-            '">✕</button></td></tr>',
+            '</td><td>' +
+            trashBtn(
+              'data-st-del="wall" data-i="' +
+                i +
+                '" aria-label="Supprimer le mur ' +
+                String.fromCharCode(65 + i) +
+                '"',
+            ) +
+            '</td></tr>',
         )
         .join('') +
       '</tbody></table>' +
@@ -406,9 +412,11 @@ function renderStair(r) {
               '"></td>' +
               cellInput('open-w', i, o.w, 'Largeur de l’ouverture ' + (i + 1)) +
               cellInput('open-h', i, o.h, 'Hauteur de l’ouverture ' + (i + 1)) +
-              '<td><button type="button" class="link-action cursor-interaction" data-st-del="opening" data-i="' +
-              i +
-              '" aria-label="Retirer cette ouverture">✕</button></td></tr>',
+              '<td>' +
+              trashBtn(
+                'data-st-del="opening" data-i="' + i + '" aria-label="Supprimer cette ouverture"',
+              ) +
+              '</td></tr>',
           )
           .join('') +
         '</tbody></table>'
@@ -536,6 +544,7 @@ function renderStair(r) {
     '</div><label class="check cursor-interaction"><input type="checkbox" data-st="ceilingSame"' +
     (s.ceilingSame ? ' checked' : '') +
     '> Mêmes surfaces au plafond (sous-face des marches et des paliers)</label></details>';
+  refreshIcons();
 }
 // Recopie d'un niveau vers un autre (« Comme R+4 ? ») : palier, murs, garde-corps, main
 // courante, et les marches de la volée affichée si elle est vide. Pas l'enfumage ni la note.

@@ -2691,14 +2691,6 @@
   }
 }
 @media (max-width: 900px) {
-  #metre-workbench.is-tablet[data-step='visite'] [data-hum-remove] {
-    min-width: 48px;
-    min-height: 48px;
-    color: var(--danger);
-    font-size: 18px;
-  }
-}
-@media (max-width: 900px) {
   /* Deux boutons en bas, jamais trois : « Terminer la visite » arrive au dernier onglet. */
   #metre-workbench.is-tablet[data-step='visite']
     .next-room:has(#mw-next-tab:not([hidden]))
@@ -3438,16 +3430,6 @@
     margin: 0;
   }
 
-  /* Onglets : le mot au milieu, la pastille dans le coin. */
-  #metre-workbench.is-tablet .steps button {
-    position: relative;
-  }
-  #metre-workbench.is-tablet .steps button .tab-dot {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    margin: 0;
-  }
   #metre-workbench.is-tablet[data-step='visite'] .workspace-context {
     border-bottom: 0;
     padding-bottom: 0;
@@ -3721,10 +3703,6 @@
     padding-inline: 2px;
     font-size: 15px;
   }
-  #metre-workbench.is-tablet .steps:has(#mw-tab-humidite:not([hidden])) button .tab-dot {
-    top: 4px;
-    right: 4px;
-  }
   #metre-workbench.is-tablet[data-step='visite'] #mw-errors {
     margin: 10px 0;
     font-size: 14px;
@@ -3955,5 +3933,99 @@
   100% {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+/* ── 0.68.0 (lot 2 de l'état des lieux) : mêmes signes partout ──
+   Supprimer = corbeille rouge dans un carré ; assez grande pour le doigt sur la tablette. */
+#metre-workbench
+  :is(.hum-table, .susp-list, .mob-edit-actions, .st-table, .photo-actions)
+  .trash-action {
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--danger);
+}
+#metre-workbench .photo-actions .trash-action.is-armed {
+  width: auto;
+  padding: 0 12px;
+}
+#metre-workbench :is(.st-table, .hum-table) td:has(.trash-action) {
+  width: 1px;
+}
+/* Onglets de la pièce, tablette debout et couchée (AvG, « piste 3 ») : tout l'onglet vert =
+   rempli, jaune = il manque quelque chose, blanc = vide. L'onglet ouvert se voit à son cadre
+   bleu. Remplace la pastille dans le coin (gardée sur le PC). */
+#metre-workbench:is(.is-tablet, .is-short) .steps .tab-dot {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
+  .steps
+  button:has(.tab-dot[data-state='ok']) {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--paper));
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
+  .steps
+  button:has(.tab-dot[data-state='warn']) {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--paper));
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
+  .steps
+  button:is([aria-selected='true'], [aria-selected='true']:has(.tab-dot[data-state])) {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+  font-weight: 600;
+}
+/* Ouvertures d'un niveau : la corbeille ne prend pas la place du type ni du mur. */
+#metre-workbench .st-table.st-open td {
+  padding-inline: 4px;
+}
+#metre-workbench .st-table.st-open td:nth-child(n + 4) input {
+  width: 4.4em;
+  padding-inline: 8px;
+}
+/* « ✓ OK » est le seul bouton pour fermer la photo : toujours visible, même écran bas. */
+#metre-workbench .photo-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 8px;
+  background: var(--paper);
+}
+/* Icône dessinée à gauche du mot. */
+#metre-workbench
+  :is(.sp-bar, .sp-actions, .photo-actions, .mark-tools, .susp-actions)
+  button:not(.icon-action)
+  > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet
+    :is(.hum-table, .susp-list, .mob-edit-actions, .st-table, .photo-actions)
+    .trash-action {
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+  #metre-workbench.is-tablet .susp-list li {
+    padding: 3px 0;
+  }
+  /* « Sauvegarder » est déjà en bas de l'écran, à côté d'« Exporter ». */
+  #metre-workbench.is-tablet.export-open .bureau-actions > button[data-export-dossier] {
+    display: none;
   }
 }

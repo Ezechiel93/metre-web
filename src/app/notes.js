@@ -884,8 +884,15 @@ function renderMobilier(r) {
           ? 'Pas encastré'
           : 'Encastré'
         : 'Passer en ' + (open.kind === 'Rattaché' ? 'libre' : 'fixe')) +
-      '</button><button type="button" data-mob-delete class="quiet cursor-interaction">Retirer</button><button type="button" data-mob-close class="primary cursor-interaction">OK</button></div></div>'
+      '</button>' +
+      trashBtn(
+        'data-mob-delete aria-label="Supprimer ' +
+          (isAppareil(open) ? 'cet appareil' : 'ce meuble') +
+          '"',
+      ) +
+      '<button type="button" data-mob-close class="primary cursor-interaction">✓ OK</button></div></div>'
     : '';
+  refreshIcons();
 }
 function elementSuggestions() {
   const s = C.missionOf(ctx().p).sinistres;

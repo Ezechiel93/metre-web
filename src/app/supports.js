@@ -352,7 +352,7 @@ function renderSupportPop(r, m) {
     (key !== 'walls' && /^wall/.test(key)
       ? '<button type="button" class="quiet cursor-interaction" data-pick-bands>Plusieurs revêtements</button>'
       : '') +
-    '<button type="button" class="primary cursor-interaction" data-pick-close>OK</button></div>';
+    '<button type="button" class="primary cursor-interaction" data-pick-close>✓ OK</button></div>';
   pop.hidden = false;
   // Sous le bouton, aligné à droite (PC) ; en bas de l'écran sur tablette (CSS).
   const pane = q('#mw-pane-surfaces').getBoundingClientRect(),
