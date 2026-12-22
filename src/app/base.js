@@ -11,7 +11,7 @@ const C = MetreCore,
   qa = (s) => [...root.querySelectorAll(s)],
   storageKey = 'metre-workbench-v2';
 // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-const APP_VERSION = '0.68.0';
+const APP_VERSION = '0.69.0';
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -206,7 +206,7 @@ function refreshIcons() {
 }
 // 0.28.1 (AvG) : rappel non bloquant quand des photos sortent de Métré sans chiffrement.
 const CLEAR_PHOTOS_NOTE =
-  ' Ces photos ne sont plus chiffrées : envoie-les par un canal pro et supprime le fichier après l’envoi.';
+  ' Ces photos ne sont plus chiffrées : envoyez-les par un canal pro et supprimez le fichier après l’envoi.';
 function message(text, error = false) {
   const el = q('#mw-message');
   el.textContent = text;

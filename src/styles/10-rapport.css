@@ -3,7 +3,7 @@
    Fichier 10/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
 
 #metre-workbench .fineprint {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
   margin: 15px 0 0;
 }
@@ -920,7 +920,7 @@
 }
 #metre-workbench .rp-for h4 {
   margin: 14px 0 6px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--sub);
@@ -953,11 +953,11 @@
 }
 #metre-workbench .rp-for-opt b {
   display: block;
-  font-size: 16px;
+  font-size: var(--fs-16);
 }
 #metre-workbench .rp-for-opt small {
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .rp-for-box {
   flex: none;
@@ -967,7 +967,7 @@
   border: 2px solid var(--line);
   display: grid;
   place-items: center;
-  font-weight: 900;
+  font-weight: var(--fw-900);
   color: var(--on-brand);
 }
 #metre-workbench .rp-for-opt.is-on .rp-for-box {
@@ -978,7 +978,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   margin-top: 4px;
 }
 #metre-workbench .rp-for-photos {
@@ -1005,7 +1005,7 @@
   top: 1px;
   font-style: normal;
   color: #ffd43b;
-  font-size: 18px;
+  font-size: var(--fs-18);
   text-shadow: 0 1px 3px #000;
 }
 #metre-workbench .rp-for-ph small {
@@ -1013,23 +1013,23 @@
   left: 5px;
   bottom: 3px;
   color: #fff;
-  font-size: 11px;
+  font-size: var(--fs-11);
   text-shadow: 0 1px 2px #000;
 }
 #metre-workbench .rp-for-hint {
-  font-size: 13px;
+  font-size: var(--fs-13);
   margin: 6px 0 0;
 }
 #metre-workbench .rp-for-go {
   width: 100%;
   margin-top: 14px;
   min-height: 56px;
-  font-size: 18px;
+  font-size: var(--fs-18);
   font-weight: 700;
 }
 #metre-workbench .rp-for-go small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 400;
   opacity: 0.9;
 }

@@ -70,7 +70,7 @@
     padding: 20px 16px;
   }
   #metre-workbench .brand {
-    font-size: 19px;
+    font-size: var(--texte-20);
   }
   #metre-workbench .top {
     flex-wrap: wrap;
@@ -80,11 +80,11 @@
     gap: 6px;
   }
   #metre-workbench h2 {
-    font-size: 26px;
+    font-size: var(--texte-26);
   }
   #metre-workbench .steps button {
     flex-direction: column;
-    font-size: 11px;
+    font-size: var(--texte-13);
     justify-content: center;
     gap: 6px;
   }
@@ -139,7 +139,7 @@
   }
   #metre-workbench input,
   #metre-workbench select {
-    font-size: 16px;
+    font-size: var(--fs-16);
   }
   #metre-workbench .check {
     min-height: 40px;
@@ -175,7 +175,7 @@
   background: transparent;
   color: var(--sub);
   box-shadow: none;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 /* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench button.icon-action:hover:not(:disabled),
@@ -207,11 +207,11 @@
   gap: 8px;
   justify-content: start;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .opening-item button.icon-action {
-  font-size: 14px;
+  font-size: var(--fs-14);
   padding: 7px;
 }
 @media (pointer: coarse) {
@@ -226,7 +226,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .editable-building input {
   width: 100%;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 @media (max-width: 620px) {
   #metre-workbench .project-identity {
@@ -237,7 +237,7 @@
     margin-bottom: 0;
   }
   #metre-workbench .editable-building input {
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -302,7 +302,7 @@
   min-height: 46px;
   border-radius: 9px;
   padding: 10px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   gap: 10px;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -337,7 +337,7 @@
 }
 /* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench h2 {
-  font-size: 34px;
+  font-size: var(--fs-34);
   letter-spacing: -1px;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -356,7 +356,7 @@
   border-radius: 10px;
   padding: 12px;
   min-height: 48px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   gap: 9px;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -397,7 +397,7 @@
 #metre-workbench label,
 #metre-workbench .section-head p,
 #metre-workbench .field-help {
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.55;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -408,7 +408,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .shape-grid button {
   min-height: 62px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   padding: 9px 3px;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -430,7 +430,7 @@
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .surface-tile button {
-  font-size: 12px;
+  font-size: var(--fs-12);
   min-height: 40px;
 }
 @media (max-width: 1100px) {
@@ -454,7 +454,7 @@
     max-height: 240px;
   }
   #metre-workbench .steps button {
-    font-size: 12px;
+    font-size: var(--fs-12);
     padding: 10px 6px;
   }
 }
@@ -486,7 +486,7 @@
     padding: 8px 12px;
   }
   #metre-workbench .brand {
-    font-size: 18px;
+    font-size: var(--texte-17);
   }
   #metre-workbench .save-state {
     display: none;
@@ -505,7 +505,7 @@
     gap: 10px;
   }
   #metre-workbench h2 {
-    font-size: 26px;
+    font-size: var(--texte-26);
   }
   #metre-workbench .steps {
     gap: 4px;
@@ -513,7 +513,7 @@
   #metre-workbench .steps button {
     flex-direction: column;
     gap: 4px;
-    font-size: 11px;
+    font-size: var(--texte-13);
   }
   #metre-workbench .dimension-layout > div:first-child {
     padding: 16px;
@@ -548,7 +548,7 @@
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .measurement-fields .height-field .unit-input input {
-  font-size: 19px;
+  font-size: var(--fs-19);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 
@@ -574,7 +574,7 @@
   min-height: 44px;
   min-width: 0;
   width: 100%;
-  font-size: 16px;
+  font-size: var(--fs-16);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .item-units button,
@@ -605,7 +605,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #metre-workbench .metric-tile strong {
-    font-size: 19px;
+    font-size: var(--texte-20);
   }
 }
 /* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -620,7 +620,7 @@
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 @media (max-width: 620px) {
@@ -643,7 +643,7 @@
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .page-head h2 {
-  font-size: 30px;
+  font-size: var(--fs-30);
   letter-spacing: -0.6px;
   margin: 0 0 4px;
 }
@@ -652,14 +652,14 @@
 #metre-workbench .page-actions .primary {
   min-height: 48px;
   padding: 0 22px;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .page-card label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -667,7 +667,7 @@
 #metre-workbench .page-card textarea {
   min-height: 46px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: var(--fs-15);
   color: var(--ink);
 }
 /* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -750,7 +750,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .element-suggest .chip {
   min-height: 38px;
-  font-weight: 500;
+  font-weight: var(--fw-500);
 }
 @media (max-width: 900px) {
   #metre-workbench .item-row.has-act {
@@ -769,7 +769,7 @@
   border-radius: 12px;
   background: transparent;
   color: var(--brand);
-  font-weight: 650;
+  font-weight: var(--fw-650);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench #mw-free-board .link-button {
@@ -798,7 +798,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench[data-step='visite'] .metric-tile strong {
   display: inline;
-  font-size: 17px;
+  font-size: var(--fs-17);
   margin: 0;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -844,7 +844,7 @@
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench[data-step='visite'] h2#mw-title {
-  font-size: 26px;
+  font-size: var(--fs-26);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .next-room button {
@@ -907,7 +907,7 @@
   padding: 2px 6px;
   border: 1px solid transparent;
   background: transparent;
-  font-size: 24px;
+  font-size: var(--fs-24);
   font-weight: 700;
   letter-spacing: -0.5px;
   color: var(--ink);
@@ -922,7 +922,7 @@
 #metre-workbench .workspace-context .smoke-block .chips button {
   min-height: 32px;
   padding: 2px 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench[data-step='visite'] .steps button {
@@ -938,7 +938,7 @@
 #metre-workbench[data-step='visite'] .surface-tile .surface-action button {
   min-height: 32px;
   padding: 2px 9px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench[data-step='visite'] #mw-pane-surfaces .smoke-block,
@@ -957,7 +957,7 @@
   padding: 4px 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: left;
   width: auto;
 }
@@ -996,7 +996,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .visit-plan #mw-free-status {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .visit-plan #mw-free-board .actions button {
@@ -1006,7 +1006,7 @@
   border: 0;
   background: none;
   color: var(--brand);
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-decoration: none;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1014,7 +1014,7 @@
   width: auto;
   min-height: 32px;
   padding: 2px 8px;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .opening-head #mw-opening-cancel {
@@ -1030,7 +1030,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .opening-form .opening-fields label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1039,7 +1039,7 @@
   min-height: 36px;
   padding-top: 4px;
   padding-bottom: 4px;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .opening-form #mw-opening-on-floor {
@@ -1050,7 +1050,7 @@
   border: 0;
   background: none;
   color: var(--brand);
-  font-size: 12px;
+  font-size: var(--fs-12);
   width: auto;
 }
 @media (max-width: 1240px) {
@@ -1081,7 +1081,7 @@
   padding: 0;
   border-radius: 15px;
   background: var(--paper);
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 1;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1089,7 +1089,7 @@
   min-height: 32px;
   padding: 3px 11px;
   border-style: dashed;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 /* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .bureau .link-action {
@@ -1113,7 +1113,7 @@
   display: inline-block;
   padding: 2px 9px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   background: var(--sm);
   color: var(--sm-on);
@@ -1134,7 +1134,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .room-card header .room-open {
   color: var(--ink);
-  font-size: 17px;
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 @media (max-width: 640px) {
@@ -1173,7 +1173,7 @@
   width: auto;
   min-height: 44px;
   padding: 0 18px;
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 700;
   border-radius: 12px;
   margin-right: 6px;
@@ -1371,7 +1371,7 @@
     font-size: 0;
   }
   #metre-workbench .top .brand .logo {
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench .top > .journey {
     grid-row: auto;
@@ -1397,7 +1397,7 @@
   #metre-workbench .top > .journey .journey-num {
     width: 30px;
     height: 30px;
-    font-size: 13px;
+    font-size: var(--texte-13);
   }
   /* Seule l'étape en cours garde son nom à l'écran ; les autres le gardent pour les lecteurs d'écran. */
   #metre-workbench .top > .journey .journey-text {
@@ -1420,7 +1420,7 @@
     clip-path: none;
   }
   #metre-workbench .top .app-version {
-    font-size: 11px;
+    font-size: var(--texte-13);
   }
   #metre-workbench .top-actions {
     gap: 6px;
@@ -1470,7 +1470,7 @@
     border-radius: 999px;
     background: var(--chip);
     color: var(--ink);
-    font-size: 13px;
+    font-size: var(--texte-13);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -1491,7 +1491,7 @@
   #metre-workbench .organize > summary small {
     margin: 0;
     color: var(--ink);
-    font-size: 13px;
+    font-size: var(--texte-13);
     font-weight: 600;
   }
   #metre-workbench .organize > summary small:empty::before {
@@ -1544,7 +1544,7 @@
   }
   #metre-workbench[data-step='visite'] #mw-room-name {
     flex: 1 1 auto;
-    font-size: 24px;
+    font-size: var(--texte-26);
   }
   #metre-workbench[data-step='visite'] .room-metrics {
     gap: 6px 16px;
@@ -1554,10 +1554,10 @@
     gap: 6px;
   }
   #metre-workbench[data-step='visite'] .smoke-block .question {
-    font-size: 13px;
+    font-size: var(--texte-13);
   }
   #metre-workbench .steps button {
-    font-size: 13px;
+    font-size: var(--texte-13);
   }
 
   /* Le plan prend la place libre de l'écran (100dvh suit aussi le clavier). */
@@ -1603,7 +1603,7 @@
     padding-top: 6px;
   }
   #metre-workbench.kb-open[data-step='visite'] #mw-room-name {
-    font-size: 18px;
+    font-size: var(--texte-17);
     min-height: 0;
     padding-block: 4px;
   }
@@ -1691,7 +1691,7 @@
   border-radius: 999px;
   background: var(--chip);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1702,7 +1702,7 @@
   border-radius: 999px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1713,8 +1713,8 @@
   border: 0;
   background: none;
   color: var(--brand);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
   white-space: nowrap;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1732,8 +1732,8 @@
   border-radius: 8px;
   background: var(--panel);
   color: var(--sub);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -1760,7 +1760,7 @@
   #metre-workbench .support-pop-chips button {
     min-height: 38px;
     padding: 6px 14px;
-    font-size: 13px;
+    font-size: var(--texte-13);
   }
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1773,13 +1773,13 @@
 #metre-workbench .hum-value {
   display: grid;
   gap: 2px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .hum-value input {
   width: 6em;
-  font-size: 18px;
+  font-size: var(--fs-18);
   font-weight: 600;
   text-align: right;
 }
@@ -1801,7 +1801,7 @@
 @media (max-width: 900px) {
   /* Le nom prend la place libre de la ligne et se coupe par « … » s'il est trop long. */
   #metre-workbench .top .brand .brand-name {
-    font-size: 15px;
+    font-size: var(--texte-15);
     letter-spacing: 0;
     max-width: 24ch;
   }
@@ -1854,7 +1854,7 @@
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 /* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .cam-done {
@@ -1866,7 +1866,7 @@
   border-radius: 12px;
   background: #1f5fbf;
   color: #fff;
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 700;
 }
 /* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1877,7 +1877,7 @@
   border: 0;
   background: transparent;
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fs-12);
   text-decoration: underline;
 }
 /* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1970,7 +1970,7 @@
   flex: none;
   width: 52px;
   padding: 0;
-  font-size: 26px;
+  font-size: var(--fs-26);
   line-height: 1;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -1982,7 +1982,7 @@
   flex: 0 0 190px;
   min-width: 0;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.25;
   text-align: center;
   white-space: nowrap;
@@ -2187,7 +2187,7 @@
   border-radius: 999px;
   background: var(--chip);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -2227,7 +2227,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 @media (max-width: 900px) {
@@ -2263,15 +2263,15 @@
   }
   #metre-workbench.is-tablet .room-pick b {
     overflow: hidden;
-    font-size: 19px;
+    font-size: var(--texte-20);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   #metre-workbench.is-tablet .room-pick small {
     overflow: hidden;
     color: var(--sub);
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--texte-15);
+    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -2292,7 +2292,7 @@
     width: 46px;
     border-left: 1.5px solid var(--line);
     color: var(--brand);
-    font-size: 22px;
+    font-size: var(--texte-20);
     font-style: normal;
     font-weight: 700;
   }
@@ -2320,14 +2320,14 @@
   }
   #metre-workbench.is-tablet .smoke-pill small {
     color: var(--sub);
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--texte-15);
+    font-weight: 400;
   }
   #metre-workbench.is-tablet .smoke-pill .sp-level {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 17px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet .smoke-pill[hidden] {
     display: none;
@@ -2346,7 +2346,7 @@
     gap: 9px;
     width: auto;
     padding: 0 14px;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet .smoke-pill.is-todo {
     border-color: var(--warn);
@@ -2409,7 +2409,7 @@
     padding: 12px 16px;
     border-bottom: 1px solid var(--line);
     background: var(--paper);
-    font-size: 18px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet .sheet-head button {
     min-height: 48px;
@@ -2425,7 +2425,7 @@
     flex: 1;
     min-width: 0;
     min-height: 52px;
-    font-size: 18px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet .shell > aside .room-direct-actions .trash-action {
@@ -2442,7 +2442,7 @@
   #metre-workbench.is-tablet.rooms-open .shell > aside .room-link {
     min-height: 56px;
     width: 100%;
-    font-size: 17px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet.smoke-open .smoke-block .chips {
     display: grid;
@@ -2450,13 +2450,13 @@
   }
   #metre-workbench.is-tablet.smoke-open .smoke-block .chip {
     min-height: 56px;
-    font-size: 17px;
+    font-size: var(--texte-17);
     justify-content: flex-start;
     padding: 0 18px;
   }
   #metre-workbench.is-tablet.smoke-open .smoke-block .question {
     margin: 16px 0 10px;
-    font-size: 18px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
 
@@ -2468,7 +2468,7 @@
   #metre-workbench.is-tablet[data-step='visite'] .next-room > button:not([hidden]) {
     flex: 1;
     min-height: 56px;
-    font-size: 17px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet[data-step='visite'] .next-room #mw-photo-btn {
@@ -2508,15 +2508,15 @@
       .suggest-line,
       .tab-hint
     ) {
-    font-size: max(14px, 0.875rem);
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] .steps button {
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet[data-step='visite']
     :is(input:not([type='checkbox'], [type='radio']), select) {
     min-height: 48px;
-    font-size: 17px;
+    font-size: var(--texte-17);
   }
   /* ⌄ dans un carré à droite : on voit tout de suite que la case s'ouvre en liste. */
   #metre-workbench.is-tablet select {
@@ -2543,7 +2543,7 @@
     align-items: center;
     min-height: 52px;
     color: var(--ink);
-    font-size: 16px;
+    font-size: var(--texte-17);
     font-weight: 600;
   }
 }
@@ -2577,7 +2577,7 @@
     white-space: normal;
   }
   #metre-workbench.is-tablet.rooms-open #mw-tree .room-link .room-name {
-    font-size: 17px;
+    font-size: var(--texte-17);
     font-weight: 700;
     text-align: left;
   }
@@ -2594,7 +2594,7 @@
   }
   #metre-workbench.is-tablet.rooms-open .add-room-row .add-room {
     min-height: 52px;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet.rooms-open .side-panel-content > :is(.side-total, .organize) {
     order: 2;
@@ -2613,7 +2613,7 @@
   }
   #metre-workbench.is-tablet[data-step='visite'] .opening-choice button {
     min-height: 52px;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet[data-step='visite'] .trash-action {
     min-width: 48px;
@@ -2626,11 +2626,11 @@
     border: 1.5px solid var(--line);
     border-radius: 12px;
     color: var(--ink);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
   #metre-workbench.is-tablet[data-step='visite'] .opening-item h4 {
-    font-size: 17px;
+    font-size: var(--texte-17);
   }
 }
 @media (max-width: 900px) {
@@ -2640,7 +2640,7 @@
     border-width: 1.5px;
     border-radius: 12px;
     background: var(--field);
-    font-size: 15px;
+    font-size: var(--texte-15);
     line-height: 1.2;
     text-align: left;
     white-space: normal;
@@ -2734,7 +2734,7 @@
     border-radius: 12px;
     background: var(--field);
     color: var(--ink);
-    font-size: 17px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet .bureau-bar .export-open {
@@ -2748,7 +2748,7 @@
   #metre-workbench.is-tablet .bureau-bar .export-open span {
     flex: 1;
     align-self: center;
-    font-weight: 800;
+    font-weight: 700;
   }
   #metre-workbench.is-tablet .bureau-bar .export-open .sheet-sign {
     border-left-color: color-mix(in srgb, var(--on-brand) 30%, transparent);
@@ -2793,7 +2793,7 @@
     padding: 12px 16px;
     border-bottom: 1px solid var(--line);
     background: var(--paper);
-    font-size: 18px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet.export-open .bureau-actions .export-head button {
     width: auto;
@@ -2812,7 +2812,7 @@
     border-radius: 12px;
     background: var(--field);
     color: var(--ink);
-    font-size: 17px;
+    font-size: var(--texte-17);
     font-weight: 700;
     text-align: left;
   }
@@ -2824,8 +2824,8 @@
   #metre-workbench.is-tablet.export-open .bureau-actions .exp-hint {
     display: block;
     color: var(--sub);
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--texte-15);
+    font-weight: 400;
   }
 }
 
@@ -2850,7 +2850,7 @@
 /* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench #mw-surfaces .wall-row .wall-text small {
   color: var(--sub);
-  font-size: 14px;
+  font-size: var(--fs-14);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2874,8 +2874,8 @@
   border-radius: 999px;
   background: var(--plan);
   color: var(--on-plan);
-  font-weight: 800;
-  font-size: 15px;
+  font-weight: var(--fw-800);
+  font-size: var(--fs-15);
   white-space: pre;
   gap: 0;
 }
@@ -2990,7 +2990,7 @@
   margin: 0 -16px 8px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench .steps-sheet .sheet-head button {
   min-height: 48px;
@@ -3016,11 +3016,11 @@
 }
 #metre-workbench .steps-sheet .steps-row b {
   display: block;
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench .steps-sheet .steps-row small {
   color: var(--sub);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .steps-sheet .steps-row .journey-num {
   flex: none;
@@ -3032,7 +3032,7 @@
   border-radius: 50%;
   background: var(--sub);
   color: var(--paper);
-  font-weight: 800;
+  font-weight: var(--fw-800);
 }
 #metre-workbench .steps-sheet .steps-row.is-done .journey-num {
   background: var(--ok);
@@ -3072,13 +3072,13 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1.5px solid currentColor;
-  font-size: 16px;
+  font-size: var(--fs-16);
   cursor: pointer;
 }
 #metre-workbench #mw-surfaces .wall-row .act-pill {
   min-height: 40px;
   padding: 0 12px;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench #mw-surfaces .wall-row .wall-main {
   flex: 1;
@@ -3113,7 +3113,7 @@
     .all-walls-label {
     grid-area: name;
     min-height: 0;
-    font-size: 18px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet[data-step='visite']
@@ -3123,7 +3123,7 @@
     grid-area: area;
     justify-self: start;
     margin: 0;
-    font-size: 17px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact > .act-pill {
     grid-area: act;
@@ -3155,7 +3155,7 @@
     border-radius: 0;
     background: none;
     color: var(--sub);
-    font-size: 15px;
+    font-size: var(--texte-15);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3210,7 +3210,7 @@
   margin: 0 -16px 4px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench .act-sheet .sheet-head button {
   min-height: 48px;
@@ -3229,7 +3229,7 @@
   border-radius: 12px;
   background: var(--field);
   color: var(--ink);
-  font-size: 18px;
+  font-size: var(--fs-18);
   font-weight: 600;
   text-align: left;
 }
@@ -3275,7 +3275,7 @@
 #metre-workbench .act-sheet .act-sub {
   margin: 14px 0 6px;
   color: var(--sub);
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench .act-sheet .deposit-sub {
   display: flex;
@@ -3288,7 +3288,7 @@
   border-radius: 12px;
   background: var(--field);
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 600;
 }
 #metre-workbench .act-sheet .deposit-sub button[aria-pressed='true'] {
@@ -3306,7 +3306,7 @@
   padding: 10px 12px;
   margin: -10px -12px;
   color: var(--brand);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -3331,7 +3331,7 @@
     display: block;
     flex: 1 0 100%;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 700;
     color: var(--brand);
   }
@@ -3355,7 +3355,7 @@
     align-self: center;
   }
   #metre-workbench.is-tablet .journey-step .journey-text strong {
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet .file-menu > summary {
     display: flex;
@@ -3363,7 +3363,7 @@
     min-height: 42px;
     padding: 0 12px;
     gap: 6px;
-    font-size: 15px;
+    font-size: var(--texte-15);
     list-style: none;
   }
   #metre-workbench.is-tablet .file-dropdown {
@@ -3375,7 +3375,7 @@
   #metre-workbench.is-tablet .file-dropdown button {
     min-height: 48px;
     padding: 0 14px;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet .file-dropdown :is(.theme-auto, #mw-delete-project) {
     margin-top: 0;
@@ -3452,7 +3452,7 @@
     background: var(--ink);
     /* message() pose la couleur en ligne. */
     color: var(--paper) !important;
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 600;
     text-align: center;
     pointer-events: none;
@@ -3484,7 +3484,7 @@
     min-height: 40px;
     margin: 0;
     padding: 0 4px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] #mw-plan {
     display: block;
@@ -3514,12 +3514,12 @@
   #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry .advanced > summary {
     min-height: 50px;
     padding: 0;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] #mw-shape-current {
     margin-left: 6px;
     color: var(--sub);
-    font-weight: 500;
+    font-weight: 400;
   }
 
   /* Ouvertures : une ligne par porte ou fenêtre, deux boutons d'ajout de même largeur. */
@@ -3583,7 +3583,7 @@
     border: 1.5px solid var(--line);
     border-radius: 999px;
     background: var(--field);
-    font-size: 14px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
   #metre-workbench.is-tablet[data-step='visite'] .susp-block {
@@ -3595,7 +3595,7 @@
     border: 1.5px solid var(--brand);
     border-radius: 12px;
     color: var(--brand);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 700;
   }
   #metre-workbench.is-tablet[data-step='visite'] .bulk-details {
@@ -3608,19 +3608,19 @@
   /* Mobilier : tout à la même taille, texte au milieu. */
   #metre-workbench.is-tablet[data-step='visite'] .mob-search label {
     margin-bottom: 6px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] .chip.chip-more {
     min-height: 48px;
     color: var(--brand);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
   #metre-workbench.is-tablet[data-step='visite'] .mob-add .chip {
     padding-inline: 9px;
   }
   #metre-workbench.is-tablet[data-step='visite'] .mob-pill button {
-    font-size: 16px;
+    font-size: var(--texte-17);
     line-height: 1.2;
   }
   #metre-workbench.is-tablet[data-step='visite'] .mob-room .link-action {
@@ -3629,7 +3629,7 @@
     border: 1.5px solid var(--line);
     border-radius: 12px;
     color: var(--brand);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
 
@@ -3639,18 +3639,18 @@
     flex: 0 0 100%;
     min-width: 0;
     margin: 4px 0 0;
-    font-size: 14px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
   #metre-workbench.is-tablet[data-step='visite'] .constats-title,
   #metre-workbench.is-tablet[data-step='visite'] .notes-field {
     color: var(--ink);
-    font-size: 16px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet[data-step='visite'] .notes-field textarea {
     margin-top: 6px;
-    font-size: 16px;
+    font-size: var(--texte-17);
     font-weight: 400;
   }
   #metre-workbench.is-tablet[data-step='visite'] .deblais {
@@ -3671,12 +3671,12 @@
     border: 1px solid var(--line);
     border-radius: 999px;
     background: var(--field);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
   #metre-workbench.is-tablet[data-step='visite'] .item-row .item-act {
     border-radius: 12px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] .items-head h3 {
     margin-bottom: 0;
@@ -3684,7 +3684,7 @@
 
   /* Humidité : la valeur, le % et « Ajouter » sur une même ligne. */
   #metre-workbench.is-tablet[data-step='visite'] .hum-table {
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet[data-step='visite'] .hum-add {
     align-items: flex-end;
@@ -3696,16 +3696,16 @@
     min-height: 48px;
     margin: 0;
     padding: 0 20px;
-    font-size: 16px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet .steps:has(#mw-tab-humidite:not([hidden])) button {
     padding-inline: 2px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] #mw-errors {
     margin: 10px 0;
-    font-size: 14px;
+    font-size: var(--texte-15);
     font-weight: 600;
   }
 
@@ -3721,18 +3721,18 @@
     padding: 0 8px 0 16px;
     border-bottom: 1px solid var(--line);
     color: var(--ink);
-    font-size: 18px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   #metre-workbench.is-tablet .support-pop-head button {
     width: 48px;
     height: 48px;
-    font-size: 18px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet .support-pop-sub {
     margin: 16px 0 8px;
     color: var(--ink);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 700;
   }
   #metre-workbench.is-tablet .support-pop-chips {
@@ -3741,12 +3741,12 @@
   #metre-workbench.is-tablet .support-pop-chips button {
     min-height: 44px;
     padding: 0 16px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet .support-pop-foot button {
     min-height: 48px;
     padding: 0 20px;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
 
   /* « Avant de quitter le chantier » et autres fenêtres : la largeur de la tablette. */
@@ -3755,11 +3755,11 @@
     max-width: none;
   }
   #metre-workbench.is-tablet .leave-list li {
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet .leave-actions button {
     min-height: 48px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
 
   /* Feuille « Niveau d'enfumage » : comme les autres feuilles (titre, ✓ OK, choix cerclé). */
@@ -3832,7 +3832,7 @@
   #metre-workbench.is-tablet .page-actions .primary {
     flex: 1;
     min-height: 56px;
-    font-size: 17px;
+    font-size: var(--texte-17);
     font-weight: 700;
   }
   /* Pendant la saisie, la barre laisse la place au clavier. */
@@ -3844,7 +3844,7 @@
   #metre-workbench.is-tablet .journey-page :is(input, textarea):not([type='checkbox']) {
     min-height: 48px;
     box-sizing: border-box;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
   #metre-workbench.is-tablet #mw-a-notes {
     display: block;
@@ -3856,11 +3856,11 @@
     background: var(--field);
     color: var(--ink);
     font: inherit;
-    font-size: 16px;
+    font-size: var(--texte-17);
     resize: vertical;
   }
   #metre-workbench.is-tablet .page-card label {
-    font-size: 14px;
+    font-size: var(--texte-15);
     font-weight: 600;
     color: var(--ink);
   }
@@ -3877,7 +3877,7 @@
     min-height: 48px;
     border: 1.5px solid var(--brand);
     color: var(--brand);
-    font-size: 15px;
+    font-size: var(--texte-15);
     font-weight: 700;
   }
 
@@ -3897,7 +3897,7 @@
     min-height: 32px;
   }
   #metre-workbench.is-tablet .bureau-copy-help {
-    font-size: 14px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet .bureau-alert-mark {
     flex: none;
@@ -4027,5 +4027,82 @@
   /* « Sauvegarder » est déjà en bas de l'écran, à côté d'« Exporter ». */
   #metre-workbench.is-tablet.export-open .bureau-actions > button[data-export-dossier] {
     display: none;
+  }
+}
+
+/* ── 0.69.0 (lot 3 de l'état des lieux) : textes et boutons sur la tablette ──
+   Tailles : voir --texte-… dans 01-base.css. */
+@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
+  #metre-workbench small {
+    font-size: var(--texte-13);
+  }
+  #metre-workbench b,
+  #metre-workbench strong {
+    font-weight: 700;
+  }
+  #metre-workbench .hum-num {
+    font-size: var(--texte-13);
+  }
+  #metre-workbench :is(.part-row span, .part-sum, .opening-move .om-note, .photo-key-hint) {
+    font-size: var(--texte-13);
+  }
+  #metre-workbench .opening-move button {
+    font-size: var(--texte-17);
+  }
+  #metre-workbench .opening-move button:is(.om-text, .om-close) {
+    font-size: var(--texte-15);
+  }
+}
+@media (max-width: 900px) {
+  /* Boutons à cadre : 44 px au moins. */
+  #metre-workbench.is-tablet
+    :is(
+      .top > .journey .journey-step,
+      .journey-plan,
+      .theme-toggle,
+      .file-menu > summary,
+      #mw-add-choices,
+      .bureau-index button,
+      .advanced > summary,
+      .photo-side .chip,
+      .pc-x
+    ) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #metre-workbench.is-tablet[data-step] .plan-box #mw-draw-shape,
+  #metre-workbench.is-tablet[data-step]
+    #mw-surfaces
+    :is(.surface-tile .walls-toggle, .act-pill, .wall-main) {
+    min-height: 44px;
+  }
+  #metre-workbench.is-tablet .leave-tva .link-action {
+    text-align: left;
+  }
+  #metre-workbench.is-tablet .mob-pill .mob-step {
+    width: 44px;
+    min-width: 44px;
+  }
+  /* « Annuler » reste sur la ligne des outils d'annotation. */
+  #metre-workbench.is-tablet .photo-side .mark-tools {
+    gap: 6px;
+  }
+  #metre-workbench.is-tablet .photo-side .mark-tools .chip {
+    padding-inline: 11px;
+  }
+  #mw-lock .lock-ghost,
+  #mw-lock .lock-link {
+    min-height: 44px;
+  }
+  /* Liens dans un texte : la ligne ne bouge pas, seule la zone à toucher grandit (invisible). */
+  #metre-workbench.is-tablet
+    :is(.link-action, .support-btn, .mob-name, #mw-room-totals button):not(.icon-action) {
+    position: relative;
+  }
+  #metre-workbench.is-tablet
+    :is(.link-action, .support-btn, .mob-name, #mw-room-totals button):not(.icon-action)::before {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
   }
 }

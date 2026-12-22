@@ -150,9 +150,9 @@ let suspEdit = null,
   suspPhotoTag = '';
 function pollutionHint(construction) {
   if (construction === 'Avant 1949')
-    return 'Bâtiment d’avant 1949 : <b>pense au plomb</b> (peintures) et <b>à l’amiante</b> avant de déposer.';
+    return 'Bâtiment d’avant 1949 : <b>pensez au plomb</b> (peintures) et <b>à l’amiante</b> avant de déposer.';
   if (construction === '1949 à 1997')
-    return 'Bâtiment d’avant juillet 1997 : <b>pense à l’amiante</b> avant de déposer (colles, dalles, enduits, conduits).';
+    return 'Bâtiment d’avant juillet 1997 : <b>pensez à l’amiante</b> avant de déposer (colles, dalles, enduits, conduits).';
   return '';
 }
 const suspTag = (x) =>

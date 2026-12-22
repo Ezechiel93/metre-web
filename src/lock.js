@@ -72,7 +72,7 @@ const MetreLock = (() => {
     const tick = () => {
       const left = waitUntil - Date.now();
       if (left > 0) {
-        live.textContent = 'Trop de codes faux. Réessaie dans ' + waitText(left) + '.';
+        live.textContent = 'Trop de codes faux. Réessayez dans ' + waitText(left) + '.';
         timer = setTimeout(tick, 1000);
       } else {
         live.textContent = '';
@@ -171,8 +171,8 @@ const MetreLock = (() => {
           onPin: async (first) => {
             show(
               pinPad({
-                title: 'Tape-le une deuxième fois',
-                text: 'Pour être sûr de ne pas te tromper.',
+                title: 'Tapez-le une deuxième fois',
+                text: 'Pour être sûr de ne pas vous tromper.',
                 links: [
                   link('Recommencer', () => resolve(choosePin({ title, text, cancelLabel }))),
                 ],
@@ -314,8 +314,8 @@ const MetreLock = (() => {
   // Résout true si Métré est maintenant protégé, false si « Plus tard ».
   async function setup(laterLabel) {
     const pin = await choosePin({
-      title: 'Protéger tes dossiers',
-      text: 'Choisis un code à 6 chiffres. Il sera demandé à chaque ouverture de Métré.',
+      title: 'Protéger vos dossiers',
+      text: 'Choisissez un code à 6 chiffres. Il sera demandé à chaque ouverture de Métré.',
       cancelLabel: laterLabel,
     });
     if (!pin) return false;
@@ -323,8 +323,8 @@ const MetreLock = (() => {
     const chosen = await new Promise((resolve) => {
       showKey({
         key,
-        title: 'Note ta clé de secours',
-        text: 'Sans le code ET sans cette clé, personne ne peut ouvrir tes dossiers. Garde-la sur papier, hors de l’appareil. Elle ouvre aussi tes sauvegardes .metre.',
+        title: 'Notez votre clé de secours',
+        text: 'Sans le code ET sans cette clé, personne ne peut ouvrir vos dossiers. Gardez-la sur papier, hors de l’appareil. Elle ouvre aussi vos sauvegardes .metre.',
         needConfirm: true,
       }).then(() => resolve('new'));
       overlay.querySelector('.lock-body').append(
@@ -337,8 +337,8 @@ const MetreLock = (() => {
     });
     if (chosen === 'own') {
       key = await askRecoveryKey({
-        title: 'Ta clé de secours',
-        text: 'Tape la clé notée quand tu as protégé Métré sur ton autre appareil. Les sauvegardes passeront d’un appareil à l’autre sans rien demander.',
+        title: 'Votre clé de secours',
+        text: 'Tapez la clé notée quand vous avez protégé Métré sur votre autre appareil. Les sauvegardes passeront d’un appareil à l’autre sans rien demander.',
         action: 'Protéger Métré',
       });
       if (!key) return setup(laterLabel);
@@ -348,11 +348,11 @@ const MetreLock = (() => {
         'div',
         { class: 'lock-body' },
         brand(),
-        el('h2', {}, 'Chiffrement de tes dossiers…'),
+        el('h2', {}, 'Chiffrement de vos dossiers…'),
         el(
           'p',
           { class: 'lock-text' },
-          'Ne ferme pas Métré, c’est l’affaire de quelques secondes.',
+          'Ne fermez pas Métré, c’est l’affaire de quelques secondes.',
         ),
       ),
     );
@@ -417,17 +417,17 @@ const MetreLock = (() => {
           needed === true
             ? {
                 title: 'Clé de secours nécessaire',
-                text: 'Après 10 codes faux, ou sur un autre PC, le code ne suffit plus. Tape ta clé de secours (20 caractères), puis choisis un nouveau code.',
+                text: 'Après 10 codes faux, ou sur un autre PC, le code ne suffit plus. Tapez votre clé de secours (20 caractères), puis choisissez un nouveau code.',
               }
             : {
                 title: 'Code oublié',
-                text: 'Tape ta clé de secours (20 caractères), puis choisis un nouveau code.',
+                text: 'Tapez votre clé de secours (20 caractères), puis choisissez un nouveau code.',
               },
         );
         if (!key) return show(pad());
         const pin = await choosePin({
           title: 'Nouveau code',
-          text: 'Choisis un nouveau code à 6 chiffres.',
+          text: 'Choisissez un nouveau code à 6 chiffres.',
           cancelLabel: 'Annuler',
         });
         if (!pin) return show(pad());
@@ -443,7 +443,7 @@ const MetreLock = (() => {
         pinPad({
           icon: true,
           title: 'Métré est verrouillé',
-          text: 'Tape ton code.',
+          text: 'Tapez votre code.',
           links: [link('Code oublié ?', () => forgot())],
           onPin: async (pin) => {
             try {
@@ -550,7 +550,7 @@ const MetreLock = (() => {
         // Relance : l'appli relit les dossiers depuis le stockage chiffré.
         await notice(
           'Métré est protégé',
-          'Tes dossiers sont chiffrés. Métré va redémarrer : tape ton nouveau code pour vérifier.',
+          'Vos dossiers sont chiffrés. Métré va redémarrer : tapez votre nouveau code pour vérifier.',
         );
         await call('close');
         location.reload();
@@ -567,7 +567,7 @@ const MetreLock = (() => {
           el(
             'p',
             { class: 'lock-ok' },
-            'Métré est protégé par un code. Tes dossiers et tes photos sont chiffrés sur cet appareil.',
+            'Métré est protégé par un code. Vos dossiers et vos photos sont chiffrés sur cet appareil.',
           ),
           el(
             'button',
@@ -602,27 +602,27 @@ const MetreLock = (() => {
       return lockNow();
     }
     if (choice === 'pin') {
-      const old = await askPin('Code actuel', 'Tape ton code actuel.', 'verify');
+      const old = await askPin('Code actuel', 'Tapez votre code actuel.', 'verify');
       if (old) {
         const pin = await choosePin({
           title: 'Nouveau code',
-          text: 'Choisis un nouveau code à 6 chiffres.',
+          text: 'Choisissez un nouveau code à 6 chiffres.',
           cancelLabel: 'Annuler',
         });
         if (pin) {
           await call('changePin', { pin: old, newPin: pin });
-          await notice('Code changé', 'Ton nouveau code sera demandé à la prochaine ouverture.');
+          await notice('Code changé', 'Votre nouveau code sera demandé à la prochaine ouverture.');
         }
       }
     }
     if (choice === 'key') {
-      const pin = await askPin('Afficher ma clé de secours', 'Tape ton code.', null);
+      const pin = await askPin('Afficher ma clé de secours', 'Tapez votre code.', null);
       if (pin) {
         const key = await call('showRecovery', { pin });
         await showKey({
           key,
-          title: 'Ta clé de secours',
-          text: 'Garde-la sur papier, hors de l’appareil.',
+          title: 'Votre clé de secours',
+          text: 'Gardez-la sur papier, hors de l’appareil.',
         });
       }
     }
@@ -657,7 +657,7 @@ const MetreLock = (() => {
     let opened = null;
     const key = await askRecoveryKey({
       title: 'Sauvegarde d’un autre appareil',
-      text: 'Cette sauvegarde a été chiffrée avec une autre clé de secours. Tape la clé de l’appareil qui l’a faite.',
+      text: 'Cette sauvegarde a été chiffrée avec une autre clé de secours. Tapez la clé de l’appareil qui l’a faite.',
       action: 'Ouvrir la sauvegarde',
       check: async (recoveryKey) => {
         opened = await call('openBackup', { bytes, recoveryKey });

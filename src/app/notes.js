@@ -746,7 +746,7 @@ function renderMobSearch() {
     : found.map((x) => chip(x.label, x.kind, x.label)).join('') +
       (found.some((x) => mobNorm(x.label) === mobNorm(typed))
         ? ''
-        : (found.length ? '' : '<p class="muted">Pas dans la liste, tu peux l’ajouter :</p>') +
+        : (found.length ? '' : '<p class="muted">Pas dans la liste, vous pouvez l’ajouter :</p>') +
           chip(own, 'Libre', '« ' + own + ' » (libre)') +
           chip(own, 'Rattaché', '« ' + own + ' » (fixe)'));
 }

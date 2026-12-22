@@ -209,7 +209,7 @@ function openLeave() {
     (cond.length
       ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">Conditions d’intervention : ' +
         esc(cond.map(lowerFirst).join(', ')) +
-        ' ?</button></p>'
+        ' ?</button></p>'
       : '') +
     // 0.61.0 (AvG) : pied collé en bas de la fenêtre, toujours visible : gros bouton de
     // sauvegarde (un toucher), puis l'encadré vert « Dossier sauvegardé à… » une fois fait.

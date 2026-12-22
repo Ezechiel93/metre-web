@@ -253,7 +253,7 @@ function setupCamera() {
     '<h3 class="cam-sheet-title">Caméra non autorisée</h3><p>Pas grave, deux autres façons :</p>' +
     '<button type="button" class="cam-big primary" data-cam="system">📷 Appareil photo de la tablette<small>Ouvre l’appli photo, puis revient dans Métré</small></button>' +
     '<button type="button" class="cam-big" data-cam="gallery">🖼 Choisir dans la galerie<small>Une ou plusieurs photos déjà prises</small></button>' +
-    '<p class="cam-how">Pour autoriser : touche le cadenas à gauche de l’adresse, puis « Autorisations » → « Appareil photo ».</p>' +
+    '<p class="cam-how">Pour autoriser : touchez le cadenas à gauche de l’adresse, puis « Autorisations » → « Appareil photo ».</p>' +
     '<button type="button" class="cam-cancel" data-cam="sheet-close">Annuler</button>';
   root.append(camSheet);
   camDialog.addEventListener('click', (e) => {
@@ -757,7 +757,7 @@ function renderVisitPhotos(r) {
             ' photo(s) clé(s) dans cette pièce · ' +
             keyPhotoCount(ctx().p) +
             ' dans le dossier. Les 3 premières vont en page 1 du rapport.</p>'
-          : '<p class="photo-key-hint muted">☆ Touche l’étoile d’une photo pour la mettre en page 1 du rapport (facultatif).</p>')
+          : '<p class="photo-key-hint muted">☆ Touchez l’étoile d’une photo pour la mettre en page 1 du rapport (facultatif).</p>')
       : '<p class="muted">Aucune photo. Le bouton « Photo » les ajoute ici.</p>');
 }
 // Bureau : bande de vignettes et nombre de photos par surface.

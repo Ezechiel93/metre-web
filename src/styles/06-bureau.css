@@ -13,14 +13,14 @@
   margin: 17px 0 23px;
 }
 #metre-workbench .summary-hero strong {
-  font-size: 32px;
+  font-size: var(--fs-32);
   letter-spacing: -1px;
   font-weight: 600;
   display: block;
   color: var(--brand);
 }
 #metre-workbench .summary-hero small {
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 400;
 }
 #metre-workbench .summary-hero .muted {
@@ -30,7 +30,7 @@
   margin-top: 22px;
 }
 #metre-workbench .summary-section h3 {
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .quantity-summary {
   padding: 20px;
@@ -40,7 +40,7 @@
   margin: 16px 0;
 }
 #metre-workbench .quantity-summary h3 {
-  font-size: 16px;
+  font-size: var(--fs-16);
   margin: 12px 0;
 }
 #metre-workbench .quantity-summary h3:first-child {
@@ -88,11 +88,11 @@
 }
 #metre-workbench .bureau-head h3 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--fs-22);
 }
 #metre-workbench .bureau-head p {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .bureau-actions {
   margin-left: auto;
@@ -112,7 +112,7 @@
   border: 1px solid var(--warn);
   border-radius: 12px;
   background: var(--warn-soft);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .bureau-alert-mark {
   display: inline-flex;
@@ -143,7 +143,7 @@
 #metre-workbench .bureau .link-action.fix-link.is-quiet {
   color: var(--sub);
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .bureau-index {
   display: flex;
@@ -157,7 +157,7 @@
 }
 #metre-workbench .bureau-copy-help {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench [data-copy] {
   cursor: copy;
@@ -181,7 +181,7 @@
 }
 #metre-workbench .bureau-susp h4 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench .bureau-susp ul {
   list-style: none;

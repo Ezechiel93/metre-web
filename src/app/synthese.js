@@ -653,7 +653,7 @@ function renderReportFor() {
     '</div><h4>En bref (page 1)</h4><textarea id="mw-rp-for-brief" rows="4" maxlength="2000" aria-label="Texte En bref de la page 1">' +
     esc(own || text) +
     '</textarea><div class="rp-for-auto"><span class="muted">' +
-    (own ? 'Ton texte · repris dans les 3 versions' : 'Écrit par Métré · tu peux corriger') +
+    (own ? 'Votre texte · repris dans les 3 versions' : 'Écrit par Métré · vous pouvez corriger') +
     '</span>' +
     (own
       ? '<button type="button" class="link-action cursor-interaction" data-rp-for="auto">↺ Texte automatique</button>'
