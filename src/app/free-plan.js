@@ -456,7 +456,14 @@ function endFreeDrag() {
 function renderFreePlan(r, m, svg, width) {
   const g = C.geometry({ ...r, h: 1 }),
     draft = r.free?.points || [],
-    source = g.error ? draft.map((p) => [p.x, p.y]) : g.points;
+    source = g.error ? draft.map((p) => [p.x, p.y]) : C.drawnOutline(r, g),
+    // 0.64.1 : contour redessiné à angles droits, l'écart de mesure réparti sur les murs.
+    squared =
+      !g.error &&
+      source.every((p, i) => {
+        const b = source[(i + 1) % source.length];
+        return Math.abs(p[0] - b[0]) < 1e-6 || Math.abs(p[1] - b[1]) < 1e-6;
+      });
   if (!source.length) {
     svg.innerHTML =
       '<text x="' +
@@ -479,9 +486,11 @@ function renderFreePlan(r, m, svg, width) {
     '" y="20" text-anchor="middle">' +
     (g.freeExact
       ? 'Plan défini par les mesures'
-      : g.freeFit
-        ? 'Contour ajusté · angles estimés'
-        : 'Croquis · non à l’échelle') +
+      : squared
+        ? 'Dessin à angles droits · écart réparti'
+        : g.freeFit
+          ? 'Contour ajusté · angles estimés'
+          : 'Croquis · non à l’échelle') +
     '</text><' +
     (r.free?.closed ? 'polygon' : 'polyline') +
     ' class="outline" points="' +
@@ -500,7 +509,7 @@ function renderFreePlan(r, m, svg, width) {
     lengths = draft.map((p) => p.length);
   let html = '';
   points.forEach((p, i) => {
-    if (!g.freeExact && r.free?.closed)
+    if (!g.freeExact && !squared && r.free?.closed)
       html +=
         '<text x="' +
         p[0] +

@@ -588,6 +588,99 @@ const MetreCore = (() => {
     };
   }
 
+  // 0.64.1 (AvG 22/12) : contour tel qu'on le DESSINE. Des murs mesurés un par un ne referment
+  // jamais la pièce au centimètre près ; répartir l'écart dans les angles mettait les pièces en
+  // L de travers. Ici les murs presque droits (d'après `guide`) redeviennent horizontaux ou
+  // verticaux et l'écart est réparti sur les longueurs, au prorata (plus petit ajustement).
+  // Dessin seulement : longueurs saisies, surfaces et périmètre ne changent pas.
+  // Renvoie null si la pièce n'est pas à angles droits (elle garde alors son contour calculé).
+  function squareOutline(guide, lengths, tolerance) {
+    const n = guide.length,
+      quarter = Math.PI / 2;
+    let straight = 0;
+    const dirs = guide.map((a, i) => {
+      const b = guide[(i + 1) % n],
+        t = Math.atan2(b[1] - a[1], b[0] - a[0]),
+        k = Math.round(t / quarter);
+      if (Math.abs(t - k * quarter) > tolerance) return [Math.cos(t), Math.sin(t)];
+      straight += lengths[i];
+      return [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ][k & 3];
+    });
+    const perimeter = lengths.reduce((a, b) => a + b, 0),
+      square = straight > perimeter - 1e-9;
+    if (straight < perimeter / 2) return null;
+    // Moindres carrés pondérés : l = L × (1 − d·k), avec la somme des murs nulle.
+    let xx = 0,
+      xy = 0,
+      yy = 0,
+      gx = 0,
+      gy = 0;
+    dirs.forEach(([x, y], i) => {
+      const v = lengths[i];
+      xx += v * x * x;
+      xy += v * x * y;
+      yy += v * y * y;
+      gx += v * x;
+      gy += v * y;
+    });
+    const det = xx * yy - xy * xy;
+    if (!(det > 1e-12)) return null;
+    const kx = (gx * yy - gy * xy) / det,
+      ky = (gy * xx - gx * xy) / det,
+      ratio = dirs.map(([x, y]) => 1 - x * kx - y * ky);
+    // Pan coupé mal orienté sur le croquis : ne pas étirer les murs pour le faire entrer.
+    if (ratio.some((v) => !(v > 0) || (!square && Math.abs(v - 1) > 0.2))) return null;
+    const out = [[0, 0]];
+    for (let i = 0; i < n - 1; i++) {
+      const [x, y] = out[i],
+        v = lengths[i] * ratio[i];
+      out.push([x + dirs[i][0] * v, y + dirs[i][1] * v]);
+    }
+    return freeSimple(out) ? out : null;
+  }
+  // Remet un contour mesuré (triangles) dans le sens du croquis, ses murs le plus possible à
+  // l'horizontale et à la verticale : le calcul par triangles le pose sur un côté quelconque.
+  function levelOutline(points, sketch, lengths) {
+    let sin = 0,
+      cos = 0,
+      turnSin = 0,
+      turnCos = 0;
+    points.forEach((a, i) => {
+      const j = (i + 1) % points.length,
+        t = Math.atan2(points[j][1] - a[1], points[j][0] - a[0]),
+        s = Math.atan2(sketch[j][1] - sketch[i][1], sketch[j][0] - sketch[i][0]);
+      sin += lengths[i] * Math.sin(4 * t);
+      cos += lengths[i] * Math.cos(4 * t);
+      turnSin += lengths[i] * Math.sin(s - t);
+      turnCos += lengths[i] * Math.cos(s - t);
+    });
+    const lean = -Math.atan2(sin, cos) / 4,
+      quarter = Math.PI / 2,
+      turn = lean + Math.round((Math.atan2(turnSin, turnCos) - lean) / quarter) * quarter,
+      c = Math.cos(turn),
+      d = Math.sin(turn);
+    return points.map(([x, y]) => [x * c - y * d, x * d + y * c]);
+  }
+  // Contour à dessiner (plan d'ensemble, plan de la pièce, PDF) ; g = geometry(r).
+  function drawnOutline(r, g = geometry(r)) {
+    if (g.error || !Array.isArray(g.points)) return [];
+    if (quadMode(r)) return rectPoints(g.l, g.w);
+    if (r.shape !== 'free') return g.points;
+    const sketch = r.free.points.map((p) => [p.x, p.y]),
+      deg = Math.PI / 180;
+    if (g.freeExact) {
+      // Diagonales mesurées : seul un petit écart (8°) est redressé.
+      const level = levelOutline(g.points, sketch, g.lengths);
+      return squareOutline(level, g.lengths, 8 * deg) || g.points;
+    }
+    return squareOutline(sketch, g.lengths, 14 * deg) || g.points;
+  }
+
   function geometry(r) {
     if (r.shape === 'free') return freeGeometry(r);
     if (r.shape === 'stair')
@@ -1389,7 +1482,7 @@ const MetreCore = (() => {
         measured: true,
       };
     }
-    const pts = !g.error && Array.isArray(g.points) ? g.points : [];
+    const pts = drawnOutline(r, g);
     if (pts.length >= 3 && pts.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1]))) {
       const n = normalizePoints(pts.map((q) => [q[0], q[1]]));
       if (n.w > 0 && n.h > 0 && n.w <= PLAN_LIMIT && n.h <= PLAN_LIMIT)
@@ -2918,6 +3011,7 @@ const MetreCore = (() => {
     lWallValues,
     PLAN_MARKS,
     MAX_PLAN_MARKS,
+    drawnOutline,
     footprint,
     turnedFootprint,
     planLayout,

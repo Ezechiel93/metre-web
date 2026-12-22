@@ -1346,7 +1346,49 @@ function spMagnet(items, it, x, y, tol) {
       for (const c of [o.y - it.h - g, o.y + o.h + g, o.y, o.y + o.h - it.h])
         if (Math.abs(c - y) < tol && (by === null || Math.abs(c - y) < Math.abs(by - y))) by = c;
   }
+  // 0.64.1 : creux d'une pièce en L. Un mur s'accroche aussi au mur d'en face (cloison
+  // comprise), même quand il n'est pas sur le bord extérieur de la pièce.
+  const mine = spFaces(it.points, it.x, it.y);
+  for (const o of items) {
+    if (o.r.id === it.r.id) continue;
+    for (const a of spFaces(o.points, 0, 0))
+      for (const b of mine) {
+        if (a.axis !== b.axis || a.side !== -b.side) continue;
+        const across = a.axis ? x : y;
+        if (Math.min(a.to, b.to + across) - Math.max(a.from, b.from + across) < 0.2) continue;
+        const c = a.at + a.side * g - b.at;
+        if (a.axis) {
+          if (Math.abs(c - y) < tol && (by === null || Math.abs(c - y) < Math.abs(by - y))) by = c;
+        } else if (Math.abs(c - x) < tol && (bx === null || Math.abs(c - x) < Math.abs(bx - x)))
+          bx = c;
+      }
+  }
   return { x: spRound(bx ?? x), y: spRound(by ?? y) };
+}
+// Murs horizontaux (axis 1) et verticaux (axis 0) d'un contour : position, étendue, et côté
+// extérieur (+1 vers la droite ou le bas).
+function spFaces(points, ox, oy) {
+  const turn = points.reduce((s, a, i) => {
+    const b = points[(i + 1) % points.length];
+    return s + a[0] * b[1] - b[0] * a[1];
+  }, 0);
+  const out = [];
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      axis = Math.abs(dy) < 1e-6 ? 1 : Math.abs(dx) < 1e-6 ? 0 : -1;
+    if (axis < 0) return;
+    const o = axis ? ox : oy;
+    out.push({
+      axis,
+      at: axis ? a[1] - oy : a[0] - ox,
+      from: Math.min(a[1 - axis], b[1 - axis]) - o,
+      to: Math.max(a[1 - axis], b[1 - axis]) - o,
+      side: Math.sign(axis ? -dx : dy) * Math.sign(turn),
+    });
+  });
+  return out;
 }
 // « Ranger » : recolle chaque pièce déjà placée à ses voisines (petits écarts de 40 cm au plus),
 // en partant de la plus grande, et sort une pièce qui en chevauche une autre en la déplaçant le
