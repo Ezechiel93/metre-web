@@ -4106,3 +4106,270 @@
     inset: -8px -4px;
   }
 }
+
+/* ── 0.70.0 (lot 4 de l'état des lieux) : cage d'escalier comme les autres pièces ──
+   Tablette debout et couchée ; le PC garde ses cadres. Lignes à flèche, niveaux aux couleurs des
+   onglets, une case par ouverture. Le contenu propre à la tablette vient de stair.js (touch). */
+#metre-workbench:is(.is-tablet, .is-short) .stair-editor {
+  gap: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-card {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-acc {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-acc.st-schema {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-acc > summary {
+  gap: 10px;
+  padding: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-acc > summary::after {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 2px;
+  border: solid var(--brand);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-acc[open] > summary::after {
+  transform: translateY(-25%) rotate(45deg);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-ico {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-body {
+  gap: 10px;
+  padding: 2px 0 16px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-schema .st-field {
+  max-width: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-dir {
+  margin: 14px 0 12px;
+  color: var(--ink);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-dir button {
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-dir button[aria-pressed='true'] {
+  background: var(--sel-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+/* Niveaux : vert = rempli, jaune = en partie, blanc = à relever, cadre bleu = ouvert. */
+#metre-workbench:is(.is-tablet, .is-short) .st-floors {
+  padding-bottom: 14px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip {
+  flex: 1 0 auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--sub);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip b {
+  font-size: var(--texte-15);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip small {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip[data-state='ok'] {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--paper));
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip[data-state='warn'] {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--paper));
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip.is-on {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip.is-add {
+  flex: none;
+  border-style: dashed;
+  color: var(--brand);
+  font-weight: 600;
+}
+/* Nom du niveau et son enfumage : mêmes cases que la pièce, en haut de l'écran. */
+#metre-workbench .st-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#metre-workbench .st-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 4px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+}
+#metre-workbench .st-name > b {
+  overflow: hidden;
+  font-size: var(--texte-20);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#metre-workbench .st-name > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#metre-workbench .st-name small {
+  color: var(--sub);
+  font-size: var(--texte-15);
+}
+#metre-workbench .st-name .st-rename {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: var(--texte-15);
+  font-weight: 600;
+}
+#metre-workbench .st-name .st-rename::before {
+  content: '';
+  position: absolute;
+  inset: -16px -14px -8px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-same {
+  margin-bottom: 14px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-smoke {
+  margin-bottom: 12px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-foot {
+  justify-content: space-between;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-next {
+  flex: none;
+  padding: 0 20px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-body .quiet {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--brand);
+  font-size: var(--texte-15);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-body .quiet.trash-text {
+  color: var(--danger);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-body .quiet svg {
+  vertical-align: -1px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-add {
+  font-size: var(--texte-15);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short) .stair-editor textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--texte-17);
+}
+/* Une case par ouverture : type et mur, puis nombre, largeur et hauteur. */
+#metre-workbench:is(.is-tablet, .is-short) .st-open,
+#metre-workbench:is(.is-tablet, .is-short) .st-open tbody {
+  display: grid;
+  gap: 10px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-open thead {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-open tr {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td {
+  grid-column: span 2;
+  order: 1;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td::before {
+  content: attr(data-head);
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--texte-15);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td:nth-child(1) {
+  grid-column: span 3;
+  order: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td:nth-child(2) {
+  order: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td:last-child {
+  grid-column: span 1;
+  order: 0;
+  justify-self: end;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td:last-child::before {
+  content: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td :is(input, select) {
+  display: block;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  font-size: var(--texte-17);
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding-inline: 12px;
+}
+/* Feuille « Enfumage » d'un niveau : pastille à la couleur du niveau d'enfumage. */
+#metre-workbench .act-sheet .st-smoke-opt .act-dot {
+  border-color: var(--sm);
+  background: var(--sm);
+}
+#metre-workbench .act-sheet .st-smoke-opt[aria-pressed='true'] {
+  border-color: var(--sm);
+  background: var(--sm-soft);
+  color: var(--ink);
+}
