@@ -85,10 +85,18 @@ function sdPairs(items) {
         q = mid(b.g),
         d = Math.hypot(p[0] - q[0], p[1] - q[1]);
       if (d < 0.35)
-        found.push({ a, b, d, gap: (p[0] - q[0]) * a.g.n[0] + (p[1] - q[1]) * a.g.n[1] });
+        // À place voisine, la largeur la plus ressemblante l'emporte (deux portes proches ou une
+        // porte saisie deux fois sur le même mur).
+        found.push({
+          a,
+          b,
+          d,
+          cost: d + Math.abs(a.w - b.w) * 0.6,
+          gap: (p[0] - q[0]) * a.g.n[0] + (p[1] - q[1]) * a.g.n[1],
+        });
     }
   return found
-    .sort((p, q) => p.d - q.d)
+    .sort((p, q) => p.cost - q.cost)
     .filter((p) => {
       if (used.has(p.a.o) || used.has(p.b.o)) return false;
       used.add(p.a.o).add(p.b.o);
@@ -417,4 +425,149 @@ function sdRestore(f, places) {
       if (p[k] === undefined) delete o[k];
       else o[k] = p[k];
   }
+}
+
+// ── 0.66.0 (AvG 22/12) : même porte saisie deux fois dans la même pièce ─────────────────────
+// Deux portes du même mur qui se recouvrent de plus de la moitié : impossible en vrai, donc
+// comptées comme une seule sur l'image. Gardée : celle qui répond à la porte de la pièce d'en
+// face, sinon celle placée à la main. Rien n'est effacé sans un toucher : « Garder … » corrige
+// le relevé (déduction du mur comprise), « Ce sont deux portes » les met côte à côte.
+// sure = false : aucune des deux n'a jamais été placée (toutes deux dessinées au milieu du mur
+// par défaut), il peut y avoir deux vraies portes : question posée, mais les deux sont gardées.
+function sdDoubles(items) {
+  const out = [],
+    paired = new Set(sdPairs(items).flatMap((p) => [p.a.o, p.b.o])),
+    dropped = new Set(),
+    rank = (g) => (paired.has(g.o) ? 2 : 0) + (sdFloats(g.o) ? 0 : 1);
+  for (const it of items) {
+    const doors = spOpeningGeo(it, it.points).filter(
+      (g) => g.kind === 'door' && (g.o.qty || 1) === 1,
+    );
+    doors.forEach((x, i) => {
+      for (const y of doors.slice(i + 1)) {
+        if (x.i !== y.i || dropped.has(x.o) || dropped.has(y.o)) continue;
+        const common = Math.min(x.start + x.w, y.start + y.w) - Math.max(x.start, y.start);
+        if (common <= Math.min(x.w, y.w) / 2) continue;
+        const [keep, drop] = rank(y) > rank(x) ? [y, x] : [x, y];
+        dropped.add(drop.o);
+        out.push({ it, wall: x.i, keep: keep.o, drop: drop.o, sure: rank(keep) > 0 });
+      }
+    });
+  }
+  return out;
+}
+// Étage sans les doublons sûrs, pour l'image (le relevé n'est pas modifié).
+function sdWithoutDoubles(items) {
+  const drop = new Set(
+    sdDoubles(items)
+      .filter((d) => d.sure)
+      .map((d) => d.drop),
+  );
+  if (!drop.size) return items;
+  return items.map((it) =>
+    (it.r.openings || []).some((o) => drop.has(o))
+      ? { ...it, r: { ...it.r, openings: it.r.openings.filter((o) => !drop.has(o)) } }
+      : it,
+  );
+}
+// Question et boutons (plan d'ensemble et aperçu du plan coté).
+function sdDoubleHtml(d) {
+  const size = (o) => fmt(o.width) + ' × ' + (Number.isFinite(o.height) ? fmt(o.height) : '—'),
+    same = size(d.keep) === size(d.drop),
+    btn = (attrs, label, cls = '') =>
+      '<button type="button" class="' +
+      cls +
+      'cursor-interaction" ' +
+      attrs +
+      '>' +
+      label +
+      '</button>',
+    keep = (k, o, label, cls) =>
+      btn(
+        'data-sd-room="' +
+          esc(d.it.r.id) +
+          '" data-sd-keep="' +
+          esc(k.id) +
+          '" data-sd-drop="' +
+          esc(o.id) +
+          '"',
+        label,
+        cls,
+      );
+  return (
+    '<div class="sd-double"><p>⚠ ' +
+    esc(d.it.r.name || 'Pièce') +
+    ', mur ' +
+    String.fromCharCode(65 + d.wall) +
+    ' : deux portes au même endroit (' +
+    size(d.keep) +
+    ' et ' +
+    size(d.drop) +
+    ' m). La même, saisie deux fois ?</p><div class="sd-choices">' +
+    (same
+      ? keep(d.keep, d.drop, 'Garder une seule porte', 'primary ')
+      : keep(d.keep, d.drop, 'Garder ' + size(d.keep), 'primary ') +
+        keep(d.drop, d.keep, 'Garder ' + size(d.drop))) +
+    btn(
+      'data-sd-room="' +
+        esc(d.it.r.id) +
+        '" data-sd-two="' +
+        esc(d.drop.id) +
+        '" data-sd-keep="' +
+        esc(d.keep.id) +
+        '"',
+      'Ce sont deux portes',
+    ) +
+    '</div></div>'
+  );
+}
+// Un des boutons ci-dessus ; vrai si le relevé a changé.
+function sdDoubleClick(f, data, refresh) {
+  const it = C.planLayout(f).find((x) => x.r.id === data.sdRoom),
+    find = (id) => it?.r.openings.find((o) => o.id === id),
+    keep = find(data.sdKeep),
+    other = find(data.sdDrop || data.sdTwo);
+  if (!keep || !other) return false;
+  return mutate(() => {
+    if (data.sdDrop) {
+      // La porte gardée prend la place choisie à la main si seule l'autre en avait une.
+      if (sdFloats(keep) && !sdFloats(other)) {
+        const len = sdWall(it, spWallIndex(keep)).len;
+        keep.offset = omRound(
+          sdClamp(other.offset + (other.width - keep.width) / 2, 0, len - keep.width),
+        );
+        delete keep.auto;
+      }
+      it.r.openings = it.r.openings.filter((o) => o !== other);
+      if (typeof editingOpening !== 'undefined' && editingOpening === other.id) resetOpening(true);
+      return;
+    }
+    // Deux vraies portes : l'autre va à la place libre la plus proche sur le même mur.
+    const geos = spOpeningGeo(it, it.points),
+      g = geos.find((x) => x.o === keep),
+      len = sdWall(it, g.i).len,
+      busy = geos.filter((x) => x.i === g.i && x.o !== other).map((x) => [x.start, x.start + x.w]),
+      spots = busy
+        .flatMap(([s, e]) => [s - 0.1 - other.width, e + 0.1])
+        .filter(
+          (s) =>
+            s >= 0 &&
+            s + other.width <= len &&
+            busy.every(([a, z]) => s + other.width <= a + 1e-6 || s >= z - 1e-6),
+        )
+        .sort((a, b) => Math.abs(a - g.start) - Math.abs(b - g.start));
+    if (spots.length) {
+      keep.offset = omRound(g.start);
+      other.offset = omRound(spots[0]);
+    } else {
+      // Pas de place à côté : si elles sont seules sur le mur, les deux sont réparties.
+      const rest = (len - keep.width - other.width) / 3;
+      if (busy.length > 1 || rest < 0.03)
+        throw Error('Ces deux portes ne tiennent pas côte à côte sur ce mur.');
+      keep.offset = omRound(rest);
+      other.offset = omRound(2 * rest + keep.width);
+    }
+    delete keep.auto;
+    delete other.auto;
+  }, refresh);
 }

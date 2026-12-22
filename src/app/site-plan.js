@@ -1090,7 +1090,9 @@ function renderSitePlan() {
         '<span class="sx"><i></i>Non renseigné</span>') +
     '<span class="sp-key-door"><i></i>Porte</span><span class="sp-key-win"><i></i>Fenêtre</span>' +
     (overlaps ? '<span class="sp-over-key"><i></i>Chevauchement</span>' : '');
-  const ghost = align.ghosts[0];
+  const ghost = align.ghosts[0],
+    // Même porte saisie deux fois : la question attend en bas du plan (jamais bloquante).
+    doubles = sdDoubles(C.planLayout(f));
   const actions = op
     ? spOpBar(f, op)
     : sel
@@ -1103,24 +1105,26 @@ function renderSitePlan() {
         ' ›</button>'
       : sitePlan.selMark !== null
         ? '<button type="button" class="cursor-interaction" data-sp-unmark>Retirer ce repère</button>'
-        : '<p class="sp-hint' +
-          (sitePlan.note ? ' is-note' : '') +
-          '" role="status">' +
-          (sitePlan.note
-            ? esc(sitePlan.note)
-            : sitePlan.arm
-              ? sitePlan.arm === 'porte'
-                ? 'Touchez le mur entre les deux pièces : la porte est créée des deux côtés.'
-                : 'Touchez le plan à l’endroit du ' +
-                  (sitePlan.arm === 'feu' ? 'départ du feu.' : 'départ des eaux.')
-              : overlaps
-                ? '⚠ Des pièces se chevauchent (en rouge) : touchez « 🧲 Ranger » ou faites-les glisser.'
-                : ghost
-                  ? '🔒 L’escalier est posé sur ' +
-                    esc(placeLabel(b.floors, ghost.home, 'Niveau')) +
-                    ', au même endroit ici : posez les pièces autour. Touchez une porte ou une fenêtre pour la déplacer.'
-                  : 'Faites glisser les pièces au doigt. Deux doigts : zoom. Touchez une pièce pour la tourner ou l’ouvrir, une porte ou une fenêtre pour la déplacer.') +
-          '</p>';
+        : doubles.length && !sitePlan.arm
+          ? sdDoubleHtml(doubles[0])
+          : '<p class="sp-hint' +
+            (sitePlan.note ? ' is-note' : '') +
+            '" role="status">' +
+            (sitePlan.note
+              ? esc(sitePlan.note)
+              : sitePlan.arm
+                ? sitePlan.arm === 'porte'
+                  ? 'Touchez le mur entre les deux pièces : la porte est créée des deux côtés.'
+                  : 'Touchez le plan à l’endroit du ' +
+                    (sitePlan.arm === 'feu' ? 'départ du feu.' : 'départ des eaux.')
+                : overlaps
+                  ? '⚠ Des pièces se chevauchent (en rouge) : touchez « 🧲 Ranger » ou faites-les glisser.'
+                  : ghost
+                    ? '🔒 L’escalier est posé sur ' +
+                      esc(placeLabel(b.floors, ghost.home, 'Niveau')) +
+                      ', au même endroit ici : posez les pièces autour. Touchez une porte ou une fenêtre pour la déplacer.'
+                    : 'Faites glisser les pièces au doigt. Deux doigts : zoom. Touchez une pièce pour la tourner ou l’ouvrir, une porte ou une fenêtre pour la déplacer.') +
+            '</p>';
   sitePlanDialog.innerHTML =
     '<div class="sp-head"><button type="button" class="cursor-interaction" data-sp-close aria-label="Fermer le plan d’ensemble">‹ Retour</button><div class="sp-title"><b>Plan d’ensemble</b><small>' +
     esc(placeLabel(b.floors, f, 'Niveau')) +
@@ -1793,6 +1797,11 @@ function spClick(e) {
     f = spFloor();
   if (d.spClose !== undefined) {
     sitePlanDialog.close();
+    return;
+  }
+  if (d.sdKeep) {
+    if (!sdDoubleClick(f, d, sdRefresh))
+      spNote('Ces deux portes ne tiennent pas côte à côte sur ce mur.');
     return;
   }
   sitePlan.note = null;
