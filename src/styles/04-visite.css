@@ -12,7 +12,7 @@
   min-width: 0;
 }
 #metre-workbench #mw-side-panel > summary {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   list-style: none;
   color: var(--sub);
@@ -23,7 +23,7 @@
   margin: 11px 0 0;
 }
 #metre-workbench .side-location select {
-  font-size: 12px;
+  font-size: var(--fs-12);
   padding: 9px;
 }
 #metre-workbench .room-link {
@@ -39,13 +39,13 @@
   overflow-wrap: anywhere;
 }
 #metre-workbench .room-link small {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
   white-space: nowrap;
   font-weight: 400;
 }
 #metre-workbench .add-room {
-  font-size: 12px;
+  font-size: var(--fs-12);
   border-style: dashed;
 }
 #metre-workbench .organize {
@@ -67,13 +67,13 @@
   gap: 5px;
 }
 #metre-workbench .organize button {
-  font-size: 11px;
+  font-size: var(--fs-11);
   text-align: left;
   justify-content: start;
   padding: 6px 8px;
 }
 #metre-workbench .organize input {
-  font-size: 12px;
+  font-size: var(--fs-12);
   padding: 8px;
 }
 #metre-workbench .side-total {
@@ -109,7 +109,7 @@
 #metre-workbench .step-number {
   display: inline-grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--fs-11);
   flex: none;
 }
 #metre-workbench .steps button[aria-selected='true'] {
@@ -174,13 +174,13 @@
   margin-top: 17px !important;
 }
 #metre-workbench .height-field .unit-input input {
-  font-size: 17px;
+  font-size: var(--fs-17);
 }
 #metre-workbench .plan-heading {
   display: flex;
   justify-content: space-between;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
 }
 #metre-workbench .plan {
@@ -211,7 +211,7 @@
   text-align: center;
 }
 #metre-workbench .plan-metrics span {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
 }
 #metre-workbench .plan-metrics strong {
@@ -220,11 +220,11 @@
   white-space: nowrap;
 }
 #metre-workbench .plan-metrics small {
-  font-size: 10px;
+  font-size: var(--fs-10);
   font-weight: 400;
 }
 #metre-workbench .calc-note {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
   margin-top: 11px;
   display: flex;
@@ -260,19 +260,19 @@
   align-items: center;
   gap: 8px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   margin: 0;
 }
 #metre-workbench .surface-area {
   display: block;
-  font-size: 23px;
+  font-size: var(--fs-23);
   letter-spacing: -0.7px;
   margin: 11px 0 6px;
   font-weight: 600;
 }
 #metre-workbench .surface-area small {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 400;
 }
 #metre-workbench .surface-description {
@@ -302,9 +302,9 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--fw-500);
 }
 #metre-workbench .bulk-details > summary:after {
   content: '＋';
@@ -327,7 +327,7 @@
   gap: 8px;
   color: var(--ink);
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .material-editor {
   border: 1px solid var(--line);
@@ -347,7 +347,7 @@
   width: auto;
   margin: 0;
   background: var(--paper);
-  font-size: 13px;
+  font-size: var(--fs-13);
   padding: 6px 9px;
   border-color: transparent;
 }
@@ -364,13 +364,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .zone-title strong {
   font-weight: 600;
 }
 #metre-workbench .zone-title span {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
 }
 #metre-workbench .zone-row label {
@@ -401,7 +401,7 @@
   flex-wrap: wrap;
 }
 #metre-workbench .material-footer button {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .opening-choice {
   display: flex;
@@ -423,7 +423,7 @@
   margin: 0;
 }
 #metre-workbench .opening-form .unit-input input {
-  font-size: 17px;
+  font-size: var(--fs-17);
   background: var(--panel);
 }
 #metre-workbench .opening-form .advanced {
@@ -433,7 +433,7 @@
   margin-top: 10px;
 }
 #metre-workbench .opening-form .advanced > summary {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 #metre-workbench .opening-submit-line {
   margin-top: 17px;
@@ -452,18 +452,18 @@
   border-bottom: 1px solid var(--line);
 }
 #metre-workbench .opening-item h4 {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   margin: 0 0 3px;
 }
 #metre-workbench .opening-item strong {
-  font-size: 17px;
+  font-size: var(--fs-17);
   font-weight: 600;
   white-space: nowrap;
   color: var(--brand);
 }
 #metre-workbench .opening-item button {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 #metre-workbench .opening-side {
   display: flex;
@@ -477,7 +477,7 @@
   text-align: center;
   background: var(--paper);
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
   margin-bottom: 15px;
 }
@@ -487,10 +487,10 @@
 #metre-workbench table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench table button {
-  font-size: 12px;
+  font-size: var(--fs-12);
   border: 0;
   padding: 0;
   background: transparent;
@@ -532,7 +532,7 @@
 #metre-workbench .field-help {
   display: block;
   color: var(--sub);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.55;
   font-weight: 400;
   margin: 7px 0 0;
@@ -582,7 +582,7 @@
 }
 #metre-workbench .measure-choice p,
 #metre-workbench .measure-choice details {
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
 }
 #metre-workbench .measure-choice .actions {
@@ -593,7 +593,7 @@
 }
 
 #metre-workbench #mw-calculation-content {
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -601,7 +601,7 @@
   margin: 18px 0 8px;
 }
 #metre-workbench #mw-calculation-content h5 {
-  font-size: 12px;
+  font-size: var(--fs-12);
   margin: 14px 0 5px;
 }
 #metre-workbench .calculation-wall {
@@ -633,7 +633,7 @@
   gap: 6px;
 }
 #metre-workbench #mw-free-board button {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 #metre-workbench #mw-ceiling-fields > .actions {
   display: flex;
@@ -649,7 +649,7 @@
   border-radius: 10px;
 }
 #metre-workbench .pan-guide > p {
-  font-size: 13px;
+  font-size: var(--fs-13);
   margin: 0 0 10px;
 }
 #metre-workbench .pan-guide svg {
@@ -679,7 +679,7 @@
 }
 #metre-workbench .pan-limits {
   margin: 16px 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench #mw-ceiling-panel-fields .l-wall-inputs {
@@ -717,7 +717,7 @@
   background: var(--soft);
 }
 #metre-workbench .ceiling-sides small {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
 }
 #metre-workbench #mw-ceiling-guide-actions {
@@ -764,7 +764,7 @@
 }
 #metre-workbench .side-location label {
   margin-top: 7px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .editable-building .field-help {
   display: none;
@@ -784,23 +784,23 @@
   box-shadow: inset 3px 0 var(--brand);
 }
 #metre-workbench .organize label {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .organize .trash-text {
   color: var(--danger, var(--warn));
 }
 #metre-workbench .organize > summary {
   min-height: 26px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .side-total {
   flex: none;
   padding-top: 8px;
   margin-top: 10px;
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 #metre-workbench .side-total strong {
-  font-size: 15px;
+  font-size: var(--fs-15);
   display: inline;
   margin: 0 10px;
 }
@@ -813,7 +813,7 @@
   padding-bottom: 10px;
 }
 #metre-workbench .breadcrumb {
-  font-size: 12px;
+  font-size: var(--fs-12);
   margin-bottom: 10px;
 }
 /* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -853,7 +853,7 @@
   background: var(--sel-soft);
 }
 #metre-workbench .plan-metrics strong {
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench .openings-layout {
   display: grid;
@@ -902,21 +902,21 @@
   margin-top: 10px;
 }
 #metre-workbench .quantity-table {
-  font-size: 13px;
+  font-size: var(--fs-13);
   min-width: 480px;
 }
 #metre-workbench .quantity-table thead th {
-  font-size: 12px;
+  font-size: var(--fs-12);
   white-space: normal;
 }
 #metre-workbench .quantity-table tbody th {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-500);
   color: var(--ink);
 }
 #metre-workbench .quantity-table [data-quantity='treated'] {
   color: var(--brand);
-  font-weight: 650;
+  font-weight: var(--fw-650);
 }
 #metre-workbench .surface-tile {
   background: var(--panel);
@@ -927,7 +927,7 @@
   border-color: var(--brand);
 }
 #metre-workbench .surface-description {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .bulk-details,
 #metre-workbench .pan-guide {
@@ -1008,7 +1008,7 @@
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 1.45;
   resize: vertical;
 }
@@ -1111,14 +1111,14 @@
 }
 #metre-workbench .metric-tile > span {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench .metric-tile strong {
   display: block;
   margin: 2px 0 0;
-  font-size: 22px;
-  font-weight: 650;
+  font-size: var(--fs-22);
+  font-weight: var(--fw-650);
   line-height: 1.25;
   letter-spacing: -0.4px;
   color: var(--ink);
@@ -1126,8 +1126,8 @@
   overflow-wrap: anywhere;
 }
 #metre-workbench .metric-tile strong small {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-500);
   color: var(--sub);
 }
 #metre-workbench .tab-dot {
@@ -1161,7 +1161,7 @@
   flex: none;
 }
 #metre-workbench .room-pill {
-  font-size: 10.5px;
+  font-size: var(--fs-10-5);
   font-weight: 600;
   line-height: 1;
   padding: 3px 7px;
@@ -1292,7 +1292,7 @@
   display: none;
 }
 #metre-workbench #mw-free-canvas .free-wall {
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 700;
   fill: var(--ink);
   paint-order: stroke;
@@ -1419,7 +1419,7 @@
   border: 1.5px solid var(--line);
   border-radius: 12px;
   background: var(--field);
-  font-size: 16px;
+  font-size: var(--fs-16);
 }
 #metre-workbench .mob-search .mob-add:not([hidden]) {
   margin-top: 10px;
@@ -1442,7 +1442,7 @@
   border-radius: 10px;
   background: var(--field);
   color: var(--brand);
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench:not([data-step='visite']) .room-name-pen {
   display: none;
@@ -1480,9 +1480,9 @@
   margin: 0 0 0 auto;
 }
 #metre-workbench .workspace-context .smoke-block .question {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
-  font-weight: 500;
+  font-weight: var(--fw-500);
 }
 
 /* Deux colonnes : saisie à gauche, plan toujours visible à droite. */
@@ -1507,7 +1507,7 @@
   background: var(--panel);
 }
 #metre-workbench[data-step='visite'] .section-head h3 {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench[data-step='visite'] .dimension-layout {
   display: block;
@@ -1517,7 +1517,7 @@
 }
 #metre-workbench .plan-pick {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench .plan-pick button {
@@ -1526,7 +1526,7 @@
   border: 0;
   background: none;
   color: var(--brand);
-  font-size: 12px;
+  font-size: var(--fs-12);
   text-decoration: underline;
 }
 #metre-workbench #mw-plan .plan-pick {
@@ -1547,7 +1547,7 @@
 }
 #metre-workbench .visit-recap h3 {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--sub);
@@ -1559,7 +1559,7 @@
   display: flex;
   justify-content: space-between;
   padding: 3px 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .visit-recap dd {
   margin: 0;
@@ -1615,7 +1615,7 @@
 }
 #metre-workbench[data-step='visite'] .surface-tile .surface-area {
   grid-area: area;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench[data-step='visite'] .surface-tile .surface-description {
   display: none;
@@ -1640,7 +1640,7 @@
 }
 #metre-workbench .next-room #mw-room-position {
   margin-right: auto;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .next-room [hidden] {
   display: none;
@@ -1692,7 +1692,7 @@
   min-height: 0;
   padding-top: 8px;
   padding-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench[data-step='visite'] #mw-pane-geometry details {
   margin-top: 0;
@@ -1735,14 +1735,14 @@
 }
 #metre-workbench .opening-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .opening-form #mw-opening-on-floor[aria-pressed='true'] {
   color: var(--sub);
 }
 #metre-workbench .opening-read {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .opening-read.is-converted {
@@ -1766,7 +1766,7 @@
 }
 #metre-workbench[data-step='visite'] #mw-free-editor .l-wall-inputs label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench[data-step='visite'] #mw-free-editor .l-wall-inputs input {
@@ -1796,10 +1796,10 @@
 }
 #metre-workbench .mob-head h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .mob-head .muted {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .mob-count {
   margin-left: auto;
@@ -1808,7 +1808,7 @@
   border-radius: 12px;
   background: var(--sel-soft);
   color: var(--brand);
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: center;
 }
 #metre-workbench .mob-count:empty {
@@ -1822,7 +1822,7 @@
 }
 #metre-workbench .mob-empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .mob-pill {
   display: inline-flex;
@@ -1838,11 +1838,11 @@
 }
 #metre-workbench .mob-pill .mob-name {
   padding: 4px 8px;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .mob-pill .mob-name small {
   color: var(--sub);
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 #metre-workbench .mob-add {
   display: flex;
@@ -1863,7 +1863,7 @@
 #metre-workbench .mob-edit-row label {
   flex: 1 1 170px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench .mob-edit-row input {
@@ -1959,7 +1959,7 @@
   margin: 0;
 }
 #metre-workbench .room-ref {
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .room-ref b {
@@ -1980,17 +1980,17 @@
   border: 1px solid var(--clean-line);
   border-radius: 10px;
   background: var(--clean-soft);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .room-line .tag {
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--clean);
 }
 #metre-workbench .room-line strong {
-  font-size: 17px;
+  font-size: var(--fs-17);
   color: var(--clean);
   text-align: right;
   white-space: nowrap;
@@ -2004,13 +2004,13 @@
   color: var(--remove);
 }
 #metre-workbench .room-extra {
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .room-extra > span {
   display: inline-block;
   min-width: 140px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 #metre-workbench .room-extra small {
@@ -2062,17 +2062,17 @@
   gap: 10px;
   padding: 8px 12px 2px;
   margin-top: 4px;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .room-family > span {
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .room-family > b {
   grid-column: 1 / 3;
 }
 #metre-workbench .room-family strong {
-  font-size: 17px;
+  font-size: var(--fs-17);
   text-align: right;
   white-space: nowrap;
 }
@@ -2112,7 +2112,7 @@
   display: block;
   grid-area: mat;
   color: var(--sub);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 /* 0.20.0 : le plan, télécommande de la pièce. État de chaque mur en couleur + fiche du mur. */
@@ -2173,7 +2173,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--sub);
 }
 #metre-workbench .plan-legend[hidden] {
@@ -2206,7 +2206,7 @@
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .plan-pick .wall-card-head {
   display: flex;
@@ -2215,7 +2215,7 @@
   margin-bottom: 8px;
 }
 #metre-workbench .plan-pick .wall-card-head strong {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench .plan-pick .wall-card-head span {
   color: var(--sub);
@@ -2225,7 +2225,7 @@
   min-width: 32px;
   min-height: 32px;
   color: var(--sub);
-  font-size: 18px;
+  font-size: var(--fs-18);
   text-decoration: none;
 }
 #metre-workbench .plan-pick .surface-action {
@@ -2241,7 +2241,7 @@
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2259,7 +2259,7 @@
 #metre-workbench .plan-pick .wall-card-finish {
   display: block;
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: left;
 }
 #metre-workbench .plan-pick .wall-card-finish.is-todo {
@@ -2274,7 +2274,7 @@
   padding: 4px 12px;
   border: 1px dashed var(--brand);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2290,7 +2290,7 @@
   gap: 4px 12px;
   padding: 9px 0;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .leave-room {
   font-weight: 600;
@@ -2358,8 +2358,8 @@
   border-radius: 16px;
   background: var(--brand);
   color: var(--on-brand);
-  font-size: 19px;
-  font-weight: 800;
+  font-size: var(--fs-19);
+  font-weight: var(--fw-800);
   text-align: left;
 }
 #metre-workbench .leave-save svg {
@@ -2371,8 +2371,8 @@
 #metre-workbench .leave-saved small {
   display: block;
   margin-top: 2px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
 }
 #metre-workbench .leave-save small {
   opacity: 0.9;
@@ -2387,11 +2387,11 @@
   border-radius: 16px;
   background: var(--ok-soft);
   color: var(--ok);
-  font-size: 17px;
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 #metre-workbench .leave-saved-ic {
-  font-size: 26px;
+  font-size: var(--fs-26);
 }
 /* 0.61.0 : dossier pas sauvegardé depuis plus de 24 h (Mes dossiers, haut du Bureau). */
 #metre-workbench #mw-backup-banner[hidden] {
@@ -2421,7 +2421,7 @@
   border-radius: 50%;
   background: var(--warn);
   color: var(--warn-soft);
-  font-weight: 800;
+  font-weight: var(--fw-800);
 }
 #metre-workbench .backup-banner-text {
   flex: 1 1 240px;
@@ -2437,11 +2437,11 @@
 }
 #metre-workbench .mission-saved {
   color: var(--ok);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 #metre-workbench .about-storage {
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .room-card {
   scroll-margin-top: 12px;
@@ -2455,7 +2455,7 @@
   margin: 0 0 12px;
 }
 #metre-workbench .constats-title {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 700;
 }
 #metre-workbench .constats-group {
@@ -2466,7 +2466,7 @@
 }
 #metre-workbench .constats-group > span {
   min-width: 120px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench .constats-group button[aria-pressed='true'] {
@@ -2493,7 +2493,7 @@
   border-top-style: dashed;
 }
 #metre-workbench[data-step='visite'] .surface-tile.is-wall-detail > label {
-  font-weight: 500;
+  font-weight: var(--fw-500);
 }
 #metre-workbench .surface-tile .support-btn b {
   overflow: hidden;
@@ -2534,7 +2534,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   color: var(--sub);
 }
@@ -2543,13 +2543,13 @@
   padding: 0 6px;
   border: 0;
   background: none;
-  font-size: 18px;
+  font-size: var(--fs-18);
   line-height: 1;
   color: var(--sub);
 }
 #metre-workbench .support-pop-sub {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   color: var(--sub);
 }
@@ -2569,7 +2569,7 @@
   border-radius: 999px;
   background: var(--chip);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 #metre-workbench .support-pop-chips button[aria-pressed='true'] {
@@ -2588,19 +2588,19 @@
   border: 0;
   background: none;
   color: var(--brand);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 #metre-workbench .support-pop-foot .primary {
   margin-left: auto;
   min-height: 30px;
   padding: 4px 16px;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .support-pop-note {
   margin: 10px 0 0;
   color: var(--sub);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .dde-block {
   border: 1.5px solid var(--wet);
@@ -2614,14 +2614,14 @@
 #metre-workbench .dde-block h4 {
   margin: 0;
   color: var(--wet);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .dde-row {
   display: grid;
   gap: 4px;
 }
 #metre-workbench .dde-row > span {
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .dde-block .chips:empty {
@@ -2634,7 +2634,7 @@
 }
 #metre-workbench .hum-table th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
   font-weight: 600;
   padding: 4px 6px;
@@ -2698,7 +2698,7 @@
   border-radius: 10px;
   background: var(--warn-soft);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .old-banner[hidden] {
@@ -2710,7 +2710,7 @@
   border-left: 4px solid var(--warn);
   background: var(--warn-soft);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .susp-block {
   margin: 14px 0 6px;
@@ -2727,7 +2727,7 @@
 }
 #metre-workbench .susp-head h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .susp-add {
   display: flex;
@@ -2737,7 +2737,7 @@
   display: inline-block;
   padding: 1px 8px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   white-space: nowrap;
   border: 1px solid currentColor;
@@ -2776,7 +2776,7 @@
 }
 #metre-workbench .susp-line span {
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .susp-edit {
   --c: var(--am);
@@ -2802,7 +2802,7 @@
 #metre-workbench .susp-state {
   margin-left: auto;
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 #metre-workbench .surface-tile .surface-susp {
   grid-column: 1 / -1;
@@ -2855,7 +2855,7 @@
 }
 #metre-workbench .next-room #mw-room-position small {
   color: var(--sub);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
 #metre-workbench .page-card .card-fold {
@@ -2889,7 +2889,7 @@
 /* Point 9 : longueurs des petits murs listées sous le plan quand leur cote ne tient pas. */
 #metre-workbench .plan-lengths {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .plan-lengths b {
@@ -2917,7 +2917,7 @@
   align-items: center;
   gap: 6px 10px;
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .mob-room b {
@@ -2939,7 +2939,7 @@
   border-radius: 999px;
   background: var(--chip);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 /* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
@@ -3427,7 +3427,7 @@
   font-size: 0;
 }
 #metre-workbench.note-mode .notes-field > * {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench .note-head {
   display: flex;
@@ -3441,10 +3441,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
+  font-size: var(--fs-17);
 }
 #metre-workbench .note-mic {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench .note-ok {
@@ -3454,7 +3454,7 @@
   border-radius: 10px;
   background: var(--brand);
   color: var(--on-brand);
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 700;
 }
 #metre-workbench.note-mode .notes-field .constats {
@@ -3481,7 +3481,7 @@
   flex: 1;
   min-height: 0;
   resize: none;
-  font-size: 17px;
+  font-size: var(--fs-17);
   line-height: 1.4;
 }
 
@@ -3522,7 +3522,7 @@
 #metre-workbench[data-step='visite'] .surface-action .deposit-sub button {
   min-height: 36px;
   padding: 2px 12px;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 /* 0.42.0 (AvG) : déblais en tête de l'onglet Notes. */
@@ -3605,7 +3605,7 @@
   border-radius: 8px;
   background: var(--soft);
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--fs-16);
 }
 #metre-workbench #mw-surfaces .wall-row .wall-text {
   flex: 1;
@@ -3617,14 +3617,14 @@
   row-gap: 2px;
 }
 #metre-workbench #mw-surfaces .wall-row .wall-text b {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench #mw-surfaces .wall-row .wall-text small.is-todo {
   color: var(--warn);
   font-weight: 600;
 }
 #metre-workbench #mw-surfaces .wall-row .wall-text .susp-tag {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 #metre-workbench #mw-surfaces .wall-pill {
   flex: 0 0 auto;
@@ -3634,7 +3634,7 @@
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid currentColor;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   white-space: nowrap;
 }

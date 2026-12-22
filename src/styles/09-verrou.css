@@ -75,7 +75,7 @@
   border-radius: 8px;
   background: var(--l-brand);
   color: var(--l-on-brand);
-  font-weight: 800;
+  font-weight: var(--fw-800);
 }
 #mw-lock .lock-top {
   display: flex;
@@ -93,7 +93,7 @@
 }
 #mw-lock h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--fs-20);
   line-height: 1.2;
 }
 #mw-lock .lock-text {
@@ -144,7 +144,7 @@
 }
 #mw-lock .lock-del {
   background: none;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 400;
   color: var(--l-sub);
 }
@@ -166,7 +166,7 @@
   color: var(--l-brand);
   text-decoration: underline;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-14);
   cursor: pointer;
 }
 #mw-lock .lock-primary,
@@ -211,7 +211,7 @@
   margin: 0;
   padding: 9px 11px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #mw-lock .lock-warn {
   background: var(--l-warn-soft);

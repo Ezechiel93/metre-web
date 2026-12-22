@@ -77,7 +77,7 @@
   margin-top: 6px;
 }
 #metre-workbench.is-short[data-step='visite'] #mw-room-name {
-  font-size: 22px;
+  font-size: var(--texte-20);
 }
 #metre-workbench.is-short[data-step='visite'] .workspace-context .heading,
 #metre-workbench.is-short[data-step='visite'] .workspace-context .room-title {
@@ -141,7 +141,7 @@
 }
 #metre-workbench.is-short[data-step='visite'] .add-room-row .copy-room::before {
   content: '⧉';
-  font-size: 18px;
+  font-size: var(--texte-17);
 }
 /* Tablette couchée, Bureau : l'en-tête passait sur deux lignes (« Appel / client » coupé,
    « Fichier » rejeté dessous). Une seule ligne : le nom du dossier se coupe (…), la pastille
@@ -179,7 +179,7 @@
 #metre-workbench.is-short[data-step='visite'] .add-room-row .add-room:not(.copy-room) {
   min-width: 0;
   padding-inline: 4px;
-  font-size: 13px;
+  font-size: var(--texte-13);
   white-space: nowrap;
 }
 /* 0.57.0 (audit 20/12) : depuis « 🗺 Plan du logement » (0.49), l'en-tête faisait 1 160 px pour
@@ -203,14 +203,14 @@
   /* Rangée ici plutôt que dans « tablette-debout » : doit passer après une règle de ce fichier (ordre d'origine). */
   #metre-workbench.is-tablet[data-step='visite'] .surface-action button {
     min-height: 52px;
-    font-size: 16px;
+    font-size: var(--texte-17);
   }
 }
 @media (max-width: 900px) {
   /* Rangée ici plutôt que dans « tablette-debout » : doit passer après une règle de ce fichier (ordre d'origine). */
   #metre-workbench.is-tablet[data-step='visite'] [data-mob-add] {
     min-height: 48px;
-    font-size: 15px;
+    font-size: var(--texte-15);
   }
 }
 /* Texte complet quand il y a la place (tablette en paysage, PC) ; « 🗺 Plan » en portrait. */
@@ -239,7 +239,7 @@
 /* 0.67.0 (AvG 22/12) : couchée, mêmes finitions que debout. */
 #metre-workbench.is-short[data-step='visite'] .steps button {
   justify-content: center;
-  font-size: 15px;
+  font-size: var(--texte-15);
 }
 #metre-workbench.is-short #mw-a-notes {
   padding: 12px 14px;
@@ -259,4 +259,16 @@
   background: var(--depose-soft);
   border-color: var(--depose-vif);
   color: var(--depose);
+}
+
+/* 0.69.0 : textes un peu plus grands, la rangée d'actions tient dans la carte (elle passe à la
+   ligne si besoin) et le nom de l'étage reste entier. */
+#metre-workbench.is-short[data-step='visite'] #mw-surfaces .surface-action {
+  flex-wrap: wrap;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-surfaces .surface-action button {
+  padding-inline: 5px;
+}
+#metre-workbench.is-short .shell > aside select {
+  padding-inline: 8px 2px;
 }

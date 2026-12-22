@@ -163,7 +163,7 @@
   const waitFor = (n) => (n < 5 ? 0 : Math.min(15 * 60 * 1000, 30000 * 2 ** (n - 5)));
   // 0.25.0 : après 10 codes faux de suite, clé de secours obligatoire.
   const blockedError = () =>
-    Object.assign(Error('10 codes faux : ouvre Métré avec ta clé de secours.'), {
+    Object.assign(Error('10 codes faux : ouvrez Métré avec votre clé de secours.'), {
       needRecovery: true,
     });
   async function checkPin(pin) {

@@ -16,7 +16,7 @@
   background: light-dark(#18352640, #0009);
 }
 #metre-workbench .delete-dialog h3 {
-  font-size: 19px;
+  font-size: var(--fs-19);
   overflow-wrap: anywhere;
 }
 #metre-workbench .delete-dialog p {
@@ -74,7 +74,7 @@
 #metre-workbench .pc-x {
   border: 0;
   background: none;
-  font-size: 20px;
+  font-size: var(--fs-20);
   color: var(--sub);
   min-width: 40px;
   min-height: 40px;
@@ -140,7 +140,7 @@
 #metre-workbench .sd-double p {
   margin: 0 0 6px;
   color: var(--warn);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 #metre-workbench .sd-double {
@@ -161,6 +161,6 @@
   border: 2px solid var(--warn);
   border-radius: 10px;
   background: var(--warn-soft);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.4;
 }

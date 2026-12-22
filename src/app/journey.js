@@ -213,7 +213,7 @@ function openOldReview() {
     '<h3 id="mw-old-title">Dossiers anciens</h3>' +
     '<p class="muted">Non modifiés depuis plus de ' +
     oldLabel +
-    '. Coche ceux à supprimer. Pense à garder ce qui est utile dans Odoo, ou à faire une sauvegarde avant.</p>' +
+    '. Cochez ceux à supprimer. Pensez à garder ce qui est utile dans Odoo, ou à faire une sauvegarde avant.</p>' +
     '<div class="old-list">' +
     list
       .map(

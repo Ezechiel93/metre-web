@@ -32,7 +32,7 @@
 }
 #metre-workbench .sp-title b {
   display: block;
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench .sp-title small {
   color: var(--sub);
@@ -143,7 +143,7 @@
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .sp-legend i {
@@ -177,7 +177,7 @@
 #metre-workbench .sp-hint {
   margin: 0;
   color: var(--sub);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 /* 0.62.0 : portes et fenêtres déplacées sur le plan d'ensemble, étages alignés par l'escalier. */
 #metre-workbench .sp-op-hit {
@@ -219,7 +219,7 @@
   background: light-dark(#efe9fb, #2c2340);
 }
 #metre-workbench .sp-op-name {
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 /* 0.65.0 : porte commune à deux pièces. */
 #metre-workbench .sp-op-preview.is-snap {
