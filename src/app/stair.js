@@ -116,7 +116,8 @@ const strokePath = (st) =>
 
 let stairOpen = 'steps', // section ouverte de la carte du niveau (une seule à la fois)
   stairDrawing = false,
-  stairStroke = null;
+  stairStroke = null,
+  stairNaming = false; // « Renommer » touché : le nom du niveau devient un champ (tablette)
 const stairSketchKept = new WeakMap(); // dessins rangés par modèle, le temps de la séance
 const stairDismissed = new Set(); // « Comme R+4 ? » → Non : ne plus demander pour ce niveau
 const stairBox = document.createElement('div');
@@ -165,7 +166,10 @@ function renderStair(r) {
     flight = stFlight(s, lv),
     fx = flight ? C.stairLevelSums(s, flight.holder) : null,
     smokeOn = smokeShown(ctx().p, { enfumage: lv.smoke }),
-    photos = stairPhotos(r, lv);
+    photos = stairPhotos(r, lv),
+    // 0.70.0 : sur la tablette, mêmes lignes et mêmes cases que les autres pièces.
+    touch = compactTop(),
+    none = touch ? 'à relever' : '—';
   if (stairOpen === 'steps' && !flight) stairOpen = 'landing';
   const acc = (key, icon, title, value, body) =>
     '<details class="st-acc" data-st-acc="' +
@@ -197,8 +201,13 @@ function renderStair(r) {
     '>' +
     (unit ? '<span class="unit" aria-hidden="true">' + unit + '</span>' : '') +
     '</span></label>';
-  const cellInput = (field, i, value, label) =>
-    '<td><input data-st="' +
+  // head : nom de la colonne, écrit au-dessus du champ quand le tableau devient des cases.
+  const cellInput = (field, i, value, label, head = '') =>
+    '<td' +
+    (head ? ' data-head="' + head + '"' : '') +
+    '>' +
+    (touch ? '<span class="unit-input">' : '') +
+    '<input data-st="' +
     field +
     '" data-i="' +
     i +
@@ -206,7 +215,9 @@ function renderStair(r) {
     label +
     '" value="' +
     stNum(value) +
-    '"></td>';
+    '">' +
+    (touch ? '<span class="unit" aria-hidden="true">m</span></span>' : '') +
+    '</td>';
   const state = (y) => C.stairLevelState(r, y);
   const chip = (y) => {
     const st = state(y);
@@ -216,6 +227,8 @@ function renderStair(r) {
       (Number.isInteger(y.smoke) ? ' has-smoke ' + SMOKE_CLASS[y.smoke] : '') +
       '" data-st-go="' +
       y.lid +
+      '" data-state="' +
+      (st === 'fait' ? 'ok' : st === 'vide' ? 'empty' : 'warn') +
       '" aria-pressed="' +
       (y === lv) +
       '"><b>' +
@@ -266,7 +279,7 @@ function renderStair(r) {
         'steps',
         s.dir === 'down' ? '↘' : '↗',
         'Marches ' + esc(flight.from.name) + ' → ' + esc(flight.to.name),
-        fx.steps === null ? '—' : fx.steps + ' marches · <b>' + stM2(fx.stepArea) + '</b>',
+        fx.steps === null ? none : fx.steps + ' marches · <b>' + stM2(fx.stepArea) + '</b>',
         input(
           'steps',
           flight.holder.steps,
@@ -278,7 +291,8 @@ function renderStair(r) {
           fmt(s.perStep) +
           ' m² par marche, ' +
           (s.ceilingSame ? 'même surface en sous-face' : 'sous-face non comptée') +
-          ' (réglage dans « ··· » en bas).</p>',
+          (touch ? '' : ' (réglage dans « ··· » en bas)') +
+          '.</p>',
       )
     : '';
   const landings = lv.landings || [];
@@ -286,7 +300,7 @@ function renderStair(r) {
     'landing',
     '▭',
     landings.length > 1 ? 'Paliers' : 'Palier',
-    x.landingArea === null ? '—' : '<b>' + stM2(x.landingArea) + '</b>',
+    x.landingArea === null ? none : '<b>' + stM2(x.landingArea) + '</b>',
     (landings.length
       ? '<table class="st-table"><thead><tr><th>Longueur</th><th>Largeur</th><th class="number">Surface</th><th></th></tr></thead><tbody>' +
         landings
@@ -322,7 +336,7 @@ function renderStair(r) {
           ' · <b>' +
           stM2(x.wallArea) +
           '</b>'
-      : '—',
+      : none,
     '<table class="st-table"><thead><tr><th></th><th>Longueur</th><th>Hauteur au milieu</th><th class="number">Surface</th><th></th></tr></thead><tbody>' +
       walls
         .map(
@@ -353,8 +367,10 @@ function renderStair(r) {
   );
   const opens = lv.openings || [];
   const letters = walls.map((_, i) => String.fromCharCode(65 + i));
-  const sel = (field, i, value, opts, label) =>
-    '<td><select data-st="' +
+  const sel = (field, i, value, opts, label, head) =>
+    '<td data-head="' +
+    head +
+    '"><select data-st="' +
     field +
     '" data-i="' +
     i +
@@ -384,7 +400,9 @@ function renderStair(r) {
           ' ouverture' +
           (opens.length > 1 ? 's' : '') +
           (openCut ? ' · <b>−' + stM2(openCut) + '</b>' : '')
-      : '—',
+      : touch
+        ? 'aucune'
+        : '—',
     (opens.length
       ? '<table class="st-table st-open"><thead><tr><th>Type</th><th>Mur</th><th>Nb</th><th>Largeur</th><th>Hauteur</th><th></th></tr></thead><tbody>' +
         opens
@@ -397,6 +415,7 @@ function renderStair(r) {
                 o.type,
                 C.STAIR_OPENING_TYPES.map((t) => [t, t]),
                 'Type de l’ouverture ' + (i + 1),
+                'Type',
               ) +
               sel(
                 'open-wall',
@@ -404,14 +423,15 @@ function renderStair(r) {
                 o.wall,
                 (letters.length ? letters : ['A']).map((t, k) => [k, t]),
                 'Mur de l’ouverture ' + (i + 1),
+                'Mur',
               ) +
-              '<td><input data-st="open-n" data-i="' +
+              '<td data-head="Nombre"><input data-st="open-n" data-i="' +
               i +
               '" type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="Nombre" value="' +
               o.n +
               '"></td>' +
-              cellInput('open-w', i, o.w, 'Largeur de l’ouverture ' + (i + 1)) +
-              cellInput('open-h', i, o.h, 'Hauteur de l’ouverture ' + (i + 1)) +
+              cellInput('open-w', i, o.w, 'Largeur de l’ouverture ' + (i + 1), 'Largeur') +
+              cellInput('open-h', i, o.h, 'Hauteur de l’ouverture ' + (i + 1), 'Hauteur') +
               '<td>' +
               trashBtn(
                 'data-st-del="opening" data-i="' + i + '" aria-label="Supprimer cette ouverture"',
@@ -424,14 +444,16 @@ function renderStair(r) {
       (opens.length < C.MAX_STAIR_OPENINGS
         ? '<button type="button" class="st-add cursor-interaction" data-st-add="opening">+ Ouverture</button>'
         : '') +
-      '<p class="field-help">Largeur et hauteur en mètres. La surface est retirée du mur choisi.</p>',
+      '<p class="field-help">' +
+      (touch ? '' : 'Largeur et hauteur en mètres. ') +
+      'La surface est retirée du mur choisi.</p>',
   );
   const guardAcc = acc(
     'guard',
     '┃',
     'Garde-corps · main courante',
     x.guard === null && x.rail === null
-      ? '—'
+      ? none
       : '<b>' + stMl(x.guard) + '</b> · <b>' + stMl(x.rail) + '</b>',
     '<div class="st-row">' +
       input('guard', lv.guard, 'ml', 'Garde-corps') +
@@ -442,7 +464,7 @@ function renderStair(r) {
     'note',
     '✎',
     'Notes ' + esc(lv.name),
-    lv.note ? esc(lv.note.length > 28 ? lv.note.slice(0, 27) + '…' : lv.note) : '—',
+    lv.note ? esc(lv.note.length > 28 ? lv.note.slice(0, 27) + '…' : lv.note) : touch ? '' : '—',
     '<textarea data-st="note" maxlength="4000" rows="3" placeholder="Ex. porte palière brûlée, compteur…">' +
       esc(lv.note || '') +
       '</textarea>',
@@ -451,10 +473,81 @@ function renderStair(r) {
     ? '<button type="button" class="primary st-next cursor-interaction" data-st-go="' +
       next.lid +
       '">' +
-      (s.dir === 'down' ? '↓ ' : '↑ ') +
-      esc(next.name) +
+      (touch
+        ? 'Passer au ' + esc(next.name) + (s.dir === 'down' ? ' ↓' : ' ↑')
+        : (s.dir === 'down' ? '↓ ' : '↑ ') + esc(next.name)) +
       '</button>'
     : '';
+  // Nom du niveau, ajout de l'autre côté, suppression : « ··· » sur le PC, une ligne « Options
+  // du niveau » sur la tablette (le nom se change avec « Renommer »).
+  const nameInput = '<input data-st="name" maxlength="40" value="' + esc(lv.name) + '"',
+    otherSide = s.dir === 'down' ? 'au-dessus' : 'en dessous',
+    levelButtons =
+      '<button type="button" class="quiet cursor-interaction" data-st-level-add="' +
+      (s.dir === 'down' ? 'above' : 'below') +
+      '">+ Niveau ' +
+      otherSide +
+      '</button>' +
+      (s.levels.length > 1
+        ? '<button type="button" class="quiet trash-text cursor-interaction" data-st-level-del>Supprimer ce niveau</button>'
+        : '');
+  const head = touch
+    ? '<div class="st-bar"><div class="st-name">' +
+      (stairNaming
+        ? nameInput + ' aria-label="Nom du niveau">'
+        : '<b>' +
+          esc(lv.name) +
+          '</b><span><small>' +
+          (pos + 1) +
+          '/' +
+          order.length +
+          '</small><button type="button" class="st-rename cursor-interaction" data-st-rename>' +
+          PEN +
+          'Renommer</button></span>') +
+      '</div>' +
+      (smokeOn && narrow.matches
+        ? '<button type="button" class="smoke-pill cursor-interaction' +
+          (Number.isInteger(lv.smoke) ? ' ' + SMOKE_CLASS[lv.smoke] : '') +
+          '" data-st-smoke-open><span class="sp-label"><small>Enfumage ' +
+          esc(lv.name) +
+          '</small><span class="sp-level"><i class="smoke-dot" aria-hidden="true"></i><b class="sp-text">' +
+          (Number.isInteger(lv.smoke) ? C.ENFUMAGE[lv.smoke] : 'À saisir') +
+          '</b></span></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i></button>'
+        : '') +
+      '</div>'
+    : '<div class="st-head"><b>' +
+      esc(lv.name) +
+      '</b><span>tout ce qui suit concerne ce niveau</span><details class="st-more"><summary class="cursor-interaction" aria-label="Options du niveau">···</summary><div class="st-menu"><label>Nom du niveau' +
+      nameInput +
+      '></label>' +
+      levelButtons +
+      '</div></details></div>';
+  const optionsAcc = touch
+    ? acc(
+        'options',
+        '',
+        'Options du niveau',
+        'ajouter ' + otherSide + (s.levels.length > 1 ? ', supprimer' : ''),
+        '<div class="st-row">' + levelButtons + '</div>',
+      )
+    : '';
+  const settingsText =
+      fmt(s.perStep) +
+      ' m² par marche · ' +
+      (s.ceilingSame ? 'plafond = sol' : 'plafond non compté'),
+    settingsBody =
+      '<div class="st-row">' +
+      input('perStep', s.perStep, 'm²', 'Surface par marche') +
+      '</div><label class="check cursor-interaction"><input type="checkbox" data-st="ceilingSame"' +
+      (s.ceilingSame ? ' checked' : '') +
+      '> Mêmes surfaces au plafond (sous-face des marches et des paliers)</label>',
+    settings = touch
+      ? acc('settings', '', 'Réglages de la cage', settingsText, settingsBody)
+      : '<details class="st-settings"><summary class="cursor-interaction">··· ' +
+        settingsText +
+        '</summary>' +
+        settingsBody +
+        '</details>';
   stairBox.innerHTML =
     '<details class="st-acc st-schema"' +
     (stairOpen === 'schema' ? ' open' : '') +
@@ -480,11 +573,13 @@ function renderStair(r) {
     stairSketchSvg(r, 'mw-stair-sketch') +
     '</div><div class="st-sketch-tools">' +
     (s.model === 'libre'
-      ? '<span class="st-hint">Dessine au doigt dans le cadre.</span>'
+      ? '<span class="st-hint">Dessinez au doigt dans le cadre.</span>'
       : '<button type="button" class="' +
         (stairDrawing ? 'primary' : 'quiet') +
         ' cursor-interaction" data-st-draw>' +
-        (stairDrawing ? '✓ Terminer le dessin' : '✏ Compléter au doigt') +
+        (stairDrawing
+          ? '✓ Terminer le dessin'
+          : (touch ? PEN + ' ' : '✏ ') + 'Compléter au doigt') +
         '</button>') +
     (s.sketch.length
       ? '<button type="button" class="quiet cursor-interaction" data-st-undo>↶ Dernier trait</button><button type="button" class="quiet cursor-interaction" data-st-clear>Tout effacer</button>'
@@ -500,28 +595,19 @@ function renderStair(r) {
     '<button type="button" class="st-chip is-add cursor-interaction" data-st-level-add="' +
     (s.dir === 'down' ? 'below' : 'above') +
     '">+ Niveau</button></div>' +
-    '<div class="st-card"><div class="st-head"><b>' +
-    esc(lv.name) +
-    '</b><span>tout ce qui suit concerne ce niveau</span><details class="st-more"><summary class="cursor-interaction" aria-label="Options du niveau">···</summary><div class="st-menu"><label>Nom du niveau<input data-st="name" maxlength="40" value="' +
-    esc(lv.name) +
-    '"></label><button type="button" class="quiet cursor-interaction" data-st-level-add="' +
-    (s.dir === 'down' ? 'above' : 'below') +
-    '">+ Niveau ' +
-    (s.dir === 'down' ? 'au-dessus' : 'en dessous') +
-    '</button>' +
-    (s.levels.length > 1
-      ? '<button type="button" class="quiet trash-text cursor-interaction" data-st-level-del>Supprimer ce niveau</button>'
-      : '') +
-    '</div></details></div>' +
+    '<div class="st-card">' +
+    head +
     same +
-    smoke +
+    (narrow.matches ? '' : smoke) +
     stepsAcc +
     landingAcc +
     wallAcc +
     openAcc +
     guardAcc +
     noteAcc +
-    '<div class="st-foot"><span class="st-photos">📷 ' +
+    optionsAcc +
+    '<div class="st-foot"><span class="st-photos">' +
+    (touch ? '' : '📷 ') +
     (photos.length
       ? photos.length +
         ' photo' +
@@ -535,16 +621,41 @@ function renderStair(r) {
     '</span>' +
     nextBtn +
     '</div></div>' +
-    '<details class="st-settings"><summary class="cursor-interaction">··· ' +
-    fmt(s.perStep) +
-    ' m² par marche · ' +
-    (s.ceilingSame ? 'plafond = sol' : 'plafond non compté') +
-    '</summary><div class="st-row">' +
-    input('perStep', s.perStep, 'm²', 'Surface par marche') +
-    '</div><label class="check cursor-interaction"><input type="checkbox" data-st="ceilingSame"' +
-    (s.ceilingSame ? ' checked' : '') +
-    '> Mêmes surfaces au plafond (sous-face des marches et des paliers)</label></details>';
+    settings;
+  if (stairNaming) {
+    const n = stairBox.querySelector('.st-name [data-st="name"]');
+    n?.focus();
+    n?.select();
+  }
   refreshIcons();
+}
+// Feuille « Enfumage R+1 » (tablette debout) : même feuille du bas que les surfaces.
+function openStairSmoke() {
+  const lv = stLevel(ctx().r);
+  actSheet.innerHTML =
+    '<div class="sheet-head"><b>Enfumage ' +
+    esc(lv.name) +
+    '</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
+    C.ENFUMAGE.map(
+      (v, i) =>
+        '<button type="button" class="act-opt st-smoke-opt ' +
+        SMOKE_CLASS[i] +
+        ' cursor-interaction" data-st-smoke="' +
+        i +
+        '" aria-pressed="' +
+        (lv.smoke === i) +
+        '"><span class="act-dot" aria-hidden="true"></span>' +
+        v +
+        '</button>',
+    ).join('');
+  closeSheets();
+  root.classList.add('act-open');
+}
+function setStairSmoke(v) {
+  mutate(() => {
+    const lv = stLevel(ctx().r);
+    lv.smoke = lv.smoke === v ? null : v;
+  });
 }
 // Recopie d'un niveau vers un autre (« Comme R+4 ? ») : palier, murs, garde-corps, main
 // courante, et les marches de la volée affichée si elle est vide. Pas l'enfumage ni la note.
@@ -635,6 +746,7 @@ function setupStair() {
         const name = n.value.trim().slice(0, 40);
         if (!name) throw Error('Le niveau garde un nom (ex. RDC, R+1).');
         lv.name = name;
+        stairNaming = false;
       }
     });
   });
@@ -650,12 +762,13 @@ function setupStair() {
       return;
     }
     if (d.stDir) return mutate(() => (r0().stair.dir = d.stDir === 'down' ? 'down' : 'up'));
-    if (d.stSmoke !== undefined)
-      return mutate(() => {
-        const lv = stLevel(r0()),
-          v = +d.stSmoke;
-        lv.smoke = lv.smoke === v ? null : v;
-      });
+    if (d.stSmoke !== undefined) return setStairSmoke(+d.stSmoke);
+    if (d.stSmokeOpen !== undefined) return openStairSmoke();
+    if (d.stRename !== undefined) {
+      stairNaming = true;
+      renderStair(r0());
+      return;
+    }
     if (d.stCopy)
       return mutate(() => {
         const r = r0(),
@@ -738,6 +851,22 @@ function setupStair() {
     if (d.stUndo !== undefined) return mutate(() => r0().stair.sketch.pop());
     if (d.stClear !== undefined) return mutate(() => (r0().stair.sketch = []));
   });
+  actSheet.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-st-smoke]');
+    if (!b) return;
+    closeSheets();
+    setStairSmoke(+b.dataset.stSmoke);
+  });
+  // Fin de « Renommer » : on quitte le champ, le nom revient.
+  stairBox.addEventListener('focusout', (e) => {
+    if (!stairNaming || e.target.dataset.st !== 'name' || !e.target.isConnected) return;
+    stairNaming = false;
+    setTimeout(() => ctx().r?.shape === 'stair' && renderStair(ctx().r), 0);
+  });
+  stairBox.addEventListener('keydown', (e) => {
+    if (stairNaming && e.key === 'Enter') e.target.blur();
+  });
+  short.addEventListener?.('change', () => ctx().r && renderStair(ctx().r));
   // Dessin au doigt sur le schéma (traits simples, gardés en coordonnées du schéma).
   stairBox.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#mw-stair-sketch') || !stDrawOn(ctx().r)) return;
@@ -763,7 +892,7 @@ function setupStair() {
     if (pts.length < 4) return renderStair(ctx().r);
     mutate(() => {
       const s = ctx().r.stair;
-      if (s.sketch.length >= C.MAX_SKETCH) throw Error('Schéma plein : efface des traits.');
+      if (s.sketch.length >= C.MAX_SKETCH) throw Error('Schéma plein : effacez des traits.');
       s.sketch.push(pts);
     });
   };
@@ -775,7 +904,7 @@ function confirmInline(button, text) {
   if (button.dataset.armed === '1') return true;
   button.dataset.armed = '1';
   const old = button.textContent;
-  button.textContent = text + ' Appuie encore.';
+  button.textContent = text + ' Appuyez encore.';
   setTimeout(() => {
     if (button.isConnected) {
       button.dataset.armed = '';

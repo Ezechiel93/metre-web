@@ -2979,7 +2979,7 @@
   gap: 12px;
   min-height: 52px;
   padding: 0 14px;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench .st-acc > summary::-webkit-details-marker {
   display: none;
@@ -3000,7 +3000,7 @@
   border-radius: 50%;
   background: var(--brand);
   color: var(--on-brand, #fff);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 700;
 }
 #metre-workbench .st-t {
@@ -3009,7 +3009,7 @@
 }
 #metre-workbench .st-v {
   color: var(--sub);
-  font-size: 14px;
+  font-size: var(--fs-14);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3026,7 +3026,7 @@
 #metre-workbench .st-field {
   display: grid;
   gap: 4px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   max-width: 260px;
 }
 #metre-workbench .st-field select {
@@ -3046,9 +3046,9 @@
   border-collapse: collapse;
 }
 #metre-workbench .st-table th {
-  font-weight: 500;
+  font-weight: var(--fw-500);
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: left;
   padding: 2px 6px;
 }
@@ -3080,7 +3080,7 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--sub);
 }
 #metre-workbench .st-dir span {
@@ -3094,7 +3094,7 @@
   border-radius: 10px;
   background: var(--panel);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 #metre-workbench .st-dir button[aria-pressed='true'] {
   background: var(--brand);
@@ -3118,10 +3118,10 @@
   padding: 4px 10px;
 }
 #metre-workbench .st-chip b {
-  font-size: 16px;
+  font-size: var(--fs-16);
 }
 #metre-workbench .st-chip small {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 #metre-workbench .st-chip small.is-ok {
   color: var(--ok);
@@ -3160,12 +3160,12 @@
   margin: 2px 4px;
 }
 #metre-workbench .st-head > b {
-  font-size: 22px;
+  font-size: var(--fs-22);
   color: var(--brand);
 }
 #metre-workbench .st-head > span {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--sub);
 }
 #metre-workbench .st-more {
@@ -3177,7 +3177,7 @@
   min-height: 36px;
   display: grid;
   place-items: center;
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 #metre-workbench .st-menu {
   position: absolute;
@@ -3210,7 +3210,7 @@
   gap: 6px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 #metre-workbench .st-smoke > span {
   color: var(--sub);
@@ -3225,7 +3225,7 @@
 #metre-workbench .st-next {
   min-height: 48px;
   padding: 0 22px;
-  font-size: 17px;
+  font-size: var(--fs-17);
 }
 #metre-workbench .st-settings summary {
   color: var(--sub);
@@ -3257,7 +3257,7 @@
 }
 #metre-workbench .st-sketch-tools .st-hint {
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-13);
   align-self: center;
 }
 #metre-workbench .st-sketch-tools {
