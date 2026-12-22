@@ -841,7 +841,7 @@ function renderMobilier(r) {
           key +
           '" aria-expanded="false">Autres (' +
           (names.length - first.length) +
-          ') ▾</button>'
+          ')<i class="chev" aria-hidden="true"></i></button>'
         : '') +
       (kind === 'Appareil' || folded
         ? ''

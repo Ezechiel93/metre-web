@@ -236,3 +236,35 @@
   min-height: 0;
   height: clamp(120px, calc(100dvh - var(--pad-h, 150px) - 160px), 260px);
 }
+
+/* 0.67.0 (AvG 22/12) : couchée, mêmes finitions que debout. */
+#metre-workbench.is-short[data-step='visite'] .steps button {
+  position: relative;
+  justify-content: center;
+  font-size: 15px;
+}
+#metre-workbench.is-short[data-step='visite'] .steps button .tab-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+}
+#metre-workbench.is-short #mw-a-notes {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+}
+#metre-workbench.is-short .room-line .tag {
+  padding: 0;
+  background: none;
+}
+#metre-workbench.is-short[data-step='visite'] #mw-pane-geometry details.advanced {
+  margin: 0;
+}
+#metre-workbench.is-short .surface-action .deposit-sub button[aria-pressed='true'] {
+  background: var(--depose-soft);
+  border-color: var(--depose-vif);
+  color: var(--depose);
+}

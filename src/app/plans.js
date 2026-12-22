@@ -583,10 +583,10 @@ function renderPlanBody(r, m) {
     });
     markup +=
       '<text x="' +
-      (ox + m.l * scale * 0.35) +
+      width / 2 +
       '" y="' +
-      (oy + m.w * scale * 0.42) +
-      '" text-anchor="middle" style="font-size:17px;font-weight:500">' +
+      height / 2 +
+      '" dominant-baseline="central" text-anchor="middle" style="font-size:17px;font-weight:500">' +
       fmt(m.area) +
       ' m²</text>';
   }

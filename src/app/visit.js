@@ -747,11 +747,11 @@ function setupVisit() {
     listHint = document.createElement('p');
   nameHint.className = 'room-name-hint';
   nameHint.htmlFor = 'mw-room-name';
-  nameHint.textContent = '✎ Nom de cette pièce';
+  nameHint.textContent = 'Nom de cette pièce';
   namePen.type = 'button';
   namePen.id = 'mw-room-name-pen';
   namePen.className = 'room-name-pen cursor-interaction';
-  namePen.textContent = '✎';
+  namePen.innerHTML = PEN;
   namePen.title = 'Changer le nom de la pièce';
   namePen.setAttribute('aria-label', namePen.title);
   namePen.addEventListener('click', editRoomName);
@@ -1274,24 +1274,36 @@ const roomBar = document.createElement('div'),
   sheetShade = document.createElement('div'),
   sheetHead = document.createElement('div');
 function renderRoomBar(r) {
-  if (!r) return;
+  // Niveau vide : la case restait blanche ; elle sert à changer de niveau ou à ajouter.
+  if (!r) {
+    roomPick.innerHTML =
+      '<span class="rp-text"><b>Aucune pièce</b></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
+    roomPick.setAttribute('aria-label', 'Pièces : ajouter une pièce ou changer de niveau');
+    smokePill.hidden = true;
+    [prevRoom, nextRoomArrow].forEach((x) => x.classList.add('is-off'));
+    return;
+  }
   const { f } = ctx(),
     i = f.rooms.findIndex((x) => x.id === r.id),
     m = C.measure(r),
     state = roomPill(m, r).match(/class="room-pill ?(\w*)">([^<]*)/) || [];
   // 0.59.0 (lot B) : une seule ligne, le nom et « 1/2 ». L'état ne s'affiche que s'il manque
   // quelque chose (● en jaune) ; le niveau et « complet » restent dans la liste des pièces.
+  // 0.67.0 (AvG 22/12) : le crayon seul à côté du nom ne disait pas à quoi il sert. Le nom prend
+  // toute la ligne ; dessous, en petit : « 1/8 » et « Renommer » écrit en toutes lettres.
   roomPick.innerHTML =
-    '<span class="rp-text"><b></b><span class="rp-pen" title="Changer le nom">✎</span><small class="rp-pos"></small></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
+    '<span class="rp-text"><b></b><span class="rp-sub"><small class="rp-pos"></small><span class="rp-pen">' +
+    PEN +
+    'Renommer</span></span></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
   roomPick.querySelector('b').textContent = r.name || 'Pièce sans nom';
-  const small = roomPick.querySelector('small');
+  const small = roomPick.querySelector('.rp-pos');
   small.textContent = i + 1 + '/' + f.rooms.length;
   small.title = 'Pièce ' + (i + 1) + ' sur ' + f.rooms.length + (f.name ? ' · ' + f.name : '');
   if (state[1] !== 'ok') {
     const st = document.createElement('small');
     st.className = 'rp-state is-todo';
     st.textContent = '● ' + (state[2] || 'à saisir');
-    roomPick.querySelector('.rp-text').append(st);
+    small.after(st);
   }
   roomPick.setAttribute('aria-label', 'Pièces : ' + (r.name || '') + ', changer ou ajouter');
   const shown = r.shape !== 'stair' && smokeShown(ctx().p, r),
@@ -1303,7 +1315,7 @@ function renderRoomBar(r) {
     (lvl !== null ? ' ' + SMOKE_CLASS[lvl] : '') +
     (todo ? ' is-todo' : '');
   smokePill.innerHTML =
-    '<span class="smoke-dot" aria-hidden="true"></span><span class="sp-text"></span><i class="sheet-sign" aria-hidden="true">⌄</i>';
+    '<span class="smoke-dot" aria-hidden="true"></span><span class="sp-text"></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
   smokePill.querySelector('.sp-text').textContent =
     lvl !== null ? C.ENFUMAGE[lvl] : todo ? 'Enfumage ?' : 'Enfumage';
   smokePill.setAttribute(
@@ -1450,14 +1462,22 @@ function setupTabletBar() {
   q('.shell > aside')?.addEventListener('click', (e) => {
     if (e.target.closest('.room-link, .add-room-row button')) setTimeout(closeSheets, 0);
   });
+  // 0.67.0 : même en-tête « titre · ✓ OK » que les autres feuilles du bas.
+  const smokeOk = document.createElement('button');
+  smokeOk.type = 'button';
+  smokeOk.className = 'primary smoke-close cursor-interaction';
+  smokeOk.dataset.sheetClose = '';
+  smokeOk.textContent = '✓ OK';
+  smokeOk.addEventListener('click', closeSheets);
+  q('.smoke-block').prepend(smokeOk);
   q('#mw-smoke').addEventListener('click', (e) => {
     if (e.target.closest('[data-smoke]')) setTimeout(closeSheets, 0);
   });
   bureauBar.id = 'mw-bureau-bar';
   bureauBar.className = 'bureau-bar';
   bureauBar.innerHTML =
-    '<button type="button" data-export-dossier class="cursor-interaction"><span aria-hidden="true">💾</span> Sauvegarder</button>' +
-    '<button type="button" class="primary export-open cursor-interaction" data-export-open aria-label="Exporter : devis, rapport, lignes, sauvegarde"><span>Exporter</span><i class="sheet-sign" aria-hidden="true">⌄</i></button>';
+    '<button type="button" data-export-dossier class="cursor-interaction"><i data-lucide="save" aria-hidden="true"></i>Sauvegarder</button>' +
+    '<button type="button" class="primary export-open cursor-interaction" data-export-open aria-label="Exporter : devis, rapport, lignes, sauvegarde"><span>Exporter</span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i></button>';
   root.append(bureauBar);
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-export-open]')) {

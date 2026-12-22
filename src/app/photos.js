@@ -753,7 +753,7 @@ function renderVisitPhotos(r) {
             keyPhotoCount(ctx().p) +
             ' dans le dossier. Les 3 premières vont en page 1 du rapport.</p>'
           : '<p class="photo-key-hint muted">☆ Touche l’étoile d’une photo pour la mettre en page 1 du rapport (facultatif).</p>')
-      : '<p class="muted">Aucune photo. Le bouton « Photo » en haut les ajoute ici.</p>');
+      : '<p class="muted">Aucune photo. Le bouton « Photo » les ajoute ici.</p>');
 }
 // Bureau : bande de vignettes et nombre de photos par surface.
 function bureauPhotos(r) {
@@ -900,7 +900,7 @@ function setupPhotos() {
   photoBtn.type = 'button';
   photoBtn.id = 'mw-photo-btn';
   photoBtn.className = 'primary photo-btn cursor-interaction';
-  photoBtn.innerHTML = '<span aria-hidden="true">📷</span> Photo';
+  photoBtn.innerHTML = '<i data-lucide="camera" aria-hidden="true"></i>Photo';
   q('.room-direct-actions').before(photoBtn);
   photoBtn.addEventListener('click', () => {
     // 0.28.0 : tablette (Chrome) → appareil photo intégré ; PC → choix de fichiers.

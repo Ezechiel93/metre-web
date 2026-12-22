@@ -2595,8 +2595,8 @@
     /* Trait de séparation + chevron dessiné en CSS (les images data: sont bloquées). */
     background-image:
       linear-gradient(var(--line), var(--line)),
-      linear-gradient(45deg, transparent 50%, var(--brand) 50%),
-      linear-gradient(135deg, var(--brand) 50%, transparent 50%);
+      linear-gradient(45deg, transparent 42%, var(--brand) 42% 60%, transparent 60%),
+      linear-gradient(135deg, transparent 40%, var(--brand) 40% 58%, transparent 58%);
     background-repeat: no-repeat;
     background-position:
       right 46px center,
@@ -3027,29 +3027,19 @@
     display: none !important;
   }
   #metre-workbench.is-tablet .top > .journey .journey-step[aria-current='step']::after {
-    content: '⌄';
-    margin-left: 6px;
-    color: var(--brand);
-    font-weight: 800;
-    line-height: 1;
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    margin: 0 4px 0 8px;
+    border: solid var(--brand);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-25%) rotate(45deg);
   }
   #metre-workbench.is-tablet .roombar .room-arrow.is-off {
     visibility: visible;
     opacity: 0.35;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-text {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 8px;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-text b {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-text small {
-    flex: none;
-    font-weight: 600;
   }
   #metre-workbench.is-tablet.steps-open .sheet-shade {
     display: block;
@@ -3391,12 +3381,16 @@
 
 /* 0.63.0 (AvG 21/12) : nom de la pièce, repères dans la barre et dans la feuille « Pièces ». */
 #metre-workbench .rp-pen {
-  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  /* Zone de toucher plus grande que le texte, sans rien décaler. */
+  padding: 10px 12px;
+  margin: -10px -12px;
   color: var(--brand);
-  font-size: 18px;
-  line-height: 1;
-  padding: 12px 10px;
-  margin: -12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 #metre-workbench[data-step='visite'] .room-title #mw-room-name {
   field-sizing: content;
@@ -3428,5 +3422,612 @@
     margin: 4px 0 8px;
     color: var(--ink);
     text-align: left;
+  }
+}
+
+/* Bouton de fermeture propre à la feuille d'enfumage (tablette debout seulement). */
+#metre-workbench .smoke-block .smoke-close {
+  display: none;
+}
+/* ── 0.67.0 (AvG 22/12) : présentation reprise page par page, tablette debout ──
+   Mêmes bords partout (14 px), textes centrés dans leur bouton, une seule forme par usage. */
+@media (max-width: 900px) {
+  /* Haut de l'écran. */
+  #metre-workbench.is-tablet .journey-step .journey-text {
+    align-self: center;
+  }
+  #metre-workbench.is-tablet .journey-step .journey-text strong {
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet .file-menu > summary {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 15px;
+    list-style: none;
+  }
+  #metre-workbench.is-tablet .file-dropdown {
+    left: auto;
+    right: 0;
+    min-width: 340px;
+    padding: 6px;
+  }
+  #metre-workbench.is-tablet .file-dropdown button {
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+  #metre-workbench.is-tablet .file-dropdown :is(.theme-auto, #mw-delete-project) {
+    margin-top: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #metre-workbench.is-tablet .file-dropdown .theme-auto::before {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    margin-right: 4px;
+    border: 2px solid var(--sub);
+    border-radius: 5px;
+  }
+  #metre-workbench.is-tablet .file-dropdown .theme-auto[aria-pressed='true']::before {
+    border-color: var(--brand);
+    background: var(--brand);
+    box-shadow: inset 0 0 0 3px var(--paper);
+  }
+
+  /* Nom de la pièce sur toute la ligne ; dessous « Pièce 1/8 » et « Renommer ». */
+  #metre-workbench.is-tablet .room-pick .rp-text {
+    gap: 2px;
+    padding: 6px 0;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-text b {
+    line-height: 1.2;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-sub {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-sub small {
+    line-height: 1.2;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-sub .rp-state {
+    flex: 0 1 auto;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-pos,
+  #metre-workbench.is-tablet .room-pick .rp-pen {
+    flex: none;
+  }
+  #metre-workbench.is-tablet .sheet-sign .chev {
+    width: 11px;
+    height: 11px;
+    margin: 0;
+  }
+
+  /* Onglets : le mot au milieu, la pastille dans le coin. */
+  #metre-workbench.is-tablet .steps button {
+    position: relative;
+  }
+  #metre-workbench.is-tablet .steps button .tab-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .workspace-context {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  /* Confirmation (« Annulé », « Sauvegardé »…) : une bulle au-dessus de la barre du bas, au
+     lieu d'une ligne perdue sous les onglets qui poussait la page. */
+  #metre-workbench.is-tablet .status.is-note:not(:empty) {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 92px;
+    z-index: 55;
+    width: fit-content;
+    max-width: calc(100% - 28px);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--ink);
+    /* message() pose la couleur en ligne. */
+    color: var(--paper) !important;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    pointer-events: none;
+    animation: metre-note 6s forwards;
+  }
+  #metre-workbench.is-tablet.kb-open .status.is-note:not(:empty) {
+    bottom: calc(var(--pad-h, 150px) + 16px);
+  }
+
+  /* Niveau sans pièce : pas de barre du bas (le bouton bleu était vide). */
+  #metre-workbench.is-tablet main:has(#mw-empty-state:not([hidden])) .next-room {
+    display: none;
+  }
+
+  /* Barre du bas sur toute la largeur : le trait ne s'arrête plus au bord des cartes. */
+  #metre-workbench.is-tablet[data-step='visite'] .next-room {
+    margin-left: -14px;
+    margin-right: -14px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #metre-workbench.is-tablet :is(.next-room, .bureau-bar) svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Mesures. */
+  #metre-workbench.is-tablet[data-step='visite'] #mw-draw-shape {
+    min-height: 40px;
+    margin: 0;
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-plan {
+    display: block;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry {
+    border-top: 1px solid var(--line);
+    padding-bottom: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .measurement-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+    margin-bottom: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry #mw-height-details {
+    margin-top: 14px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .measurement-fields .dimension-inputs {
+    display: contents;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry details.advanced {
+    margin: 0;
+    padding: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry details.advanced[open] {
+    padding-bottom: 14px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry .advanced > summary {
+    min-height: 50px;
+    padding: 0;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-shape-current {
+    margin-left: 6px;
+    color: var(--sub);
+    font-weight: 500;
+  }
+
+  /* Ouvertures : une ligne par porte ou fenêtre, deux boutons d'ajout de même largeur. */
+  #metre-workbench.is-tablet[data-step='visite'] .opening-choice {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-choice button {
+    justify-content: center;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Le formulaire est déjà dans une carte : pas de deuxième cadre. */
+  #metre-workbench.is-tablet[data-step='visite'] .opening-form {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-choice[hidden] {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item h4 {
+    margin: 0 0 2px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-side {
+    flex: none;
+    width: auto;
+    gap: 12px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item-actions {
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Surfaces : « Murs » comme Sol et Plafond, mêmes bords, « 4 murs » en vrai bouton. */
+  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact.all-walls {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'name area tog act' 'mat mat mat act';
+    padding: 10px 2px;
+    border-radius: 0;
+    background: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .is-compact .walls-toggle {
+    grid-area: tog;
+    justify-self: start;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: var(--field);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .susp-block {
+    border-style: solid;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .susp-add button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--brand);
+    border-radius: 12px;
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .bulk-details {
+    padding: 0 16px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .bulk-details[open] {
+    padding-bottom: 14px;
+  }
+
+  /* Mobilier : tout à la même taille, texte au milieu. */
+  #metre-workbench.is-tablet[data-step='visite'] .mob-search label {
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .chip.chip-more {
+    min-height: 48px;
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .mob-add .chip {
+    padding-inline: 9px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .mob-pill button {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .mob-room .link-action {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* Notes : l'intitulé au-dessus de ses boutons, une seule forme de bouton d'ajout. */
+  #metre-workbench.is-tablet[data-step='visite']:not(.note-mode) .constats-group > span,
+  #metre-workbench.is-tablet[data-step='visite'] .item-add > span {
+    flex: 0 0 100%;
+    min-width: 0;
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .constats-title,
+  #metre-workbench.is-tablet[data-step='visite'] .notes-field {
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .notes-field textarea {
+    margin-top: 6px;
+    font-size: 16px;
+    font-weight: 400;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .deblais {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] :is(.deblais, .item-row) .unit-input {
+    margin-top: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] :is(.deblais-quick button, .deblais-dims-btn) {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] :is(.item-add button, .element-suggest .chip) {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--field);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .item-row .item-act {
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .items-head h3 {
+    margin-bottom: 0;
+  }
+
+  /* Humidité : la valeur, le % et « Ajouter » sur une même ligne. */
+  #metre-workbench.is-tablet[data-step='visite'] .hum-table {
+    font-size: 16px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .hum-add {
+    align-items: flex-end;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .hum-add .chips {
+    flex: 1 0 100%;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-hum-add {
+    min-height: 48px;
+    margin: 0;
+    padding: 0 20px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .steps:has(#mw-tab-humidite:not([hidden])) button {
+    padding-inline: 2px;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet .steps:has(#mw-tab-humidite:not([hidden])) button .tab-dot {
+    top: 4px;
+    right: 4px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-errors {
+    margin: 10px 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Feuille des revêtements : mêmes tailles que les autres feuilles. */
+  #metre-workbench.is-tablet .support-pop {
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+  }
+  #metre-workbench.is-tablet .support-pop-head {
+    align-items: center;
+    min-height: 60px;
+    margin: 0 -16px 12px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .support-pop-head button {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+  #metre-workbench.is-tablet .support-pop-sub {
+    margin: 16px 0 8px;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .support-pop-chips {
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet .support-pop-chips button {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet .support-pop-foot button {
+    min-height: 48px;
+    padding: 0 20px;
+    font-size: 16px;
+  }
+
+  /* « Avant de quitter le chantier » et autres fenêtres : la largeur de la tablette. */
+  #metre-workbench.is-tablet .leave-dialog {
+    width: calc(100vw - 28px);
+    max-width: none;
+  }
+  #metre-workbench.is-tablet .leave-list li {
+    font-size: 15px;
+  }
+  #metre-workbench.is-tablet .leave-actions button {
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  /* Feuille « Niveau d'enfumage » : comme les autres feuilles (titre, ✓ OK, choix cerclé). */
+  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .smoke-block:not([hidden]) {
+    padding-top: 0 !important;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .question {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 73px;
+    margin: 0 -16px 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .smoke-close {
+    display: inline-flex;
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    min-height: 48px;
+    padding: 0 20px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip {
+    gap: 14px;
+    border-width: 1.5px;
+    border-radius: 12px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip .smoke-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--sm);
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip.smoke-chip[aria-pressed='true'] {
+    border: 3px solid var(--sm);
+    background: var(--sm-soft);
+    color: var(--ink);
+  }
+
+  /* Mission, Appel, Mes dossiers : mêmes bords que l'en-tête, action principale en bas. */
+  #metre-workbench.is-tablet .page-wrap {
+    padding: 16px 14px 104px;
+  }
+  #metre-workbench.is-tablet .page-grid {
+    gap: 14px;
+  }
+  #metre-workbench.is-tablet .page-head {
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  #metre-workbench.is-tablet .page-head h2 {
+    margin: 0;
+  }
+  #metre-workbench.is-tablet .page-head p {
+    display: none;
+  }
+  #metre-workbench.is-tablet .page-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--page);
+  }
+  #metre-workbench.is-tablet .page-actions .primary {
+    flex: 1;
+    min-height: 56px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  /* Pendant la saisie, la barre laisse la place au clavier. */
+  #metre-workbench.is-tablet .journey-page:has(:is(input, textarea):focus) .page-actions {
+    position: static;
+    padding: 0;
+    border: 0;
+  }
+  #metre-workbench.is-tablet .journey-page :is(input, textarea):not([type='checkbox']) {
+    min-height: 48px;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+  #metre-workbench.is-tablet #mw-a-notes {
+    display: block;
+    width: 100%;
+    min-height: 150px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    resize: vertical;
+  }
+  #metre-workbench.is-tablet .page-card label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  #metre-workbench.is-tablet .page-card label > :is(input, select) {
+    font-weight: 400;
+  }
+  #metre-workbench.is-tablet .announce-add {
+    align-items: stretch;
+  }
+  #metre-workbench.is-tablet .announce-add > * {
+    margin: 0;
+  }
+  #metre-workbench.is-tablet .announce-add button {
+    min-height: 48px;
+    border: 1.5px solid var(--brand);
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  /* Bureau. */
+  #metre-workbench.is-tablet .bureau-bar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #metre-workbench.is-tablet .bureau-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  #metre-workbench.is-tablet .bureau-alert > .bureau-alert-go {
+    grid-column: 2;
+    justify-self: end;
+    min-height: 32px;
+  }
+  #metre-workbench.is-tablet .bureau-copy-help {
+    font-size: 14px;
+  }
+  #metre-workbench.is-tablet .bureau-alert-mark {
+    flex: none;
+  }
+  #metre-workbench.is-tablet .room-line .tag {
+    padding: 0;
+    background: none;
+  }
+  #metre-workbench.is-tablet .room-ref b,
+  #metre-workbench.is-tablet .room-extra b {
+    white-space: nowrap;
+  }
+
+  /* Plan d'ensemble : trois rangées pleines, plus de bouton seul à la ligne. */
+  #metre-workbench.is-tablet .sp-bar .sp-seg {
+    flex: 1 0 100%;
+  }
+  #metre-workbench.is-tablet .sp-bar :is(.sp-seg button, .sp-arm) {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+}
+@keyframes metre-note {
+  0% {
+    opacity: 0;
+    visibility: visible;
+  }
+  4%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
   }
 }

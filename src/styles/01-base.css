@@ -43,8 +43,11 @@ body {
   justify-content: center;
   gap: 7px;
 }
-#metre-workbench button:hover:not(:disabled) {
-  background: var(--soft);
+/* 0.67.0 : au doigt, le survol « colle » au dernier bouton touché (il restait gris). */
+@media (hover: hover) {
+  #metre-workbench button:hover:not(:disabled) {
+    background: var(--soft);
+  }
 }
 #metre-workbench button:focus-visible,
 #metre-workbench summary:focus-visible {
@@ -507,4 +510,35 @@ html.metre-locked #metre-workbench {
   text-overflow: ellipsis;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
   pointer-events: none;
+}
+
+/* 0.67.0 (AvG 22/12) : un seul chevron « ça s'ouvre », dessiné (les caractères ⌄ ▾ ▼ avaient
+   chacun leur taille et tombaient trop bas dans les boutons). */
+#metre-workbench .chev {
+  flex: none;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin: 0 2px 0 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+#metre-workbench .chev.is-up {
+  transform: translateY(25%) rotate(-135deg);
+}
+#metre-workbench summary .chev {
+  vertical-align: middle;
+}
+/* 0.67.0 : icônes dessinées à la place des emojis de la barre (Plan, Photo, Chercher). */
+#metre-workbench .journey-plan svg {
+  margin-right: 6px;
+}
+#metre-workbench .mob-search label svg {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+#metre-workbench summary .chev {
+  margin-left: 8px;
 }
