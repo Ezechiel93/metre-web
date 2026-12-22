@@ -2322,21 +2322,6 @@
     gap: 8px;
     padding: 0 0 8px;
   }
-  #metre-workbench.is-tablet .roombar .room-arrow {
-    flex: none;
-    width: 52px;
-    min-height: 56px;
-    padding: 0;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--field);
-    color: var(--ink);
-    font-size: 26px;
-    line-height: 1;
-  }
-  #metre-workbench.is-tablet .roombar .room-arrow.is-off {
-    visibility: hidden;
-  }
   #metre-workbench.is-tablet .room-pick {
     flex: 1;
     min-width: 0;
@@ -2393,17 +2378,37 @@
     font-weight: 700;
   }
   #metre-workbench.is-tablet .smoke-pill {
+    /* Largeur du niveau le plus long (« Très fort ») : la case du nom ne bouge pas d'une pièce à l'autre. */
     flex: none;
     display: flex;
-    align-items: center;
-    gap: 8px;
+    align-items: stretch;
+    min-width: 156px;
     padding: 0 0 0 14px;
     border: 1.5px solid var(--line);
-    border-radius: 999px;
+    border-radius: 12px;
     background: var(--field);
     color: var(--ink);
-    font-size: 16px;
-    font-weight: 700;
+    text-align: left;
+  }
+  #metre-workbench.is-tablet .smoke-pill .sp-label {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #metre-workbench.is-tablet .smoke-pill small {
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #metre-workbench.is-tablet .smoke-pill .sp-level {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 17px;
   }
   #metre-workbench.is-tablet .smoke-pill[hidden] {
     display: none;
@@ -2415,8 +2420,14 @@
     background: var(--sm, var(--sub));
   }
   #metre-workbench.is-tablet .smoke-pill .sheet-sign {
-    width: 36px;
+    width: 40px;
     border-left: 0;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-change {
+    gap: 9px;
+    width: auto;
+    padding: 0 14px;
+    font-size: 16px;
   }
   #metre-workbench.is-tablet .smoke-pill.is-todo {
     border-color: var(--warn);
@@ -3036,10 +3047,6 @@
     border: solid var(--brand);
     border-width: 0 2px 2px 0;
     transform: translateY(-25%) rotate(45deg);
-  }
-  #metre-workbench.is-tablet .roombar .room-arrow.is-off {
-    visibility: visible;
-    opacity: 0.35;
   }
   #metre-workbench.is-tablet.steps-open .sheet-shade {
     display: block;

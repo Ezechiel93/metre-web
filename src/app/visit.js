@@ -1280,7 +1280,6 @@ function renderRoomBar(r) {
       '<span class="rp-text"><b>Aucune pièce</b></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
     roomPick.setAttribute('aria-label', 'Pièces : ajouter une pièce ou changer de niveau');
     smokePill.hidden = true;
-    [prevRoom, nextRoomArrow].forEach((x) => x.classList.add('is-off'));
     return;
   }
   const { f } = ctx(),
@@ -1291,10 +1290,12 @@ function renderRoomBar(r) {
   // quelque chose (● en jaune) ; le niveau et « complet » restent dans la liste des pièces.
   // 0.67.0 (AvG 22/12) : le crayon seul à côté du nom ne disait pas à quoi il sert. Le nom prend
   // toute la ligne ; dessous, en petit : « 1/8 » et « Renommer » écrit en toutes lettres.
+  // 0.67.1 (AvG 22/12) : plus de flèches ‹ › ici (on ne savait pas à quoi elles servaient) ;
+  // « Changer » ouvre la liste des pièces, et l'enfumage porte son nom au-dessus du niveau.
   roomPick.innerHTML =
     '<span class="rp-text"><b></b><span class="rp-sub"><small class="rp-pos"></small><span class="rp-pen">' +
     PEN +
-    'Renommer</span></span></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
+    'Renommer</span></span></span><span class="sheet-sign rp-change">Changer<i class="chev" aria-hidden="true"></i></span>';
   roomPick.querySelector('b').textContent = r.name || 'Pièce sans nom';
   const small = roomPick.querySelector('.rp-pos');
   small.textContent = i + 1 + '/' + f.rooms.length;
@@ -1315,9 +1316,8 @@ function renderRoomBar(r) {
     (lvl !== null ? ' ' + SMOKE_CLASS[lvl] : '') +
     (todo ? ' is-todo' : '');
   smokePill.innerHTML =
-    '<span class="smoke-dot" aria-hidden="true"></span><span class="sp-text"></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
-  smokePill.querySelector('.sp-text').textContent =
-    lvl !== null ? C.ENFUMAGE[lvl] : todo ? 'Enfumage ?' : 'Enfumage';
+    '<span class="sp-label"><small>Enfumage</small><span class="sp-level"><i class="smoke-dot" aria-hidden="true"></i><b class="sp-text"></b></span></span><i class="sheet-sign" aria-hidden="true"><i class="chev"></i></i>';
+  smokePill.querySelector('.sp-text').textContent = lvl !== null ? C.ENFUMAGE[lvl] : 'À saisir';
   smokePill.setAttribute(
     'aria-label',
     'Niveau d’enfumage : ' + (lvl !== null ? C.ENFUMAGE[lvl] : 'à renseigner'),
@@ -1413,14 +1413,10 @@ function placeTablet() {
   if (!ctxEl || !aside || !title || !bar) return;
   if (on) {
     if (roomBar.parentElement !== ctxEl) ctxEl.prepend(roomBar);
-    roomBar.prepend(prevRoom);
-    roomBar.append(nextRoomArrow);
     if (title.parentElement !== aside) sheetHead.after(title);
     if (photo && photo.parentElement !== bar) bar.prepend(photo);
   } else {
     closeSheets();
-    roomNav.prepend(prevRoom);
-    roomNav.append(nextRoomArrow);
     const heading = q('.workspace-context .heading > div');
     if (heading && title.parentElement !== heading) heading.prepend(title);
     if (photo && photo.parentElement === bar) q('.room-direct-actions').before(photo);
