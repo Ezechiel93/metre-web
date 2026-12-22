@@ -133,6 +133,28 @@
 #metre-workbench .pc-dialog .fineprint {
   margin: 8px 0 0;
 }
+#metre-workbench .pc-check {
+  margin: 0 0 8px;
+}
+#metre-workbench .pc-check p,
+#metre-workbench .sd-double p {
+  margin: 0 0 6px;
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 600;
+}
+#metre-workbench .sd-double {
+  flex: 1;
+}
+#metre-workbench .sd-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#metre-workbench .sd-choices button {
+  min-height: 44px;
+}
 #metre-workbench .pc-note {
   margin: 10px 0 0;
   padding: 9px 11px;
