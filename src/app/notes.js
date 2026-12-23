@@ -608,6 +608,7 @@ const MOB_AUTRES = {
     Rattaché: ['Placard', 'Étagère fixée', 'Radiateur', 'Applique', 'Plafonnier'],
     Libre: ['Buffet', 'Étagère', 'Poubelle', 'Vaisselle', 'Rideaux', 'Tapis'],
     Appareil: [
+      'Gazinière / cuisinière',
       'Congélateur',
       'Robot de cuisine',
       'Friteuse',
@@ -710,6 +711,7 @@ const APPAREILS = [
   'Four',
   'Micro-ondes',
   'Plaque de cuisson',
+  'Gazinière / cuisinière',
   'Hotte',
   'Lave-vaisselle',
   'Lave-linge',
@@ -737,7 +739,14 @@ const APPAREILS = [
 ];
 // Objets plus rares : jamais proposés en bouton hors de leur pièce, mais trouvés en tapant.
 const MOB_RARES = {
-  Rattaché: ['Volet roulant', 'Boîte aux lettres', 'Poêle', 'Insert de cheminée', 'Climatisation'],
+  Rattaché: [
+    'Volet roulant',
+    'Store',
+    'Boîte aux lettres',
+    'Poêle',
+    'Insert de cheminée',
+    'Climatisation',
+  ],
   Libre: [
     'Lit bébé',
     'Lit superposé',
@@ -785,13 +794,26 @@ const MOB_RARES = {
   ],
 };
 const APPAREILS_TOUS = new Set([...APPAREILS, ...MOB_RARES.Appareil]);
+// 0.71.2 (AvG 23/12) : fixe = fixé au bâti, seul critère commun (les assureurs se contredisent).
+// Ces appareils sont presque toujours fixés : ils s'ajoutent en fixe, les autres en libre.
+const APPAREILS_FIXES = new Set(['Hotte', 'Plaque de cuisson', 'Chauffe-eau']);
+const appareilKind = (label) => (APPAREILS_FIXES.has(label) ? 'Rattaché' : 'Libre');
+// Le mot juste pour un appareil fixe : on n'« encastre » pas un chauffe-eau.
+const APPAREIL_FIXE_MOT = {
+  Hotte: 'fixée',
+  'Chauffe-eau': 'fixé',
+  Télévision: 'fixée',
+  'Plaque de cuisson': 'encastrée',
+  'Cave à vin': 'encastrée',
+};
+const appareilMot = (label) => APPAREIL_FIXE_MOT[label] || 'encastré';
 // Mots courants qui mènent au bon objet.
 const MOB_SYNONYMES = {
   Télévision: 'tele tv televiseur ecran plat',
   Réfrigérateur: 'frigo frigidaire',
   'Lave-linge': 'machine a laver',
   'Lave-vaisselle': 'machine vaisselle',
-  'Plaque de cuisson': 'gaziniere cuisiniere induction gaz',
+  'Plaque de cuisson': 'induction gaz vitroceramique',
   Ordinateur: 'pc portable mac',
   Écran: 'moniteur pc',
   Cafetière: 'machine a cafe expresso nespresso',
@@ -807,8 +829,8 @@ const MOB_SYNONYMES = {
   'Meuble vasque': 'lavabo evier',
   Canapé: 'sofa divan',
   Fauteuil: 'siege',
-  Rideaux: 'voilage store',
-  Tapis: 'moquette carpette',
+  Rideaux: 'voilage',
+  Tapis: 'carpette',
   Armoire: 'penderie',
   Friteuse: 'airfryer',
   'Chauffe-eau': 'ballon cumulus',
@@ -840,7 +862,7 @@ function mobSearch(text, r) {
       if (!words.every((w) => all.some((x) => x.startsWith(w)))) continue;
       out.push({
         label,
-        kind: family === 'Appareil' ? 'Libre' : family,
+        kind: family === 'Appareil' ? appareilKind(label) : family,
         rank: (name.startsWith(words.join(' ')) ? 0 : 2) + (usual.includes(label) ? 0 : 1),
       });
     }
@@ -870,6 +892,13 @@ function renderMobSearch() {
           chip(own, 'Rattaché', '« ' + own + ' » (fixe)'));
 }
 const isAppareil = (x) => APPAREILS_TOUS.has(x.label) || x.label === 'Électroménager';
+// Bureau et rapport : « encastré » à côté d'un appareil encastré (l'export CSV ne change pas).
+// « fixé » n'y est pas répété : la ligne s'appelle déjà « Mobilier fixe ».
+function encastreText(l) {
+  if (l.categorie !== 'Meuble rattaché' || !isAppareil({ label: l.libelle })) return '';
+  const mot = appareilMot(l.libelle);
+  return mot.startsWith('encastr') ? mot : '';
+}
 // Meubles à façades : on demande tout de suite portes et tiroirs (cuisine haute ou basse).
 const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$|^Meuble colonne$/.test(label);
 const MEUBLE_LABELS = [
@@ -909,7 +938,7 @@ function mobPill(x) {
       : x.qty > 1
         ? ' <b>×' + x.qty + '</b>'
         : '') +
-    (isAppareil(x) && x.kind === 'Rattaché' ? ' <small>encastré</small>' : '') +
+    (isAppareil(x) && x.kind === 'Rattaché' ? ' <small>' + appareilMot(x.label) + '</small>' : '') +
     (detail ? ' <small>' + esc(detail) + '</small>' : '') +
     '</button><button type="button" data-mob-plus class="mob-step cursor-interaction" aria-label="Un ' +
     esc(x.label || 'meuble') +
@@ -934,7 +963,7 @@ function renderMobilier(r) {
     q('#mw-mob-' + key).innerHTML = mine.length
       ? mine.map(mobPill).join('')
       : '<p class="muted mob-empty">Aucun.</p>';
-    const addKind = kind === 'Appareil' ? 'Libre' : kind,
+    const addKind = (label) => (kind === 'Appareil' ? appareilKind(label) : kind),
       family = kind === 'Appareil' ? APPAREILS : MOBILIER[kind],
       first = piece ? piece[kind] || [] : family.slice(0, MOB_SHOWN),
       // Pièce connue : « Autres » reste dans la pièce ; sinon toute la famille.
@@ -949,7 +978,7 @@ function renderMobilier(r) {
             '<button type="button" class="chip cursor-interaction" data-mob-add="' +
             esc(v) +
             '" data-kind="' +
-            addKind +
+            addKind(v) +
             '">+ ' +
             esc(v) +
             '</button>',
@@ -1000,8 +1029,8 @@ function renderMobilier(r) {
       '"></label><div class="mob-edit-actions"><button type="button" data-item-kind class="cursor-interaction">' +
       (isAppareil(open)
         ? open.kind === 'Rattaché'
-          ? 'Pas encastré'
-          : 'Encastré'
+          ? 'Pas ' + appareilMot(open.label)
+          : appareilMot(open.label).replace(/^./, (c) => c.toUpperCase())
         : 'Passer en ' + (open.kind === 'Rattaché' ? 'libre' : 'fixe')) +
       '</button>' +
       trashBtn(
@@ -1258,7 +1287,12 @@ function setupNotes() {
       const label = btn.dataset.mobAdd,
         kind = btn.dataset.kind,
         searched = !!btn.closest('#mw-mob-found'),
-        same = label && (ctx().r.meubles || []).find((x) => x.label === label && x.kind === kind);
+        // Hotte, plaque, chauffe-eau : ceux des anciens relevés, notés libres, comptent aussi.
+        same =
+          label &&
+          (ctx().r.meubles || []).find(
+            (x) => x.label === label && (x.kind === kind || APPAREILS_FIXES.has(label)),
+          );
       // Objet trouvé : le champ se vide et reste prêt pour l'objet suivant.
       if (searched) {
         q('#mw-mob-search').value = '';
