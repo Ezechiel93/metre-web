@@ -466,6 +466,7 @@ function cibleIssue(r, c) {
   if (c.list)
     return {
       step: 'notes',
+      item: c.id,
       field: '[data-item="' + CSS.escape(c.id) + '"] [data-item-field="qty"]',
     };
   return null;
@@ -487,6 +488,11 @@ function goFix(bid, fid, rid, cible) {
   const r = ctx().r;
   if (!r) return;
   const issue = (cible && cibleIssue(r, cible)) || firstIssue(r) || { step: 'geometry' };
+  if (issue.item) {
+    notesOpen.item = issue.item;
+    renderNotes(ctx().r, C.measure(ctx().r));
+    refreshIcons();
+  }
   if (issue.mob) {
     mobEdit = issue.mob;
     renderMobilier(r);
@@ -1542,6 +1548,7 @@ function setupTabletBar() {
   narrow.addEventListener?.('change', placeTablet);
   // 0.48.0 : les murs en lignes (tablette) ou en détail (PC) suivent la largeur.
   narrow.addEventListener?.('change', () => render());
+  short.addEventListener?.('change', () => render());
   const r = ctx().r;
   if (r) renderRoomBar(r);
 }

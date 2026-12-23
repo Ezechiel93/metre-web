@@ -4373,3 +4373,154 @@
   background: var(--sm-soft);
   color: var(--ink);
 }
+
+/* ── 0.71.0 (lot 5 de l'état des lieux) : onglet Notes en lignes qui s'ouvrent ──
+   Tablette seulement : le PC n'a pas de ligne .fold (voir foldRow dans notes.js). */
+#metre-workbench .fold {
+  border-top: 1px solid var(--line);
+}
+#metre-workbench .fold > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  font-size: var(--texte-15);
+}
+#metre-workbench .fold > summary::-webkit-details-marker {
+  display: none;
+}
+#metre-workbench .fold > summary::after {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 2px;
+  border: solid var(--brand);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+#metre-workbench .fold[open] > summary::after {
+  transform: translateY(-25%) rotate(45deg);
+}
+#metre-workbench .fold-t {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#metre-workbench .constats .fold-t {
+  flex: none;
+}
+#metre-workbench .fold-v {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#metre-workbench .items-list .fold-v {
+  flex: 1 0 auto;
+}
+#metre-workbench .fold-v b {
+  color: var(--brand);
+  font-weight: 600;
+}
+#metre-workbench .fold-v b.is-remove {
+  color: var(--depose);
+}
+#metre-workbench .fold-v .is-todo {
+  color: var(--warn);
+}
+#metre-workbench .fold-body {
+  display: grid;
+  gap: 10px;
+  padding: 2px 0 16px;
+}
+#metre-workbench .fold-label {
+  color: var(--sub);
+  font-size: var(--texte-15);
+  font-weight: 400;
+}
+#metre-workbench .fold-line {
+  display: flex;
+  gap: 10px;
+}
+#metre-workbench .fold-line input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  font-size: var(--texte-17);
+}
+#metre-workbench .fold-line .unit-input {
+  flex: 0 0 140px;
+  margin: 0;
+}
+#metre-workbench .fold-line .trash-action {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--danger);
+}
+#metre-workbench .fold-line .trash-action.armed {
+  border-color: var(--danger);
+}
+#metre-workbench .fold-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#metre-workbench .fold-chips button {
+  min-height: 46px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--texte-15);
+  font-weight: 600;
+}
+#metre-workbench .fold-chips button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench .fold-chips button.is-remove[aria-pressed='true'] {
+  border-color: var(--depose);
+  background: var(--depose);
+  color: var(--page);
+}
+/* Une seule liste : pas d'écart entre les éléments et les quantités. */
+#metre-workbench:is(.is-tablet, .is-short) .items-list {
+  gap: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .items-list:empty {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) :is(.items-head, .item-add)[hidden] {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) #mw-elements .fold:first-child,
+#metre-workbench:is(.is-tablet, .is-short) #mw-elements:empty + #mw-items .fold:first-child {
+  border-top: 0;
+}
+#metre-workbench:is(.is-tablet, .is-short) .item-add button {
+  border-radius: 10px;
+  color: var(--brand);
+}
+#metre-workbench:is(.is-tablet, .is-short) .element-suggest {
+  display: block;
+  margin-top: 14px;
+}
