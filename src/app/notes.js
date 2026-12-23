@@ -3,6 +3,92 @@
 // Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
 // chargé avant src/app.js ; voir docs/architecture.md.
 
+// 0.71.0 (lot 5) : sur la tablette, l'onglet Notes tient en lignes qui s'ouvrent. Une ligne de
+// constats et une ligne d'élément ouvertes au plus ; rien n'est enregistré dans le dossier.
+const notesOpen = { constat: '', item: '', suggest: '' };
+const foldRow = (kind, key, title, value, body, attrs = '') =>
+  '<details class="fold" data-fold="' +
+  kind +
+  '" data-fold-key="' +
+  esc(key) +
+  '"' +
+  attrs +
+  (notesOpen[kind] === key ? ' open' : '') +
+  '><summary class="cursor-interaction"><span class="fold-t">' +
+  title +
+  '</span><span class="fold-v">' +
+  value +
+  '</span></summary><div class="fold-body">' +
+  body +
+  '</div></details>';
+function syncFolds() {
+  q('#mw-pane-notes')
+    .querySelectorAll('[data-fold]')
+    .forEach((d) => (d.open = notesOpen[d.dataset.fold] === d.dataset.foldKey));
+}
+// Ce qui se lit sur la ligne fermée : « 2 unités · Déposer », ou « à compléter ».
+function itemValue(x) {
+  const n =
+      x.qty === null
+        ? '<span class="is-todo">à compléter</span>'
+        : x.unit === 'u'
+          ? String(x.qty).replace('.', ',') + (x.qty > 1 ? ' unités' : ' unité')
+          : fmt(x.qty) + ' ' + x.unit,
+    act = C.elementAction(x.action);
+  return (
+    n + (act ? ' · <b' + (act === 'Déposer' ? ' class="is-remove"' : '') + '>' + act + '</b>' : '')
+  );
+}
+const itemTitle = (x) => esc(x.label.trim() || 'Sans nom');
+// Élément ou quantité, la même ligne : l'action est facultative (« Aucune »).
+function itemFold(x, list) {
+  const act = C.elementAction(x.action),
+    choice = (attr, on, label, cls = '') =>
+      '<button type="button" ' +
+      attr +
+      ' aria-pressed="' +
+      on +
+      '" class="cursor-interaction' +
+      cls +
+      '">' +
+      label +
+      '</button>';
+  return foldRow(
+    'item',
+    x.id,
+    itemTitle(x),
+    itemValue(x),
+    '<div class="fold-line"><input data-item-field="label" list="' +
+      LISTS[list].labels +
+      '" maxlength="200" placeholder="Nom (radiateur, gaine…)" aria-label="Nom" value="' +
+      esc(x.label) +
+      '"><span class="unit-input"><input data-item-field="qty" type="number" min="0" max="100000" step="0.01" inputmode="decimal" aria-label="Quantité" placeholder="—" value="' +
+      (x.qty === null ? '' : x.qty) +
+      '"><span class="unit" aria-hidden="true">' +
+      esc(x.unit) +
+      '</span></span></div><span class="fold-label">Compté en</span><div class="fold-chips" role="group" aria-label="Unité">' +
+      C.UNITS.map((u) => choice('data-item-unit="' + u + '"', u === x.unit, UNIT_NAMES[u])).join(
+        '',
+      ) +
+      '</div><span class="fold-label">Action prévue</span><div class="fold-chips" role="group" aria-label="Action prévue">' +
+      ['', ...C.ELEMENT_ACTIONS]
+        .map((a) =>
+          choice(
+            'data-item-set-action="' + a + '"',
+            a === act,
+            a || 'Aucune',
+            a === 'Déposer' ? ' is-remove' : '',
+          ),
+        )
+        .join('') +
+      '</div><div class="fold-line"><input data-item-field="note" maxlength="4000" placeholder="Précision (repère, matériau…)" aria-label="Précision" value="' +
+      esc(x.note) +
+      '">' +
+      trashBtn('data-item-delete="' + esc(x.id) + '" aria-label="Supprimer cette ligne"') +
+      '</div>',
+    ' data-item="' + esc(x.id) + '" data-list="' + list + '"',
+  );
+}
 function itemRow(x, list = 'items') {
   const extra =
     list === 'elements'
@@ -104,8 +190,35 @@ function renderConstats(r) {
   }
   const chosen = C.missionOf(ctx().p).sinistres,
     groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]),
-    lists = { Chantier: CONSTATS_CHANTIER, ...CONSTATS };
+    lists = { Chantier: CONSTATS_CHANTIER, ...CONSTATS },
+    chip = (c) =>
+      '<button type="button" class="cursor-interaction" data-constat="' +
+      esc(c) +
+      '" aria-pressed="' +
+      noteHas(r.notes, c) +
+      '">' +
+      esc(c) +
+      '</button>';
   groups.unshift('Chantier');
+  // Mode note (clavier ouvert) : bandes à faire défiler, comme avant.
+  if (compactTop() && !root.classList.contains('note-mode')) {
+    box.innerHTML =
+      '<span class="constats-title">Constats rapides</span><div class="folds">' +
+      groups
+        .map((k) => {
+          const on = lists[k].filter((c) => noteHas(r.notes, c));
+          return foldRow(
+            'constat',
+            k,
+            esc(k),
+            '<b>' + esc(on.join(', ')) + '</b>',
+            '<div class="fold-chips">' + lists[k].map(chip).join('') + '</div>',
+          );
+        })
+        .join('') +
+      '</div>';
+    return;
+  }
   box.innerHTML =
     '<span class="constats-title">Constats rapides</span>' +
     groups
@@ -114,18 +227,7 @@ function renderConstats(r) {
           '<div class="constats-group"><span>' +
           esc(k) +
           '</span>' +
-          lists[k]
-            .map(
-              (c) =>
-                '<button type="button" class="cursor-interaction" data-constat="' +
-                esc(c) +
-                '" aria-pressed="' +
-                noteHas(r.notes, c) +
-                '">' +
-                esc(c) +
-                '</button>',
-            )
-            .join('') +
+          lists[k].map(chip).join('') +
           '</div>',
       )
       .join('');
@@ -232,6 +334,18 @@ function setupDeblais() {
     }
   });
 }
+// Tablette : une seule liste « Éléments et quantités ». Les deux listes du dossier (elements,
+// items) restent séparées : le Bureau et l'export ne changent pas.
+function placeItems(oneList) {
+  const elements = q('#mw-elements'),
+    items = q('#mw-items'),
+    [head, headItems] = qa('#mw-pane-notes .items-head'),
+    addItems = q('[data-item-add]').parentElement;
+  if (oneList) elements.after(items);
+  else addItems.before(items);
+  headItems.hidden = addItems.hidden = oneList;
+  head.querySelector('h3').textContent = oneList ? 'Éléments et quantités' : 'Éléments';
+}
 function renderNotes(r, m) {
   const notes = q('#mw-room-notes');
   if (document.activeElement !== notes) notes.value = r.notes || '';
@@ -240,9 +354,14 @@ function renderNotes(r, m) {
   const deb = debItem(r),
     items = (r.items || []).filter((x) => x !== deb);
   renderVisitExtras(r);
-  q('#mw-items').innerHTML = items.length
-    ? items.map((x) => itemRow(x, 'items')).join('')
-    : '<p class="muted items-empty">Aucune quantité pour cette pièce. Choisissez une unité ci-dessous pour en ajouter une.</p>';
+  const oneList = compactTop();
+  placeItems(oneList);
+  q('#mw-items').innerHTML = oneList
+    ? items.map((x) => itemFold(x, 'items')).join('') ||
+      ((r.elements || []).length ? '' : '<p class="muted items-empty">Aucun élément.</p>')
+    : items.length
+      ? items.map((x) => itemRow(x, 'items')).join('')
+      : '<p class="muted items-empty">Aucune quantité pour cette pièce. Choisissez une unité ci-dessous pour en ajouter une.</p>';
   const used = new Set(ITEM_LABELS);
   for (const pr of projects)
     for (const room of C.roomsIn(pr))
@@ -900,21 +1019,33 @@ function elementSuggestions() {
   return [...new Set(list.flatMap((x) => ELEMENT_SUGGESTIONS[x] || []))].slice(0, 8);
 }
 function renderVisitExtras(r) {
-  q('#mw-elements').innerHTML = (r.elements || []).length
-    ? r.elements.map((x) => itemRow(x, 'elements')).join('')
-    : '<p class="muted items-empty">Aucun élément. Plinthes et portes ou fenêtres se calculent depuis les mesures.</p>';
+  const oneList = compactTop();
+  q('#mw-elements').innerHTML = oneList
+    ? (r.elements || []).map((x) => itemFold(x, 'elements')).join('')
+    : (r.elements || []).length
+      ? r.elements.map((x) => itemRow(x, 'elements')).join('')
+      : '<p class="muted items-empty">Aucun élément. Plinthes et portes ou fenêtres se calculent depuis les mesures.</p>';
   renderMobilier(r);
-  const sugg = elementSuggestions();
-  q('#mw-element-suggest').innerHTML = sugg
-    .map(
-      (v) =>
-        '<button type="button" class="chip cursor-interaction" data-element-label="' +
-        esc(v) +
-        '">+ ' +
-        esc(v) +
-        '</button>',
-    )
-    .join('');
+  const sugg = elementSuggestions(),
+    suggHtml = sugg
+      .map(
+        (v) =>
+          '<button type="button" class="chip cursor-interaction" data-element-label="' +
+          esc(v) +
+          '">+ ' +
+          esc(v) +
+          '</button>',
+      )
+      .join('');
+  q('#mw-element-suggest').innerHTML = oneList
+    ? foldRow(
+        'suggest',
+        'oui',
+        'Éléments fréquents',
+        esc(sugg.slice(0, 3).join(', ').toLowerCase()) + '…',
+        '<div class="fold-chips">' + suggHtml + '</div>',
+      )
+    : suggHtml;
   q('#mw-element-labels').innerHTML = ['Plinthes', 'Porte', 'Fenêtre', ...sugg]
     .map((v) => '<option value="' + esc(v) + '"></option>')
     .join('');
@@ -953,6 +1084,28 @@ function addToList(list, entry) {
   }
   return mutate(() => (r[list] = [...(r[list] || []), ...[].concat(entry)]));
 }
+// Ajoute la ligne et l'ouvre (tablette) pour choisir tout de suite quantité et action.
+function addOpen(list, entry) {
+  const before = notesOpen.item;
+  notesOpen.item = entry.id;
+  const done = addToList(list, entry);
+  if (!done) notesOpen.item = before;
+  return done;
+}
+function setItemAction(id, action) {
+  const list = listOf(id);
+  if (list === 'items' && !action) return;
+  if (list === 'items' && (ctx().r.elements || []).length >= LISTS.elements.max)
+    return message('Cette pièce contient déjà ' + LISTS.elements.max + ' éléments.', true);
+  mutate(() => {
+    const r = ctx().r,
+      x = findItem(id);
+    if (list === 'items') {
+      r.items = r.items.filter((y) => y !== x);
+      r.elements = [...(r.elements || []), { ...x, action }];
+    } else x.action = action;
+  });
+}
 function itemInput(e) {
   const field = e.target.dataset.itemField;
   if (!field) return;
@@ -974,6 +1127,12 @@ function itemInput(e) {
     },
     () => {},
   );
+  // Ligne de la tablette : le titre suit la saisie sans redessiner le champ.
+  const line = e.target.closest('.fold'),
+    x = line && findItem(id);
+  if (!x) return;
+  line.querySelector('.fold-t').innerHTML = itemTitle(x);
+  line.querySelector('.fold-v').innerHTML = itemValue(x);
 }
 
 // 0.40.0 (AvG, tablette) : toucher la note ouvre le « mode note » : la note et les constats
@@ -995,6 +1154,7 @@ function noteModeOn() {
   noteHead.after(q('#mw-constats'));
   root.style.setProperty('--note-h', (window.visualViewport?.height || window.innerHeight) + 'px');
   root.classList.add('note-mode');
+  renderConstats(ctx().r);
 }
 function noteModeOff() {
   if (!root.classList.contains('note-mode')) return;
@@ -1002,6 +1162,7 @@ function noteModeOff() {
   root.classList.remove('note-mode');
   noteHead?.remove();
   field.before(q('#mw-constats'));
+  renderConstats(ctx().r);
 }
 function setupNoteMode() {
   const coarse = window.matchMedia?.('(pointer: coarse)'),
@@ -1155,9 +1316,28 @@ function setupNotes() {
     e.preventDefault();
     q('#mw-mob-found [data-mob-add]')?.click();
   });
+  // Lignes de la tablette : une seule ouverte par groupe, gardée ouverte après un choix.
+  q('#mw-pane-notes').addEventListener('click', (e) => {
+    const d = e.target.closest('summary')?.parentElement;
+    if (!d?.dataset.fold) return;
+    e.preventDefault();
+    const { fold, foldKey } = d.dataset;
+    notesOpen[fold] = notesOpen[fold] === foldKey ? '' : foldKey;
+    syncFolds();
+  });
   q('#mw-pane-notes').addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
+    // Tablette, « + Autre » : une quantité simple ; lui donner une action en fait un élément.
+    if (btn.dataset.elementAdd && compactTop()) {
+      const entry = C.item('', btn.dataset.elementAdd);
+      if (addOpen('items', entry)) q('#mw-items .fold[open] [data-item-field="label"]')?.focus();
+      return;
+    }
+    if (btn.dataset.itemSetAction !== undefined) {
+      setItemAction(btn.closest('[data-item]').dataset.item, btn.dataset.itemSetAction);
+      return;
+    }
     if (btn.dataset.itemAdd || btn.dataset.elementAdd) {
       const unit = btn.dataset.itemAdd || btn.dataset.elementAdd,
         list = btn.dataset.elementAdd ? 'elements' : 'items';
@@ -1178,7 +1358,7 @@ function setupNotes() {
       return;
     }
     if (btn.dataset.elementLabel) {
-      addToList('elements', { ...C.item(btn.dataset.elementLabel, 'u'), action: '' });
+      addOpen('elements', { ...C.item(btn.dataset.elementLabel, 'u'), action: '' });
       return;
     }
     if (btn.dataset.elementQuick === 'plinthes') {
@@ -1186,7 +1366,7 @@ function setupNotes() {
         v = C.plinthes(r);
       if (v === null) return;
       if (
-        addToList('elements', {
+        addOpen('elements', {
           ...C.item('Plinthes', 'ml'),
           qty: v,
           action: '',

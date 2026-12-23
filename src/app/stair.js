@@ -866,7 +866,6 @@ function setupStair() {
   stairBox.addEventListener('keydown', (e) => {
     if (stairNaming && e.key === 'Enter') e.target.blur();
   });
-  short.addEventListener?.('change', () => ctx().r && renderStair(ctx().r));
   // Dessin au doigt sur le schéma (traits simples, gardés en coordonnées du schéma).
   stairBox.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#mw-stair-sketch') || !stDrawOn(ctx().r)) return;
