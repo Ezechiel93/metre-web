@@ -176,6 +176,7 @@ function renderBureau(p) {
           .map(
             (l) =>
               esc(l.libelle) +
+              (encastreText(l) ? ' ' + encastreText(l) : '') +
               ' <b>' +
               (l.quantite === null && l.cible
                 ? fix(x, 'à compléter', l.cible)

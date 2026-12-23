@@ -387,6 +387,7 @@ function reportHtml(p, audience = 'expert') {
     const of = (test) => x.lines.filter((l) => test(l.categorie)),
       item = (l) =>
         esc(l.libelle) +
+        (encastreText(l) ? ' ' + encastreText(l) : '') +
         (l.quantite === null || l.quantite === undefined
           ? ''
           : l.unite === 'u'
