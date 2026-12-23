@@ -1,164 +1,41 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
-/* Tablette debout et téléphone (≤ 900 px de large).
-   Fichier 11/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+/* Tablette debout et téléphone (≤ 900 px de large), écran par écran.
+   Fichier 11/12, chargé dans l'ordre de index.html (voir docs/architecture.md).
+   Une nouvelle règle va dans la partie de son écran :
+   - Base : textes, boutons, champs
+   - En-tête : logo, étapes, actions, menu Fichier
+   - Mes missions, Mission, Appel client
+   - Visite : cadre de la page, pièces, niveaux, barre du bas
+   - Visite : onglets de la pièce
+   - Visite : plan de la pièce
+   - Visite : mesures et pavé numérique
+   - Visite : ouvertures
+   - Visite : surfaces, murs, enfumage
+   - Visite : mobilier
+   - Visite : humidité, plomb et amiante
+   - Visite : notes, éléments, déblais
+   - Visite : cage d’escalier
+   - Photos
+   - Bureau
+   - Plan d’ensemble
+   - Fenêtres et feuilles
+   - Verrou */
 
-@media (max-width: 900px) {
-  #metre-workbench main {
-    padding: 23px 20px;
-  }
-  #metre-workbench .dimension-layout {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  #metre-workbench .plan-box {
-    padding: 14px;
-  }
-  #metre-workbench .surface-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #metre-workbench .save-state {
-    display: none;
-  }
-  #metre-workbench .steps {
-    gap: 2px;
-  }
-  #metre-workbench .steps button {
-    padding: 5px 3px;
-    gap: 5px;
-  }
-  #metre-workbench .step-number {
-    width: 22px;
-    height: 22px;
-  }
-}
+/* ══════════ Base : textes, boutons, champs ══════════ */
 @media (max-width: 620px) {
-  #metre-workbench .shell {
-    grid-template-columns: 1fr;
-  }
   #metre-workbench aside {
     border-right: 0;
     border-bottom: 1px solid var(--line);
     padding: 14px 18px;
   }
-  #metre-workbench #mw-side-panel > summary {
-    margin-bottom: 0;
-  }
-  #metre-workbench #mw-side-panel[open] > summary {
-    margin-bottom: 13px;
-  }
-  #metre-workbench .side-location {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 11px;
-  }
-  #metre-workbench .room-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  #metre-workbench .organize {
-    margin-top: 12px;
-  }
-  #metre-workbench .side-total {
-    display: none;
-  }
-  #metre-workbench .add-room {
-    margin: 10px 0 0;
-  }
-  #metre-workbench main {
-    padding: 20px 16px;
-  }
-  #metre-workbench .brand {
-    font-size: var(--texte-20);
-  }
-  #metre-workbench .top {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  #metre-workbench .top-actions {
-    gap: 6px;
-  }
-  #metre-workbench h2 {
-    font-size: var(--texte-26);
-  }
-  #metre-workbench .steps button {
-    flex-direction: column;
-    font-size: var(--texte-13);
-    justify-content: center;
-    gap: 6px;
-  }
-  #metre-workbench .steps {
-    margin-bottom: 20px;
-    padding-bottom: 13px;
-  }
-  #metre-workbench .heading {
-    margin-bottom: 17px;
-  }
-  #metre-workbench .opening-fields {
-    grid-template-columns: 1fr 1fr;
-  }
-  #metre-workbench .opening-fields label:first-child {
-    grid-column: 1/-1;
-  }
-  #metre-workbench .opening-item {
-    align-items: start;
-    flex-wrap: wrap;
-  }
-  #metre-workbench .opening-side {
-    width: 100%;
-    justify-content: space-between;
-  }
-  #metre-workbench .summary-hero {
-    padding: 17px;
-  }
-  #metre-workbench .file-dropdown {
-    left: 0;
-    right: auto;
-  }
-}
-@media (max-width: 380px) {
-  #metre-workbench .bulk,
-  #metre-workbench .zone-row {
-    grid-template-columns: 1fr;
-  }
-  #metre-workbench .zone-title,
-  #metre-workbench .zone-extra {
-    grid-column: 1;
-  }
-  #metre-workbench .top {
-    padding: 14px;
-  }
-  #metre-workbench .room-list {
-    grid-template-columns: 1fr;
-  }
 }
 @media (pointer: coarse) {
-  #metre-workbench button {
-    min-height: 44px;
-  }
   #metre-workbench input,
   #metre-workbench select {
     font-size: var(--fs-16);
   }
-  #metre-workbench .check {
-    min-height: 40px;
-  }
 }
-@media (max-width: 620px) {
-  #metre-workbench .heading {
-    align-items: start;
-  }
-}
-@media (max-width: 620px) {
-  #metre-workbench .undo-bar {
-    padding: 13px 16px;
-  }
-  #metre-workbench .top-actions {
-    flex-wrap: wrap;
-  }
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench button.icon-action {
   width: 32px;
   height: 32px;
@@ -177,500 +54,32 @@
   box-shadow: none;
   font-size: var(--fs-14);
 }
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench button.icon-action:hover:not(:disabled),
 #metre-workbench button.icon-action:focus-visible {
   background: var(--paper);
   color: var(--ink);
 }
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench button.icon-action.trash-action:hover:not(:disabled),
 #metre-workbench button.icon-action.trash-action:focus-visible {
   color: var(--danger);
   background: color-mix(in srgb, var(--danger) 7%, var(--panel));
 }
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench button.icon-action.undo-action:hover:not(:disabled) {
-  color: var(--brand);
-  background: var(--soft);
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench button.icon-action:disabled {
   opacity: 0.3;
   background: transparent;
   border-color: transparent;
 }
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .undo-bar {
-  padding: 8px 23px;
-  background: var(--paper);
-  gap: 8px;
-  justify-content: start;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--fs-12);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-item button.icon-action {
-  font-size: var(--fs-14);
-  padding: 7px;
-}
-@media (pointer: coarse) {
-  #metre-workbench button.icon-action {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 14px;
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .editable-building input {
-  width: 100%;
-  font-size: var(--fs-13);
-}
-@media (max-width: 620px) {
-  #metre-workbench .project-identity {
-    display: block;
-    padding: 12px 16px;
-  }
-  #metre-workbench .project-identity > .field-help {
-    margin-bottom: 0;
-  }
-  #metre-workbench .editable-building input {
-    font-size: var(--texte-17);
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-
-#metre-workbench #mw-height-details > .check,
-#metre-workbench #mw-ceiling-details > .check {
-  display: flex;
-  min-height: 40px;
-  margin: 14px 0 10px;
-  gap: 10px;
-  line-height: 1.5;
-}
-
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .top {
-  grid-row: 1;
-  padding: 12px 22px;
-  background: var(--bar);
-  gap: 12px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .shell {
-  grid-row: 4;
-  min-height: 0;
-  grid-template-columns: 260px minmax(0, 1fr);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .shell > aside {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 18px 14px;
-  overflow: hidden;
-  background: var(--side);
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .project-identity {
-  display: block;
-  padding: 0 4px 14px;
-  margin: 0;
-  border: 0;
-  background: none;
-  flex: none;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench #mw-side-panel > summary {
-  flex: none;
-  margin: 0 4px 12px;
-  min-height: 24px;
-  align-items: center;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .side-location {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0 0 10px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .room-link {
-  min-height: 46px;
-  border-radius: 9px;
-  padding: 10px;
-  font-size: var(--fs-13);
-  gap: 10px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .add-room {
-  min-height: 40px;
-  margin: 9px 0 0;
-  flex: none;
-  border: 1px dashed var(--line);
-  background: transparent;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .organize {
-  flex: none;
-  margin-top: 12px;
-  padding-top: 10px;
-  max-height: 45vh;
-  overflow: auto;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench main {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 0 clamp(20px, 3vw, 48px) 24px;
-  background: var(--paper);
-  scrollbar-gutter: stable;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .heading {
-  margin-bottom: 18px;
-  align-items: center;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench h2 {
-  font-size: var(--fs-34);
-  letter-spacing: -1px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .steps {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  border: 0;
-  padding: 0;
-  margin: 0;
-  gap: 8px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .steps button {
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: 10px;
-  padding: 12px;
-  min-height: 48px;
-  font-size: var(--fs-13);
-  gap: 9px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .steps button[aria-selected='true'] {
-  border-color: var(--brand);
-  background: var(--sel-soft);
-  color: var(--ink);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .step-number {
-  border-radius: 7px;
-  background: var(--chip);
-  width: 25px;
-  height: 25px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .steps button[aria-selected='true'] .step-number {
-  background: var(--brand);
-  color: var(--on-brand);
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench button {
-  cursor: pointer;
-  min-height: 44px;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .icon-action {
-  min-width: 40px;
-  min-height: 40px;
-  width: 40px;
-  height: 40px;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .quiet {
-  min-height: 40px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench label,
 #metre-workbench .section-head p,
 #metre-workbench .field-help {
   font-size: var(--fs-13);
   line-height: 1.55;
 }
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .dimension-layout {
-  grid-template-columns: minmax(320px, 1.05fr) minmax(280px, 0.95fr);
-  gap: 22px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .shape-grid button {
-  min-height: 62px;
-  font-size: var(--fs-12);
-  padding: 9px 3px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .plan-box {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 18px;
-  border-radius: 14px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-room-plan {
-  position: sticky;
-  top: 178px;
-  min-width: 0;
-  padding: 22px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .surface-tile button {
-  font-size: var(--fs-12);
-  min-height: 40px;
-}
-@media (max-width: 1100px) {
-  #metre-workbench .shell {
-    grid-template-columns: 220px minmax(0, 1fr);
-  }
-  #metre-workbench main {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-  #metre-workbench .dimension-layout,
-  #metre-workbench .openings-layout {
-    grid-template-columns: 1fr;
-  }
-  #metre-workbench .opening-room-plan {
-    position: static;
-    grid-row: 1;
-  }
-  #metre-workbench #mw-opening-plan {
-    min-height: 180px;
-    max-height: 240px;
-  }
-  #metre-workbench .steps button {
-    font-size: var(--fs-12);
-    padding: 10px 6px;
-  }
-}
-@media (max-width: 720px) {
-  #metre-workbench .shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  #metre-workbench .shell > aside {
-    padding: 8px 14px;
-    max-height: 38vh;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  #metre-workbench #mw-side-panel:not([open]) {
-    flex: none;
-  }
-  #metre-workbench #mw-side-panel[open] {
-    min-height: 0;
-  }
-  #metre-workbench #mw-tree {
-    min-height: 70px;
-  }
-  #metre-workbench .organize,
-  #metre-workbench .side-total {
-    display: none;
-  }
-  #metre-workbench .top {
-    padding: 8px 12px;
-  }
-  #metre-workbench .brand {
-    font-size: var(--texte-17);
-  }
-  #metre-workbench .save-state {
-    display: none;
-  }
-  #metre-workbench .top-actions {
-    gap: 6px;
-  }
-  #metre-workbench .workspace-context {
-    padding-top: 12px;
-  }
-  #metre-workbench main {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-  #metre-workbench .heading {
-    gap: 10px;
-  }
-  #metre-workbench h2 {
-    font-size: var(--texte-26);
-  }
-  #metre-workbench .steps {
-    gap: 4px;
-  }
-  #metre-workbench .steps button {
-    flex-direction: column;
-    gap: 4px;
-    font-size: var(--texte-13);
-  }
-  #metre-workbench .dimension-layout > div:first-child {
-    padding: 16px;
-  }
-  #metre-workbench .surface-grid {
-    grid-template-columns: 1fr;
-  }
-  #metre-workbench .quantity-summary {
-    padding: 14px;
-  }
-}
-@media (max-width: 720px) {
-  #metre-workbench .shell > aside {
-    overflow-y: auto;
-  }
-  #metre-workbench .project-identity {
-    display: block;
-  }
-  #metre-workbench .side-location {
-    display: grid;
-  }
-  #metre-workbench .organize {
-    display: block;
-  }
-  #metre-workbench #mw-side-panel {
-    display: block;
-    flex: none;
-  }
-  #metre-workbench #mw-tree {
-    max-height: 180px;
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .measurement-fields .height-field .unit-input input {
-  font-size: var(--fs-19);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-
-#metre-workbench #mw-side-panel {
-  display: block;
-}
-
-@media (max-width: 720px) {
-  #metre-workbench .side-panel-content {
-    display: block;
-  }
-}
-
-@media (max-width: 720px) {
-  #metre-workbench .side-panel-content {
-    position: static;
-    height: auto;
-  }
-}
-
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .item-row input {
-  min-height: 44px;
-  min-width: 0;
-  width: 100%;
-  font-size: var(--fs-16);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .item-units button,
-#metre-workbench .item-add button {
-  min-height: 44px;
-  min-width: 52px;
-  padding: 0 10px;
-  border-radius: 10px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .item-row .trash-action {
-  width: 44px;
-  height: 44px;
-}
-@media (max-width: 900px) {
-  #metre-workbench .notes-layout {
-    grid-template-columns: 1fr;
-  }
-  #metre-workbench .item-row {
-    grid-template-areas:
-      'label label qty del'
-      'units units units units'
-      'note note note note';
-  }
-}
-@media (max-width: 900px) {
-  #metre-workbench .room-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #metre-workbench .metric-tile strong {
-    font-size: var(--texte-20);
-  }
-}
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 12px;
-  margin: 0;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-  font-size: var(--fs-13);
-  font-weight: 600;
-}
-@media (max-width: 620px) {
-  #metre-workbench .theme-toggle-text {
-    display: none;
-  }
-  #metre-workbench .theme-toggle {
-    padding: 6px 10px;
-  }
-}
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench button.brand {
-  border: 0;
-  background: transparent;
-  padding: 0 6px 0 0;
-  min-height: 44px;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-head h2 {
-  font-size: var(--fs-30);
-  letter-spacing: -0.6px;
-  margin: 0 0 4px;
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-head .primary,
-#metre-workbench .page-actions .primary {
-  min-height: 48px;
-  padding: 0 22px;
-  font-size: var(--fs-15);
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-card label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: var(--fs-13);
-  color: var(--sub);
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-card input,
-#metre-workbench .page-card textarea {
-  min-height: 46px;
-  font-family: inherit;
-  font-size: var(--fs-15);
-  color: var(--ink);
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench .chip {
   min-height: 44px;
   margin: 0;
@@ -681,670 +90,113 @@
   color: var(--ink);
   font-weight: 600;
 }
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
 #metre-workbench .chip[aria-pressed='true'],
 #metre-workbench .chip[aria-pressed='true']:hover {
   border-color: var(--brand);
   background: var(--brand);
   color: var(--on-brand);
 }
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .chip.is-static {
-  display: inline-flex;
-  align-items: center;
-  min-height: 38px;
-  background: var(--sel-soft);
-  border-color: transparent;
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .announce-add button {
-  min-height: 46px;
-  margin: 0;
-}
-@media (max-width: 900px) {
-  #metre-workbench .page-grid,
-  #metre-workbench .journey {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@keyframes metre-note {
+  0% {
+    opacity: 0;
+    visibility: visible;
   }
-  #metre-workbench .page-grid {
-    grid-template-columns: 1fr;
+  4%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
   }
 }
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .surface-action button {
-  flex: 1;
-  min-height: 40px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--field);
-  color: var(--ink);
-  font-weight: 600;
-  text-align: center;
-  justify-content: center;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .surface-action button[aria-pressed='true'] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .item-row.has-act {
-  grid-template-columns: auto auto minmax(0, 1fr) 130px 44px;
-  grid-template-areas:
-    'label label label qty del'
-    'units act note note note';
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .item-act {
-  grid-area: act;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 14px;
-  border-radius: 999px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .element-suggest .chip {
-  min-height: 38px;
-  font-weight: var(--fw-500);
-}
-@media (max-width: 900px) {
-  #metre-workbench .item-row.has-act {
-    grid-template-areas:
-      'label label label qty del'
-      'units units act act act'
-      'note note note note note';
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .draw-shape {
-  width: 100%;
-  min-height: 48px;
-  margin: 10px 0 4px;
-  border: 1px dashed var(--brand);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--brand);
-  font-weight: var(--fw-650);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench #mw-free-board .link-button {
-  border: 0;
-  background: transparent;
-  color: var(--brand);
-  text-decoration: underline;
-  min-height: 36px;
-}
-
-/* --- 0.6.2 : écran Visite épuré (retour AvG « fouillis ») ---
-   Une chose à la fois : la mission se gère depuis l'accueil, l'export depuis Bureau,
-   les textes d'aide répétés disparaissent, l'en-tête de pièce tient sur une ligne. */
-
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] #mw-context-label,
-#metre-workbench[data-step='visite'] .section-head p,
-#metre-workbench[data-step='visite'] #mw-opening-form .field-help,
-#metre-workbench[data-step='visite'] .opening-room-plan .field-help,
-#metre-workbench[data-step='visite'] #mw-tab-summary,
-#metre-workbench[data-step='visite'] #mw-treatment-metrics,
-#metre-workbench[data-step='visite'] .notes-side,
-#metre-workbench[data-step='visite'] .items-head .field-help {
+#metre-workbench:is(.is-tablet, .is-short) .st-open thead {
   display: none;
 }
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .metric-tile strong {
-  display: inline;
-  font-size: var(--fs-17);
-  margin: 0;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .steps {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-/* Bureau : la synthèse seule, sans l'en-tête ni les onglets de la pièce. */
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='bureau'] .workspace-context,
-#metre-workbench[data-step='bureau'] .steps,
-#metre-workbench[data-step='bureau'] .room-metrics {
-  display: none;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .notes-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* 0.6.3 — revue d'affichage */
-
-@media (max-width: 760px) {
-  #metre-workbench .file-dropdown {
-    left: auto;
-    right: 0;
-    max-width: calc(100vw - 24px);
-  }
-}
-
-@media (max-width: 520px) {
-  #metre-workbench .item-row.has-act {
-    grid-template-columns: minmax(0, 1fr) 96px 44px;
-    grid-template-areas:
-      'label label label'
-      'qty act del'
-      'units units units'
-      'note note note';
-  }
-}
-
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .heading {
-  margin-bottom: 6px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] h2#mw-title {
-  font-size: var(--fs-26);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .next-room button {
-  min-height: 48px;
-  padding: 0 22px;
-}
-@media (max-width: 1100px) {
-  #metre-workbench[data-step='visite'] .opening-room-plan {
-    display: none;
-  }
-}
-
-/* 0.7.2 : nom du relevé rangé dans la carte Mission ; volet Niveaux et bâtiments compact. */
-
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-card .project-identity {
-  display: block;
-  padding: 0;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .plan-box .draw-shape {
-  width: 100%;
-  margin-top: 10px;
-}
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .journey-step {
-  min-height: 36px;
-  padding: 4px 14px 4px 6px;
-  border-radius: 999px;
-  gap: 8px;
-}
-
-/* Bande de la pièce : nom modifiable en titre, chiffres, enfumage. */
-
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .workspace-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 18px;
-  row-gap: 6px;
-  padding-top: 10px;
-  padding-bottom: 8px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .workspace-context .heading {
-  margin: 0;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] h2#mw-title,
-#metre-workbench[data-step='visite'] #mw-context-label {
-  display: none;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .room-title #mw-room-name {
-  display: block;
-  width: 15ch;
-  min-width: 8ch;
-  margin: 0;
-  padding: 2px 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-size: var(--fs-24);
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  color: var(--ink);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .room-title #mw-room-name:hover,
-#metre-workbench[data-step='visite'] .room-title #mw-room-name:focus {
-  border-color: var(--line);
-  background: var(--field);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .workspace-context .smoke-block .chips button {
-  min-height: 32px;
-  padding: 2px 10px;
-  font-size: var(--fs-12);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .steps button {
-  min-height: 34px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .opening-room-plan {
-  display: none;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .surface-tile .surface-action button {
-  min-height: 32px;
-  padding: 2px 9px;
-  font-size: var(--fs-12);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] #mw-pane-surfaces .smoke-block,
-#metre-workbench[data-step='visite'] #mw-treatment-metrics {
-  display: none;
-}
-@media (max-width: 900px) {
-  #metre-workbench[data-step='visite'] .surface-tile {
-    grid-template-areas: 'name area' 'action action' 'mat mat' 'parts parts';
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .visit-plan #mw-draw-shape {
-  min-height: 0;
-  margin-top: 8px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  font-size: var(--fs-13);
-  text-align: left;
-  width: auto;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .surface-tile .surface-action button {
-  white-space: nowrap;
-  border-radius: 7px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .opening-choice button {
-  min-height: 38px;
-  width: auto;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .visit-plan .plan-box {
-  padding: 12px 14px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .dimension-layout > div:first-child {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-@media (max-width: 1240px) {
-  #metre-workbench[data-step='visite'] .surface-tile {
-    grid-template-areas: 'name area mat' 'action action action' 'parts parts parts';
-  }
-}
-/* Colonne du plan : pas de cadre ni de marge en plus, plan plus grand sur écran large. */
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .visit-plan {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .visit-plan #mw-free-status {
-  margin: 0 0 6px;
-  font-size: var(--fs-12);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .visit-plan #mw-free-board .actions button {
-  min-height: 0;
-  width: auto;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font-size: var(--fs-13);
-  text-decoration: none;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-head select {
-  width: auto;
-  min-height: 32px;
-  padding: 2px 8px;
-  font-size: var(--fs-13);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-head #mw-opening-cancel {
-  margin-left: auto;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-fields {
+#metre-workbench:is(.is-tablet, .is-short) .st-open tr {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-  align-items: start;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-form .opening-fields label {
-  margin: 0;
-  font-size: var(--fs-12);
-  color: var(--sub);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-form .opening-fields input,
-#metre-workbench .opening-form .opening-fields select {
-  min-height: 36px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  font-size: var(--fs-15);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .opening-form #mw-opening-on-floor {
-  display: inline-block;
-  min-height: 0;
-  margin-top: 3px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font-size: var(--fs-12);
-  width: auto;
-}
-@media (max-width: 1240px) {
-  #metre-workbench .visit-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 330px);
-  }
-  #metre-workbench[data-step='visite'] .surface-tile {
-    grid-template-columns: 76px 80px minmax(0, 1fr);
-  }
-}
-@media (max-width: 900px) {
-  #metre-workbench[data-step='visite'] .surface-tile {
-    grid-template-columns: 1fr auto;
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .mob-pill button {
-  min-height: 0;
-  width: auto;
-  border: 0;
-  background: none;
-  color: var(--ink);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .mob-pill .mob-step {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 15px;
-  background: var(--paper);
-  font-size: var(--fs-16);
-  line-height: 1;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .mob-add .chip {
-  min-height: 32px;
-  padding: 3px 11px;
-  border-style: dashed;
-  font-size: var(--fs-13);
-}
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .bureau .link-action {
-  min-height: 0;
-  width: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--clean);
-  font: inherit;
-  cursor: pointer;
-}
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .bureau-alert .bureau-alert-go {
-  margin-left: auto;
-  color: var(--warn);
-  font-weight: 700;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .smoke {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: 10px;
-  font-size: var(--fs-12);
-  font-weight: 600;
-  background: var(--sm);
-  color: var(--sm-on);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .smoke.is-todo {
-  background: var(--warn-soft);
-  color: var(--warn);
-  border: 1px dashed var(--warn);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .chip.smoke-chip[aria-pressed='true'],
-#metre-workbench .chip.smoke-chip[aria-pressed='true']:hover {
-  background: var(--sm);
-  border-color: var(--sm);
-  color: var(--sm-on);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .room-card header .room-open {
-  color: var(--ink);
-  font-size: var(--fs-17);
-  font-weight: 700;
-}
-@media (max-width: 640px) {
-  #metre-workbench .room-line {
-    grid-template-columns: auto 1fr auto;
-  }
-  #metre-workbench .room-line > .muted {
-    grid-column: 1 / -1;
-    order: 9;
-  }
-}
-/* --- 0.10.2 : un clic sur « à préciser » mène au champ --- */
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .fix-link,
-#metre-workbench .bureau .link-action.fix-link {
-  min-height: 0;
-  width: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--warn);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .bureau-alert .link-action.fix-link:not(.bureau-alert-go) {
-  color: inherit;
-  font-weight: 400;
-}
-/* --- 0.12.0 : photos par pièce --- */
-/* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .photo-btn {
-  width: auto;
-  min-height: 44px;
-  padding: 0 18px;
-  font-size: var(--fs-16);
-  font-weight: 700;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding: 12px;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  margin-right: 6px;
 }
-@media (max-width: 760px) {
-  #metre-workbench .photo-view {
-    grid-template-columns: minmax(0, 1fr);
+@media (pointer: coarse) {
+  #metre-workbench button.icon-action {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 14px;
   }
 }
-
-/* --- 0.13.1 : tablette tenue en vertical (Galaxy Tab A11, ~800 px), maquette validée par AvG --- */
-/* Pièces en bandeau en haut, une seule colonne, champs d'abord, barre du bas toujours visible. */
+@media (max-width: 720px) {
+  #metre-workbench main {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #metre-workbench h2 {
+    font-size: var(--texte-26);
+  }
+}
 @media (max-width: 900px) {
-  #metre-workbench .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  #metre-workbench .shell > aside {
-    max-height: none;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    overflow: visible;
-  }
-  #metre-workbench #mw-side-panel {
-    display: block;
-    flex: none;
-  }
-  #metre-workbench #mw-side-panel > summary,
-  #metre-workbench .side-total {
-    display: none;
-  }
-  #metre-workbench .side-panel-content {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-  }
   /* Toute la page défile d'un bloc (retour AvG : le haut restait figé pendant que le bas
      défilait). Seule la barre du bas reste visible. */
   html,
   body {
     height: auto;
   }
+  /* Cause : la colonne de la page suivait la largeur de son contenu au lieu de l'écran. */
   #metre-workbench {
     height: auto;
     min-height: 100%;
     overflow: visible;
     grid-template-rows: auto auto auto auto;
-  }
-  #metre-workbench .shell {
-    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
   #metre-workbench main {
     overflow: visible;
     scrollbar-gutter: auto;
   }
-  #metre-workbench #mw-side-panel::details-content {
-    content-visibility: visible;
-    display: contents;
+  #metre-workbench.is-tablet[data-step='visite']
+    :is(input:not([type='checkbox'], [type='radio']), select) {
+    min-height: 48px;
+    font-size: var(--texte-17);
   }
-  #metre-workbench .side-panel-content {
-    position: static;
-    height: auto;
+  /* ⌄ dans un carré à droite : on voit tout de suite que la case s'ouvre en liste. */
+  #metre-workbench.is-tablet select {
+    appearance: none;
+    padding-right: 58px;
+    /* Trait de séparation + chevron dessiné en CSS (les images data: sont bloquées). */
+    background-image:
+      linear-gradient(var(--line), var(--line)),
+      linear-gradient(45deg, transparent 42%, var(--brand) 42% 60%, transparent 60%),
+      linear-gradient(135deg, transparent 40%, var(--brand) 40% 58%, transparent 58%);
+    background-repeat: no-repeat;
+    background-position:
+      right 46px center,
+      right 22px top 50%,
+      right 16px top 50%;
+    background-size:
+      1.5px 100%,
+      6px 6px,
+      6px 6px;
   }
-  #metre-workbench #mw-side-panel:not([open]) .side-panel-content {
-    display: flex;
+  #metre-workbench.is-tablet[data-step='visite'] .trash-action {
+    min-width: 48px;
+    min-height: 48px;
+    color: var(--danger);
   }
-  #metre-workbench .side-location {
-    display: flex;
-    gap: 6px;
-    width: 100%;
-  }
-  #metre-workbench .side-location[hidden] {
-    display: none;
-  }
-  #metre-workbench #mw-tree {
-    min-height: 0;
-    max-height: none;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 2px 0;
-    scrollbar-gutter: auto;
-    scroll-snap-type: x proximity;
-  }
-  #metre-workbench #mw-tree .room-list {
-    display: flex;
-    gap: 6px;
-  }
-  #metre-workbench #mw-tree .room-link {
-    flex: none;
-    width: auto;
-    min-height: 44px;
-    margin: 0;
-    padding: 6px 12px;
-    border-radius: 999px;
-    scroll-snap-align: start;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-    box-shadow: none;
-  }
-  #metre-workbench #mw-tree .room-link .room-meta {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
-  #metre-workbench .add-room-row {
-    display: flex;
-    flex: none;
-    gap: 6px;
-    margin: 0;
-  }
-  #metre-workbench .add-room-row .add-room {
-    white-space: nowrap;
-  }
-  #metre-workbench .organize {
-    display: block;
-  }
-  /* Une colonne : saisie d'abord, puis plan, récap Bureau et photos côte à côte. */
-  #metre-workbench .visit-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #metre-workbench .visit-plan {
-    position: static;
-    order: 0;
-    max-height: none;
-    overflow: visible;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #metre-workbench .visit-plan > :first-child {
-    grid-column: 1 / -1;
-  }
-  /* Onglet Mesures : on dessine d'abord, les longueurs sont juste en dessous du plan. */
-  #metre-workbench[data-tab='geometry'] .visit-plan {
-    display: contents;
-  }
-  #metre-workbench[data-tab='geometry'] .visit-plan > :first-child {
-    order: -1;
-  }
-  #metre-workbench[data-tab='geometry'] .visit-plan > :not(:first-child) {
-    order: 1;
-  }
-  #metre-workbench .visit-plan > [hidden] {
-    display: none;
-  }
-  /* En vertical, l'en-tête de la pièce défile avec le reste : tout l'écran sert à la saisie. */
-  #metre-workbench .workspace-context {
-    position: static;
-  }
-  #metre-workbench .opening-room-plan {
-    position: static;
-  }
-  /* Plan à main levée : pleine largeur et plus haut pour dessiner au doigt. */
-  #metre-workbench #mw-free-canvas {
-    width: 100%;
-    min-height: 340px;
-  }
-  /* Cibles tactiles confortables. */
-  #metre-workbench .steps button {
-    min-height: 44px;
-  }
-  #metre-workbench[data-step='visite'] .next-room {
-    bottom: 0;
-    margin-bottom: 0;
-    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
-  }
-}
-@media (max-width: 560px) {
-  #metre-workbench .visit-plan {
-    grid-template-columns: minmax(0, 1fr);
+  #metre-workbench.is-tablet[data-step='visite'] .edit-action {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: var(--texte-15);
+    font-weight: 600;
   }
 }
 @media (max-width: 640px) {
@@ -1354,21 +206,57 @@
   #metre-workbench .room-family > b {
     grid-column: auto;
   }
-  #metre-workbench .room-line.is-wall {
-    margin-left: 10px;
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  #metre-workbench svg text {
+    transition: fill 0.15s;
+  }
+}
+@media (min-width: 901px) {
+  @container (max-width: 860px) {
+    #metre-workbench[data-step='visite'] .surface-tile {
+      grid-template-columns: minmax(56px, 1fr) 80px auto;
+      grid-template-areas: 'name area mat' 'action action action' 'parts parts parts';
+    }
+  }
+}
+@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
+  /* ── 0.69.0 (lot 3 de l'état des lieux) : textes et boutons sur la tablette ──
+   Tailles : voir --texte-… dans 01-base.css. */
+  #metre-workbench small {
+    font-size: var(--texte-13);
+  }
+  #metre-workbench b,
+  #metre-workbench strong {
+    font-weight: 700;
   }
 }
 
-/* --- 0.14.0 : tablette tenue en vertical, suite (maquette 4RK7ShxXNvEk6rvZuwxaaF v2) --- */
-/* 1. Le haut tient en deux lignes : logo + étapes + actions, puis niveau + pièces. */
+/* ══════════ En-tête : logo, étapes, actions, menu Fichier ══════════ */
 @media (max-width: 900px) {
+  #metre-workbench .save-state {
+    display: none;
+  }
+  #metre-workbench .page-grid,
+  #metre-workbench .journey {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* --- 0.14.0 : tablette tenue en vertical, suite (maquette 4RK7ShxXNvEk6rvZuwxaaF v2) --- */
+  /* 1. Le haut tient en deux lignes : logo + étapes + actions, puis niveau + pièces. */
   #metre-workbench .top {
     gap: 8px;
     padding: 6px 10px;
     min-height: 0;
+    flex-wrap: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 40;
   }
   #metre-workbench .top .brand {
     font-size: 0;
+    gap: 7px;
+    min-width: 0;
+    max-width: 100%;
   }
   #metre-workbench .top .brand .logo {
     font-size: var(--texte-17);
@@ -1382,6 +270,7 @@
     background: none;
     overflow-x: auto;
     scrollbar-width: none;
+    flex: 0 0 auto;
   }
   #metre-workbench .top > .journey[hidden] {
     display: none;
@@ -1422,35 +311,665 @@
   #metre-workbench .top .app-version {
     font-size: var(--texte-13);
   }
+  /* Le nom prend la place libre de la ligne et se coupe par « … » s'il est trop long. */
+  #metre-workbench .top .brand .brand-name {
+    font-size: var(--texte-15);
+    letter-spacing: 0;
+    max-width: 24ch;
+  }
+  /* Tablette : la ligne du logo (avec le nom du dossier) reste en haut quand la page défile.
+   Clavier ouvert : elle défile avec le reste, pour garder la place de saisie. */
+  #metre-workbench.kb-open .top {
+    position: static;
+  }
+  /* Tour de l'appli à 600 px : l'en-tête débordait de 15 à 55 px (page plus large que l'écran,
+   tout décalé) dès que le nom du dossier ou l'étape en cours était un peu long. Le nom du
+   dossier se coupe (…) ; les étapes et les boutons gardent leur taille. */
+  #metre-workbench .top .brandgroup {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #metre-workbench .top .brand-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #metre-workbench .top .journey,
+  #metre-workbench .top .top-actions {
+    flex: none;
+  }
+  /* Retour AvG 0.43.0 : « Définir le support » sortait de la carte. Le texte revient à la
+     ligne au lieu de déborder, le crayon reste à gauche sans trait. */
+  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn .sb-text {
+    flex: 1;
+    min-width: 0;
+  }
+  #metre-workbench.is-tablet .top > .journey {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  #metre-workbench.is-tablet .top > .top-actions {
+    margin-left: auto;
+  }
+  #metre-workbench.is-tablet .top > .journey .journey-step:not([aria-current='step']) {
+    display: none !important;
+  }
+  #metre-workbench.is-tablet .top > .journey .journey-step[aria-current='step']::after {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    margin: 0 4px 0 8px;
+    border: solid var(--brand);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-25%) rotate(45deg);
+  }
+  #metre-workbench.is-tablet.steps-open .steps-sheet {
+    display: block;
+  }
+  /* ── 0.67.0 (AvG 22/12) : présentation reprise page par page, tablette debout ──
+   Mêmes bords partout (14 px), textes centrés dans leur bouton, une seule forme par usage. */
+  /* Haut de l'écran. */
+  #metre-workbench.is-tablet .journey-step .journey-text {
+    align-self: center;
+  }
+  #metre-workbench.is-tablet .journey-step .journey-text strong {
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet .file-menu > summary {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: var(--texte-15);
+    list-style: none;
+  }
+  #metre-workbench.is-tablet .file-dropdown .theme-auto::before {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    margin-right: 4px;
+    border: 2px solid var(--sub);
+    border-radius: 5px;
+  }
+  #metre-workbench.is-tablet .file-dropdown .theme-auto[aria-pressed='true']::before {
+    border-color: var(--brand);
+    background: var(--brand);
+    box-shadow: inset 0 0 0 3px var(--paper);
+  }
+}
+@media (max-width: 620px) {
+  #metre-workbench .top-actions {
+    flex-wrap: wrap;
+  }
+  #metre-workbench .theme-toggle-text {
+    display: none;
+  }
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench button.icon-action.undo-action:hover:not(:disabled) {
+  color: var(--brand);
+  background: var(--soft);
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench button.brand {
+  border: 0;
+  background: transparent;
+  padding: 0 6px 0 0;
+  min-height: 44px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .journey-step {
+  min-height: 36px;
+  padding: 4px 14px 4px 6px;
+  border-radius: 999px;
+  gap: 8px;
+}
+/* À propos (0.23.2) : auteur et droits. */
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .top .app-version {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+/* 0.49.0 (AvG 19/12) : plan d'ensemble d'un étage (src/app/site-plan.js). */
+/* 0.49.1 (AvG 19/12, maquette B2 « dans une couleur ») : « 🗺 Plan » dans la barre des étapes,
+   pastille pleine violette (couleur réservée au plan), seulement en Visite et au Bureau. */
+/* 0.59.0 (AvG, lot B) : plus de violet (hors code couleur) : bouton secondaire blanc et bleu. */
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .journey-plan {
+  --plan: var(--paper);
+  --on-plan: var(--brand);
+  position: relative;
+  align-self: center;
+  margin-left: 12px;
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--plan);
+  color: var(--on-plan);
+  font-weight: var(--fw-800);
+  font-size: var(--fs-15);
+  white-space: pre;
+  gap: 0;
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet .sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-18);
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet .sheet-head button {
+  min-height: 48px;
+  padding: 0 20px;
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet .steps-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 60px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  text-align: left;
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet .steps-row small {
+  color: var(--sub);
+  font-size: var(--fs-14);
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet .steps-row .journey-num {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sub);
+  color: var(--paper);
+  font-weight: var(--fw-800);
+}
+/* Rangée ici plutôt que dans « en-tête » : doit passer après une règle plus tardive. */
+#metre-workbench .steps-sheet .steps-row.is-current {
+  border: 2px solid var(--brand);
+  background: var(--sel-soft);
+}
+@media (max-width: 720px) {
+  #metre-workbench .brand {
+    font-size: var(--texte-17);
+  }
+  #metre-workbench .save-state {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  #metre-workbench .theme-toggle {
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 760px) {
+  /* 0.6.3 — revue d'affichage */
+  #metre-workbench .file-dropdown {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 24px);
+  }
+}
+@media (max-width: 900px) {
   #metre-workbench .top-actions {
     gap: 6px;
+    flex: none;
   }
+}
+@media (max-width: 700px) {
+  /* Tablette en vertical (~600 px) : tout sur une ligne. Le numéro de version reste dans
+   Fichier > À propos ; le nom du dossier est coupé plus tôt. */
+  #metre-workbench .top .app-version {
+    display: none;
+  }
+  /* 0.57.0 (audit 20/12) : tablette debout ou téléphone, il restait ~20 px pour le nom du
+   dossier (« D. »). Il est masqué ; il reste visible au Bureau et dans Mes missions. */
+  #metre-workbench .top .brand-name {
+    display: none;
+  }
+  /* Le logo ne se laisse plus écraser (coupé à gauche au Bureau, où il y a 4 étapes). */
+  #metre-workbench .top .brandgroup {
+    flex: none;
+  }
+  /* « Annuler la suppression » grisé ne sert à rien : il ne prend la place que s'il est utile. */
+  #metre-workbench .top #mw-undo-top:disabled {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  /* Téléphone : le haut peut repasser sur plusieurs lignes, comme avant, et défile alors avec la page. */
+  #metre-workbench .top {
+    flex-wrap: wrap;
+    position: static;
+  }
+}
 
+/* ══════════ Mes missions, Mission, Appel client ══════════ */
+@media (pointer: coarse) {
+  #metre-workbench .check {
+    min-height: 40px;
+  }
+}
+@media (max-width: 620px) {
+  #metre-workbench .project-identity > .field-help {
+    margin-bottom: 0;
+  }
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .project-identity {
+  display: block;
+  padding: 0 4px 14px;
+  margin: 0;
+  border: 0;
+  background: none;
+  flex: none;
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .page-head .primary,
+#metre-workbench .page-actions .primary {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: var(--fs-15);
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .page-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-13);
+  color: var(--sub);
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .page-card input,
+#metre-workbench .page-card textarea {
+  min-height: 46px;
+  font-family: inherit;
+  font-size: var(--fs-15);
+  color: var(--ink);
+}
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
+#metre-workbench .chip.is-static {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  background: var(--sel-soft);
+  border-color: transparent;
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .announce-add button {
+  min-height: 46px;
+  margin: 0;
+}
+/* 0.7.2 : nom du relevé rangé dans la carte Mission ; volet Niveaux et bâtiments compact. */
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .page-card .project-identity {
+  display: block;
+  padding: 0;
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .workspace-context .smoke-block .chips button {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: var(--fs-12);
+}
+/* Rangée ici plutôt que dans « parcours » : doit passer après une règle plus tardive. */
+#metre-workbench .page-card .card-fold button {
+  flex: none;
+  min-height: 44px;
+}
+@media (max-width: 720px) {
+  #metre-workbench .project-identity {
+    display: block;
+  }
+}
+@media (max-width: 900px) {
+  #metre-workbench .page-grid {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench[data-step='visite'] .smoke-block .question {
+    font-size: var(--texte-13);
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chips {
+    display: grid;
+    gap: 8px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .question {
+    font-size: var(--texte-17);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 73px;
+    margin: 0 -16px 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+  #metre-workbench.is-tablet.export-open .bureau-actions .exp-hint {
+    display: block;
+    color: var(--sub);
+    font-size: var(--texte-15);
+    font-weight: 400;
+  }
+  /* ── 0.59.0 (AvG 20/12, lot B « piste 1 ») : haut de l'écran rangé sur la tablette debout ──
+   Tout aligné sur les mêmes bords que les onglets (14 px), seule l'étape en cours en haut
+   (« 3 Visite ⌄ », feuille des 4 étapes au toucher), flèche ‹ toujours à sa place. */
+  #metre-workbench.is-tablet .top {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #metre-workbench.is-tablet .file-dropdown {
+    left: auto;
+    right: 0;
+    min-width: 340px;
+    padding: 6px;
+  }
+  #metre-workbench.is-tablet .file-dropdown :is(.theme-auto, #mw-delete-project) {
+    margin-top: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .hum-add .chips {
+    flex: 1 0 100%;
+  }
+  /* Mission, Appel, Mes dossiers : mêmes bords que l'en-tête, action principale en bas. */
+  #metre-workbench.is-tablet .page-wrap {
+    padding: 16px 14px 104px;
+  }
+  #metre-workbench.is-tablet .page-grid {
+    gap: 14px;
+  }
+  #metre-workbench.is-tablet .page-head {
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  #metre-workbench.is-tablet .page-head h2 {
+    margin: 0;
+  }
+  #metre-workbench.is-tablet .page-head p {
+    display: none;
+  }
+  #metre-workbench.is-tablet .page-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--page);
+  }
+  /* Pendant la saisie, la barre laisse la place au clavier. */
+  #metre-workbench.is-tablet .journey-page:has(:is(input, textarea):focus) .page-actions {
+    position: static;
+    padding: 0;
+    border: 0;
+  }
+  #metre-workbench.is-tablet .journey-page :is(input, textarea):not([type='checkbox']) {
+    min-height: 48px;
+    box-sizing: border-box;
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet #mw-a-notes {
+    display: block;
+    width: 100%;
+    min-height: 150px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--texte-17);
+    resize: vertical;
+  }
+  #metre-workbench.is-tablet .page-card label {
+    font-size: var(--texte-15);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  #metre-workbench.is-tablet .page-card label > :is(input, select) {
+    font-weight: 400;
+  }
+  #metre-workbench.is-tablet .announce-add {
+    align-items: stretch;
+  }
+  #metre-workbench.is-tablet .announce-add > * {
+    margin: 0;
+  }
+}
+
+/* ══════════ Visite : cadre de la page, pièces, niveaux, barre du bas ══════════ */
+@media (max-width: 620px) {
+  #metre-workbench #mw-side-panel[open] > summary {
+    margin-bottom: 13px;
+  }
+  #metre-workbench .room-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #metre-workbench .summary-hero {
+    padding: 17px;
+  }
+}
+@media (max-width: 380px) {
+  #metre-workbench .room-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .editable-building input {
+  width: 100%;
+  font-size: var(--fs-13);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .next-room button {
+  min-height: 48px;
+  padding: 0 22px;
+}
+/* Bande de la pièce : nom modifiable en titre, chiffres, enfumage. */
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench[data-step='visite'] .workspace-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 6px;
+  padding-top: 10px;
+  padding-bottom: 8px;
+}
+@media (max-width: 620px) {
+  #metre-workbench .editable-building input {
+    font-size: var(--texte-17);
+  }
+}
+@media (max-width: 720px) {
+  #metre-workbench #mw-side-panel:not([open]) {
+    flex: none;
+  }
+  #metre-workbench #mw-side-panel[open] {
+    min-height: 0;
+  }
+  #metre-workbench .workspace-context {
+    padding-top: 12px;
+  }
+  #metre-workbench .heading {
+    gap: 10px;
+  }
+  #metre-workbench .quantity-summary {
+    padding: 14px;
+  }
+}
+@media (max-width: 900px) {
+  #metre-workbench .room-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #metre-workbench .metric-tile strong {
+    font-size: var(--texte-20);
+  }
+  /* --- 0.13.1 : tablette tenue en vertical (Galaxy Tab A11, ~800 px), maquette validée par AvG --- */
+  /* Pièces en bandeau en haut, une seule colonne, champs d'abord, barre du bas toujours visible. */
+  #metre-workbench .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
   /* Rangée unique : niveau, pièces (défilent), + Pièce, + Façade. */
   #metre-workbench .shell > aside {
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow: visible;
     position: relative;
     padding: 6px 10px;
+  }
+  #metre-workbench #mw-side-panel {
+    display: block;
+    flex: none;
+  }
+  #metre-workbench #mw-side-panel > summary,
+  #metre-workbench .side-total {
+    display: none;
   }
   /* Plusieurs niveaux : les listes Bâtiment / Niveau prennent une ligne à elles (sinon la page
      débordait en largeur, vu avec 5 pièces sur 2 niveaux). */
   #metre-workbench .side-panel-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    position: static;
+    height: auto;
     flex-wrap: wrap;
     gap: 6px;
   }
+  #metre-workbench #mw-side-panel::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+  #metre-workbench #mw-side-panel:not([open]) .side-panel-content {
+    display: flex;
+  }
   #metre-workbench .side-location {
+    display: flex;
+    gap: 6px;
+    width: 100%;
     order: -2;
     flex: 1 1 100%;
     min-width: 0;
   }
-  #metre-workbench .side-location select {
-    flex: 1 1 0;
-    min-width: 0;
+  #metre-workbench .side-location[hidden] {
+    display: none;
   }
   #metre-workbench #mw-tree {
+    min-height: 0;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 0;
+    scrollbar-gutter: auto;
+    scroll-snap-type: x proximity;
     flex: 1 1 0;
     min-width: 0;
   }
+  #metre-workbench #mw-tree .room-list {
+    display: flex;
+    gap: 6px;
+  }
+  #metre-workbench #mw-tree .room-link {
+    flex: none;
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    scroll-snap-align: start;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  #metre-workbench #mw-tree .room-link .room-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  #metre-workbench .add-room-row {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    margin: 0;
+  }
+  #metre-workbench .add-room-row .add-room {
+    white-space: nowrap;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
   #metre-workbench .organize {
+    display: block;
     order: -1;
     width: auto;
     flex: none;
@@ -1460,6 +979,20 @@
     padding: 0;
     border: 0;
     background: none;
+  }
+  /* En vertical, l'en-tête de la pièce défile avec le reste : tout l'écran sert à la saisie. */
+  #metre-workbench .workspace-context {
+    position: static;
+  }
+  #metre-workbench[data-step='visite'] .next-room {
+    bottom: 0;
+    margin-bottom: 0;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+  #metre-workbench .side-location select {
+    flex: 1 1 0;
+    min-width: 0;
   }
   #metre-workbench .organize > summary {
     display: flex;
@@ -1493,6 +1026,11 @@
     color: var(--ink);
     font-size: var(--texte-13);
     font-weight: 600;
+    display: inline-block;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
   }
   #metre-workbench .organize > summary small:empty::before {
     content: 'Niveau';
@@ -1517,12 +1055,6 @@
     background: var(--paper);
     box-shadow: 0 14px 34px rgb(0 0 0 / 0.18);
   }
-  #metre-workbench .add-room-row .add-room {
-    min-height: 44px;
-    padding: 6px 12px;
-    border-radius: 999px;
-  }
-
   /* 2. Bande de la pièce plus serrée : nom + photo, chiffres, enfumage, onglets. */
   #metre-workbench[data-step='visite'] .workspace-context {
     padding-top: 10px;
@@ -1549,40 +1081,6 @@
   #metre-workbench[data-step='visite'] .room-metrics {
     gap: 6px 16px;
   }
-  #metre-workbench[data-step='visite'] .smoke-block {
-    margin: 2px 0 6px;
-    gap: 6px;
-  }
-  #metre-workbench[data-step='visite'] .smoke-block .question {
-    font-size: var(--texte-13);
-  }
-  #metre-workbench .steps button {
-    font-size: var(--texte-13);
-  }
-
-  /* Le plan prend la place libre de l'écran (100dvh suit aussi le clavier). */
-  #metre-workbench[data-tab='geometry'] #mw-free-canvas {
-    height: clamp(260px, calc(100dvh - 640px), 620px);
-    min-height: 0;
-  }
-  #metre-workbench[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
-    height: clamp(200px, calc(100dvh - 700px), 520px);
-    width: 100%;
-  }
-  /* Mur en cours de saisie : sa lettre passe en bleu sur le plan. */
-  #metre-workbench #mw-free-canvas text.free-wall {
-    font-size: 22px;
-  }
-  #metre-workbench svg text.wall-focus,
-  #metre-workbench #mw-free-canvas text.free-wall.wall-focus {
-    fill: var(--brand);
-    font-weight: 800;
-    font-size: 1.3em;
-  }
-  #metre-workbench #mw-free-canvas text.free-wall.wall-focus {
-    font-size: 30px;
-  }
-
   /* 3. Clavier ouvert : seul compte ce qu'on tape. */
   #metre-workbench.kb-open[data-step='visite'] .top,
   #metre-workbench.kb-open[data-step='visite'] .shell > aside,
@@ -1607,51 +1105,13 @@
     min-height: 0;
     padding-block: 4px;
   }
-  #metre-workbench.kb-open[data-tab='geometry'] #mw-free-canvas {
-    height: clamp(150px, calc(100dvh - 380px), 420px);
-  }
-  #metre-workbench.kb-open[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
-    height: clamp(130px, calc(100dvh - 400px), 380px);
-  }
-}
-@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
-  #metre-workbench svg text {
-    transition: fill 0.15s;
-  }
-}
-
-/* --- 0.16.1 : tablette, bandeau du niveau plus court et barre du bas sur une ligne --- */
-
-@media (max-width: 900px) {
-  #metre-workbench .organize > summary small {
-    display: inline-block;
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: middle;
-  }
-  #metre-workbench[data-step='visite'] .next-room {
-    gap: 6px;
-  }
+  /* --- 0.16.1 : tablette, bandeau du niveau plus court et barre du bas sur une ligne --- */
   #metre-workbench[data-step='visite'] .next-room button {
     padding: 0 12px;
     white-space: nowrap;
   }
-  #metre-workbench .next-room #mw-room-position {
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 640px) {
-  #metre-workbench .next-room #mw-room-position {
-    display: none;
-  }
-}
-
-/* 0.19.0 : tablette, la pièce prend l'écran. Bâtiment et niveau passent dans la pastille, les
+  /* 0.19.0 : tablette, la pièce prend l'écran. Bâtiment et niveau passent dans la pastille, les
    chiffres de la pièce (déjà sur le plan, les surfaces et « Ce qui part au Bureau ») se cachent. */
-
-@media (max-width: 900px) {
   #metre-workbench .organize .side-location {
     display: flex;
     gap: 6px;
@@ -1668,465 +1128,13 @@
   #metre-workbench[data-step='visite'] .workspace-context .room-metrics {
     display: none;
   }
-}
-
-/* 0.21.0 : Bureau pleine largeur, sommaire des pièces, chiffres à copier pour Odoo. */
-
-@media (min-width: 901px) {
-  /* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-  #metre-workbench[data-step='bureau'] .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-  #metre-workbench[data-step='bureau'] .shell > aside {
-    display: none;
-  }
-}
-
-/* Rangée ici plutôt que dans « bureau » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .bureau-index button {
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--chip);
-  color: var(--ink);
-  font-size: var(--fs-13);
-  font-weight: 600;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .constats-group button {
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: var(--fs-13);
-  font-weight: 600;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .surface-tile .walls-toggle {
-  min-height: 0;
-  margin: 2px 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-500);
-  white-space: nowrap;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .surface-tile .support-btn,
-#metre-workbench[data-step='visite'] .surface-tile > .support-btn {
-  grid-area: mat;
-  justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 30px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--sub);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-500);
-  white-space: nowrap;
-  overflow: hidden;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .surface-tile .support-btn:hover {
-  border-color: var(--brand);
-}
-@media (max-width: 900px) {
-  #metre-workbench[data-step='visite'] .surface-tile > .support-btn {
-    justify-self: start;
-  }
-  #metre-workbench .support-pop {
-    position: fixed;
-    top: auto !important;
-    right: 0 !important;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    max-height: 70vh;
-    overflow: auto;
-    border-radius: 16px 16px 0 0;
-    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
-  }
-  #metre-workbench .support-pop-chips button {
-    min-height: 38px;
-    padding: 6px 14px;
-    font-size: var(--texte-13);
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .hum-add .chip[aria-pressed='true'] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .hum-value {
-  display: grid;
-  gap: 2px;
-  font-size: var(--fs-13);
-  color: var(--sub);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .hum-value input {
-  width: 6em;
-  font-size: var(--fs-18);
-  font-weight: 600;
-  text-align: right;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench[data-step='visite'] .steps:has(#mw-tab-humidite:not([hidden])) {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
-/* À propos (0.23.2) : auteur et droits. */
-
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .top .app-version {
-  border: 0;
-  background: none;
-  padding: 2px 4px;
-  cursor: pointer;
-  text-decoration: underline dotted;
-}
-@media (max-width: 900px) {
-  /* Le nom prend la place libre de la ligne et se coupe par « … » s'il est trop long. */
-  #metre-workbench .top .brand .brand-name {
-    font-size: var(--texte-15);
-    letter-spacing: 0;
-    max-width: 24ch;
-  }
-  #metre-workbench .top .brand {
-    gap: 7px;
-  }
-  #metre-workbench .top > .journey {
-    flex: 0 0 auto;
-  }
-  #metre-workbench .top {
-    flex-wrap: nowrap;
-  }
-  #metre-workbench .top-actions {
-    flex: none;
-  }
-}
-/* Tablette : la ligne du logo (avec le nom du dossier) reste en haut quand la page défile.
-   Clavier ouvert : elle défile avec le reste, pour garder la place de saisie. */
-@media (max-width: 900px) {
-  #metre-workbench .top {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
-  #metre-workbench.kb-open .top {
-    position: static;
-  }
-}
-/* Tablette en vertical (~600 px) : tout sur une ligne. Le numéro de version reste dans
-   Fichier > À propos ; le nom du dossier est coupé plus tôt. */
-@media (max-width: 700px) {
-  #metre-workbench .top .app-version {
-    display: none;
-  }
-}
-/* Téléphone : le haut peut repasser sur plusieurs lignes, comme avant, et défile alors avec la page. */
-@media (max-width: 520px) {
-  #metre-workbench .top {
-    flex-wrap: wrap;
-    position: static;
-  }
-}
-/* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .cam-x {
-  margin-left: auto;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  font-size: var(--fs-18);
-}
-/* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .cam-done {
-  justify-self: end;
-  width: auto;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 12px;
-  background: #1f5fbf;
-  color: #fff;
-  font-size: var(--fs-16);
-  font-weight: 700;
-}
-/* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .cam-alt {
-  width: auto;
-  min-height: 32px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  font-size: var(--fs-12);
-  text-decoration: underline;
-}
-/* Rangée ici plutôt que dans « photos » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .cam-cancel {
-  width: 100%;
-  min-height: 42px;
-}
-@media (max-width: 760px) {
-  #metre-workbench .photo-frame img,
-  #metre-workbench .photo-frame .marks-svg {
-    max-height: 50vh;
-    max-height: 50dvh;
-  }
-  #metre-workbench .photo-view {
-    min-height: 0;
-  }
-}
-@media (max-width: 760px) {
-  #metre-workbench .photo-view.is-annotating .photo-frame img,
-  #metre-workbench .photo-view.is-annotating .photo-frame .marks-svg {
-    max-height: 64vh;
-    max-height: 64dvh;
-  }
-  #metre-workbench .photo-view.is-annotating .photo-side {
-    padding-top: 10px;
-    gap: 8px;
-  }
-}
-
-/* 0.29.3 (AvG : « si tu fais défiler c'est pas bien ») : sur tablette, la fenêtre photo prend
-   la hauteur de l'écran ; les réglages gardent leur taille et la photo rétrécit pour que tout
-   tienne sans défiler. */
-
-@media (max-width: 760px) {
-  #metre-workbench .photo-dialog {
-    height: 94vh;
-    height: 94dvh;
-    max-height: 94dvh;
-    overflow: hidden;
-  }
-  #metre-workbench .photo-view,
-  #metre-workbench .photo-view.is-annotating {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-  }
-  #metre-workbench .photo-frame {
-    flex: 1 1 0;
-    min-height: 140px;
-    overflow: hidden;
-  }
-  #metre-workbench .photo-frame img,
-  #metre-workbench .photo-view.is-annotating .photo-frame img {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    object-fit: contain;
-  }
-  #metre-workbench .photo-frame .marks-svg,
-  #metre-workbench .photo-view.is-annotating .photo-frame .marks-svg {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-  }
-  #metre-workbench .photo-side {
-    flex: none;
-    max-height: 68%;
-    overflow-y: auto;
-    padding: 10px 14px 12px;
-    gap: 8px;
-  }
-  #metre-workbench .photo-side .chip {
-    min-height: 36px;
-    padding-top: 4px;
-    padding-bottom: 4px;
-  }
-  #metre-workbench .photo-side .photo-pdf {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-  }
-  #metre-workbench .photo-side .photo-note input {
-    min-height: 38px;
-  }
-}
-
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .next-room .room-arrow {
-  flex: none;
-  width: 52px;
-  padding: 0;
-  font-size: var(--fs-26);
-  line-height: 1;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .next-room #mw-room-position,
-#metre-workbench[data-step='visite'] .next-room #mw-room-position {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 0 0 190px;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fs-14);
-  line-height: 1.25;
-  text-align: center;
-  white-space: nowrap;
-}
-@media (max-width: 640px) {
-  #metre-workbench .next-room .room-arrow {
-    width: 44px;
-  }
-  #metre-workbench .next-room #mw-room-position,
-  #metre-workbench[data-step='visite'] .next-room #mw-room-position {
-    flex-basis: 150px;
-  }
-  #metre-workbench .next-room #mw-room-position small {
-    display: none;
-  }
-}
-
-/* 0.32.0 (AvG, ergonomie lot 3) : « Autres (n) ▾ » au bout des 5 meubles les plus courants. */
-
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .chip.chip-more {
-  border-style: dashed;
-  color: var(--sub);
-}
-/* 0.32.0 : carte Mission remplie = une ligne + « Modifier ». */
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-card.is-folded > :not(.card-title, .card-fold) {
-  display: none !important;
-}
-/* Rangée ici plutôt que dans « parcours » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .page-card .card-fold button {
-  flex: none;
-  min-height: 44px;
-}
-@media (min-width: 901px) {
-  @container (max-width: 860px) {
-    #metre-workbench[data-step='visite'] .surface-tile {
-      grid-template-columns: minmax(56px, 1fr) 80px auto;
-      grid-template-areas: 'name area mat' 'action action action' 'parts parts parts';
-    }
-  }
-}
-/* Point 1 : en vertical, pendant la saisie d'une ouverture, le plan passe au-dessus du
-   formulaire, en petit, sans la légende ni la fiche du mur ; il reste en haut avec le clavier. */
-@media (max-width: 900px) {
-  #metre-workbench[data-tab='openings'] .visit-plan {
-    display: contents;
-  }
-  #metre-workbench[data-tab='openings'] .visit-plan > :first-child {
-    order: -1;
-    margin-bottom: 8px;
-  }
-  #metre-workbench[data-tab='openings'] .visit-plan > :not(:first-child) {
-    order: 1;
-  }
-  #metre-workbench[data-tab='openings'] .visit-plan .plan-heading,
-  #metre-workbench[data-tab='openings'] .visit-plan .plan-legend,
-  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan-pick,
-  #metre-workbench[data-tab='openings'] .visit-plan #mw-draw-shape,
-  #metre-workbench[data-tab='openings'] .visit-plan .advanced,
-  #metre-workbench[data-tab='openings'] .visit-plan .plan-metrics,
-  #metre-workbench[data-tab='openings'] #mw-free-board .actions,
-  #metre-workbench[data-tab='openings'] #mw-free-status,
-  #metre-workbench[data-tab='openings'] #mw-pane-openings .section-head,
-  #metre-workbench.is-opening[data-tab='openings'] #mw-pane-openings .opening-choice {
-    display: none !important;
-  }
-  #metre-workbench[data-tab='openings'] .visit-plan .plan svg#mw-plan {
-    height: clamp(130px, 28dvh, 260px);
-  }
-  #metre-workbench[data-tab='openings'] #mw-free-canvas {
-    min-height: 0;
-    height: clamp(140px, 30dvh, 300px);
-  }
-  /* 0.63.0 (AvG 21/12) : le plan reste collé en haut dans tout l'onglet, liste comprise. */
-  #metre-workbench[data-tab='openings'] .visit-plan > :first-child {
-    position: sticky;
-    top: var(--top-h, 58px);
-    z-index: 8;
-    padding: 4px 8px;
-  }
-  #metre-workbench.kb-open[data-tab='openings'] .visit-plan > :first-child {
-    top: var(--kb-context-h, 48px);
-  }
-  #metre-workbench.is-opening.kb-open[data-tab='openings'] .visit-plan .plan svg#mw-plan,
-  #metre-workbench.is-opening.kb-open[data-tab='openings'] #mw-free-canvas {
-    height: clamp(120px, calc(100dvh - 330px), 200px);
-  }
-}
-@media (max-width: 900px) {
-  #metre-workbench .visit-plan {
-    align-items: stretch;
-  }
   #metre-workbench .visit-plan > .visit-recap,
   #metre-workbench .visit-plan > .visit-photos {
     margin: 0;
   }
-}
-/* Tour de l'appli à 600 px : l'en-tête débordait de 15 à 55 px (page plus large que l'écran,
-   tout décalé) dès que le nom du dossier ou l'étape en cours était un peu long. Le nom du
-   dossier se coupe (…) ; les étapes et les boutons gardent leur taille. */
-@media (max-width: 900px) {
-  /* Cause : la colonne de la page suivait la largeur de son contenu au lieu de l'écran. */
-  #metre-workbench {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #metre-workbench .top .brandgroup {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  #metre-workbench .top .brand {
-    min-width: 0;
-    max-width: 100%;
-  }
-  #metre-workbench .top .brand-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  #metre-workbench .top .journey,
-  #metre-workbench .top .top-actions {
-    flex: none;
-  }
-}
-/* 0.57.0 (audit 20/12) : tablette debout ou téléphone, il restait ~20 px pour le nom du
-   dossier (« D. »). Il est masqué ; il reste visible au Bureau et dans Mes missions. */
-@media (max-width: 700px) {
-  #metre-workbench .top .brand-name {
-    display: none;
-  }
-  /* Le logo ne se laisse plus écraser (coupé à gauche au Bureau, où il y a 4 étapes). */
-  #metre-workbench .top .brandgroup {
-    flex: none;
-  }
-  /* « Annuler la suppression » grisé ne sert à rien : il ne prend la place que s'il est utile. */
-  #metre-workbench .top #mw-undo-top:disabled {
-    display: none;
-  }
-}
-/* Tablette debout (AvG, capture 0.35.0) : la liste des pièces n'avait que 170 px entre le
+  /* Tablette debout (AvG, capture 0.35.0) : la liste des pièces n'avait que 170 px entre le
    niveau et les boutons « + Pièce / + Façade / Dupliquer », qui semblaient passer par-dessus
    les pièces. Niveau et boutons sur la première ligne, pièces sur toute la largeur dessous. */
-@media (max-width: 900px) {
   #metre-workbench .side-panel-content > #mw-tree {
     order: 1;
     flex: 1 1 100%;
@@ -2135,102 +1143,6 @@
     margin-left: auto;
     align-self: center;
   }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .num-pad .pad-close {
-  min-height: 36px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .num-pad .pad-keys button {
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  justify-content: center;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--field);
-  color: var(--ink);
-  font-size: 22px;
-  font-weight: 700;
-  touch-action: manipulation;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .num-pad .pad-keys button:active {
-  background: var(--sel-soft);
-  transform: scale(0.97);
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .num-pad .pad-keys .pad-side {
-  background: var(--soft);
-  font-size: 19px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .num-pad .pad-keys .pad-next {
-  background: var(--brand);
-  color: var(--on-brand);
-  border-color: transparent;
-  font-size: 20px;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .zone-row .zone-chips button {
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--chip);
-  color: var(--ink);
-  font-size: var(--fs-13);
-  font-weight: 600;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .zone-row .zone-chips button[aria-pressed='true'] {
-  background: var(--brand);
-  color: var(--on-brand);
-}
-/* Pavé ouvert en Mesures : plan réduit au-dessus des champs, sans légende. */
-@media (max-width: 900px) {
-  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
-    height: clamp(120px, calc(100dvh - var(--pad-h, 300px) - 330px), 300px);
-  }
-  #metre-workbench.pad-open[data-tab='geometry'] #mw-free-canvas {
-    height: clamp(130px, calc(100dvh - var(--pad-h, 300px) - 320px), 320px);
-  }
-  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-heading,
-  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-legend,
-  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan #mw-plan-legend,
-  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-pick,
-  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan #mw-draw-shape {
-    display: none !important;
-  }
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .deblais-quick button,
-#metre-workbench .deblais-dims-btn {
-  min-height: 36px;
-  padding: 2px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .deblais-dims label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-13);
-  color: var(--sub);
-}
-@media (max-width: 900px) {
   #metre-workbench.is-tablet[data-step='visite'] .roombar {
     display: flex;
     flex: 0 0 100%;
@@ -2253,13 +1165,15 @@
     color: var(--ink);
     text-align: left;
   }
+  /* Nom de la pièce sur toute la ligne ; dessous « Pièce 1/8 » et « Renommer ». */
   #metre-workbench.is-tablet .room-pick .rp-text {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 4px 0;
+    gap: 2px;
+    padding: 6px 0;
   }
   #metre-workbench.is-tablet .room-pick b {
     overflow: hidden;
@@ -2284,78 +1198,6 @@
   #metre-workbench.is-tablet .rp-state.is-todo {
     color: var(--warn);
   }
-  #metre-workbench.is-tablet .sheet-sign {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 46px;
-    border-left: 1.5px solid var(--line);
-    color: var(--brand);
-    font-size: var(--texte-20);
-    font-style: normal;
-    font-weight: 700;
-  }
-  #metre-workbench.is-tablet .smoke-pill {
-    /* Largeur du niveau le plus long (« Très fort ») : la case du nom ne bouge pas d'une pièce à l'autre. */
-    flex: none;
-    display: flex;
-    align-items: stretch;
-    min-width: 156px;
-    padding: 0 0 0 14px;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--field);
-    color: var(--ink);
-    text-align: left;
-  }
-  #metre-workbench.is-tablet .smoke-pill .sp-label {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  #metre-workbench.is-tablet .smoke-pill small {
-    color: var(--sub);
-    font-size: var(--texte-15);
-    font-weight: 400;
-  }
-  #metre-workbench.is-tablet .smoke-pill .sp-level {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet .smoke-pill[hidden] {
-    display: none;
-  }
-  #metre-workbench.is-tablet .smoke-pill .smoke-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--sm, var(--sub));
-  }
-  #metre-workbench.is-tablet .smoke-pill .sheet-sign {
-    width: 40px;
-    border-left: 0;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-change {
-    gap: 9px;
-    width: auto;
-    padding: 0 14px;
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet .smoke-pill.is-todo {
-    border-color: var(--warn);
-    color: var(--warn);
-  }
-  #metre-workbench.is-tablet .smoke-pill.is-todo .smoke-dot {
-    background: var(--warn);
-  }
-
   /* L'ancien en-tête (bande des pièces, titre, rangée d'enfumage) part dans les feuilles. */
   #metre-workbench.is-tablet[data-step='visite'] .shell > aside,
   #metre-workbench.is-tablet[data-step='visite'] .workspace-context .heading,
@@ -2367,16 +1209,6 @@
   }
   #metre-workbench.is-tablet[data-step='visite'] .shell {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Feuilles du bas : pièces et enfumage. */
-  #metre-workbench.is-tablet.rooms-open[data-step='visite'] .sheet-shade,
-  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .sheet-shade {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgb(0 0 0 / 0.5);
   }
   #metre-workbench.is-tablet.rooms-open[data-step='visite'] .shell > aside,
   #metre-workbench.is-tablet.smoke-open[data-step='visite'] .smoke-block:not([hidden]) {
@@ -2398,28 +1230,12 @@
   #metre-workbench.is-tablet.rooms-open[data-step='visite'] .shell > aside > details > summary {
     display: none;
   }
-  #metre-workbench.is-tablet.rooms-open .sheet-head {
-    display: flex;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 -16px 8px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet .sheet-head button {
-    min-height: 48px;
-    padding: 0 20px;
-  }
   #metre-workbench.is-tablet.rooms-open .shell > aside .room-title {
     display: flex;
     align-items: center;
     gap: 10px;
     margin: 0 0 12px;
+    flex-wrap: wrap;
   }
   #metre-workbench.is-tablet.rooms-open .shell > aside .room-title #mw-room-name {
     flex: 1;
@@ -2427,6 +1243,11 @@
     min-height: 52px;
     font-size: var(--texte-17);
     font-weight: 700;
+    padding: 0 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    max-width: none;
   }
   #metre-workbench.is-tablet .shell > aside .room-direct-actions .trash-action {
     width: 52px;
@@ -2444,26 +1265,15 @@
     width: 100%;
     font-size: var(--texte-17);
   }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .chips {
-    display: grid;
-    gap: 8px;
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .chip {
-    min-height: 56px;
-    font-size: var(--texte-17);
-    justify-content: flex-start;
-    padding: 0 18px;
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .question {
-    margin: 16px 0 10px;
-    font-size: var(--texte-17);
-    font-weight: 700;
-  }
-
   /* Bas : Photo à gauche, la suite à droite, même hauteur. */
+  /* Barre du bas sur toute la largeur : le trait ne s'arrête plus au bord des cartes. */
   #metre-workbench.is-tablet[data-step='visite'] .next-room {
     display: flex;
     gap: 10px;
+    margin-left: -14px;
+    margin-right: -14px;
+    padding-left: 14px;
+    padding-right: 14px;
   }
   #metre-workbench.is-tablet[data-step='visite'] .next-room > button:not([hidden]) {
     flex: 1;
@@ -2471,83 +1281,6 @@
     font-size: var(--texte-17);
     font-weight: 700;
   }
-  #metre-workbench.is-tablet[data-step='visite'] .next-room #mw-photo-btn {
-    border: 1.5px solid var(--line);
-    background: var(--field);
-    color: var(--ink);
-  }
-
-  /* Mesures : le plan reste petit en haut, les champs se voient sans défiler. */
-  #metre-workbench.is-tablet[data-step='visite'] #mw-plan {
-    height: 170px;
-    max-height: 170px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .plan-box {
-    padding: 8px 10px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-plan-pick:not(.is-open) {
-    display: none;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .plan-legend,
-  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .field-help,
-  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .plan-heading,
-  #metre-workbench.is-tablet[data-step='visite'] .section-head p {
-    display: none;
-  }
-
-  /* Lot 2 : rien d'écrit sous 14 px, ni de champ sous 48 px. */
-  #metre-workbench.is-tablet[data-step='visite']
-    :is(
-      small,
-      .muted,
-      .field-help,
-      .fineprint,
-      label,
-      .room-meta,
-      .unit,
-      .suggest-line,
-      .tab-hint
-    ) {
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .steps button {
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet[data-step='visite']
-    :is(input:not([type='checkbox'], [type='radio']), select) {
-    min-height: 48px;
-    font-size: var(--texte-17);
-  }
-  /* ⌄ dans un carré à droite : on voit tout de suite que la case s'ouvre en liste. */
-  #metre-workbench.is-tablet select {
-    appearance: none;
-    padding-right: 58px;
-    /* Trait de séparation + chevron dessiné en CSS (les images data: sont bloquées). */
-    background-image:
-      linear-gradient(var(--line), var(--line)),
-      linear-gradient(45deg, transparent 42%, var(--brand) 42% 60%, transparent 60%),
-      linear-gradient(135deg, transparent 40%, var(--brand) 40% 58%, transparent 58%);
-    background-repeat: no-repeat;
-    background-position:
-      right 46px center,
-      right 22px top 50%,
-      right 16px top 50%;
-    background-size:
-      1.5px 100%,
-      6px 6px,
-      6px 6px;
-  }
-}
-@media (max-width: 900px) {
-  #metre-workbench.is-tablet[data-step='visite'] :is(.advanced, .bulk-details) > summary {
-    align-items: center;
-    min-height: 52px;
-    color: var(--ink);
-    font-size: var(--texte-17);
-    font-weight: 600;
-  }
-}
-@media (max-width: 900px) {
   /* Feuille « Pièces » : une pièce par ligne, les ajouts en dessous. */
   #metre-workbench.is-tablet.rooms-open .shell > aside .side-panel-content {
     display: flex;
@@ -2558,6 +1291,10 @@
     order: 0;
     flex: none;
     overflow: visible;
+    align-self: stretch;
+    width: 100%;
+    margin: 0;
+    padding: 0;
   }
   #metre-workbench.is-tablet.rooms-open #mw-tree .room-list {
     display: grid;
@@ -2599,10 +1336,477 @@
   #metre-workbench.is-tablet.rooms-open .side-panel-content > :is(.side-total, .organize) {
     order: 2;
   }
-  #metre-workbench.is-tablet.smoke-open .smoke-block {
-    padding-top: 4px !important;
+  #metre-workbench.is-tablet.rooms-open .add-room-row .copy-room {
+    grid-column: auto;
   }
+  /* Deux boutons en bas, jamais trois : « Terminer la visite » arrive au dernier onglet. */
+  #metre-workbench.is-tablet[data-step='visite']
+    .next-room:has(#mw-next-tab:not([hidden]))
+    #mw-next-room,
+  #metre-workbench.is-tablet[data-step='visite']
+    .next-room:has(#mw-next-tab:not([hidden]))
+    #mw-add-next-room {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='bureau'] .shell > aside,
+  #metre-workbench.is-tablet[data-step='bureau'] .workspace-context {
+    display: none !important;
+  }
+  #metre-workbench.is-tablet[data-step='bureau'] .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #metre-workbench.is-tablet .room-name-pen {
+    display: none;
+  }
+  #metre-workbench.is-tablet.rooms-open .room-name-hint,
+  #metre-workbench.is-tablet.rooms-open .room-list-hint {
+    display: block;
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: var(--texte-15);
+    font-weight: 700;
+    color: var(--brand);
+  }
+  #metre-workbench.is-tablet.rooms-open .room-list-hint {
+    align-self: stretch;
+    margin: 4px 0 8px;
+    color: var(--ink);
+    text-align: left;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-text b {
+    line-height: 1.2;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-sub {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-sub small {
+    line-height: 1.2;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-sub .rp-state {
+    flex: 0 1 auto;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-pos,
+  #metre-workbench.is-tablet .room-pick .rp-pen {
+    flex: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .workspace-context {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  /* Confirmation (« Annulé », « Sauvegardé »…) : une bulle au-dessus de la barre du bas, au
+     lieu d'une ligne perdue sous les onglets qui poussait la page. */
+  #metre-workbench.is-tablet .status.is-note:not(:empty) {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 92px;
+    z-index: 55;
+    width: fit-content;
+    max-width: calc(100% - 28px);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--ink);
+    /* message() pose la couleur en ligne. */
+    color: var(--paper) !important;
+    font-size: var(--texte-15);
+    font-weight: 600;
+    text-align: center;
+    pointer-events: none;
+    animation: metre-note 6s forwards;
+  }
+  #metre-workbench.is-tablet.kb-open .status.is-note:not(:empty) {
+    bottom: calc(var(--pad-h, 150px) + 16px);
+  }
+  /* Niveau sans pièce : pas de barre du bas (le bouton bleu était vide). */
+  #metre-workbench.is-tablet main:has(#mw-empty-state:not([hidden])) .next-room {
+    display: none;
+  }
+  #metre-workbench.is-tablet .room-ref b,
+  #metre-workbench.is-tablet .room-extra b {
+    white-space: nowrap;
+  }
+  /* Liens dans un texte : la ligne ne bouge pas, seule la zone à toucher grandit (invisible). */
+  #metre-workbench.is-tablet
+    :is(.link-action, .support-btn, .mob-name, #mw-room-totals button):not(.icon-action) {
+    position: relative;
+  }
+  #metre-workbench.is-tablet
+    :is(.link-action, .support-btn, .mob-name, #mw-room-totals button):not(.icon-action)::before {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
+  }
+}
+@media (max-width: 1240px) {
+  /* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+  #metre-workbench .visit-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 330px);
+  }
+}
+@media (max-width: 640px) {
+  #metre-workbench .room-line {
+    grid-template-columns: auto 1fr auto;
+  }
+  #metre-workbench .room-line > .muted {
+    grid-column: 1 / -1;
+    order: 9;
+  }
+  #metre-workbench .room-line.is-wall {
+    margin-left: 10px;
+  }
+  #metre-workbench .next-room .room-arrow {
+    width: 44px;
+  }
+  #metre-workbench .next-room #mw-room-position,
+  #metre-workbench[data-step='visite'] .next-room #mw-room-position {
+    flex-basis: 150px;
+  }
+  #metre-workbench .next-room #mw-room-position small {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  /* Une colonne : saisie d'abord, puis plan, récap Bureau et photos côte à côte. */
+  #metre-workbench .visit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
+/* ══════════ Visite : onglets de la pièce ══════════ */
+@media (max-width: 620px) {
+  #metre-workbench .steps button {
+    justify-content: center;
+  }
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .steps button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 12px;
+  min-height: 48px;
+  font-size: var(--fs-13);
+  gap: 9px;
+}
+/* Onglets de la pièce, tablette debout et couchée (AvG, « piste 3 ») : tout l'onglet vert =
+   rempli, jaune = il manque quelque chose, blanc = vide. L'onglet ouvert se voit à son cadre
+   bleu. Remplace la pastille dans le coin (gardée sur le PC). */
+#metre-workbench:is(.is-tablet, .is-short) .steps .tab-dot {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
+  .steps
+  button:has(.tab-dot[data-state='ok']) {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--paper));
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
+  .steps
+  button:has(.tab-dot[data-state='warn']) {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--paper));
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
+  .steps
+  button:is([aria-selected='true'], [aria-selected='true']:has(.tab-dot[data-state])) {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  /* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+  #metre-workbench .steps button {
+    font-size: var(--fs-12);
+    padding: 10px 6px;
+  }
+}
+@media (max-width: 720px) {
+  #metre-workbench .steps {
+    gap: 4px;
+  }
+  #metre-workbench .steps button {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+@media (max-width: 900px) {
+  /* Cibles tactiles confortables. */
+  #metre-workbench .steps button {
+    min-height: 44px;
+    font-size: var(--texte-13);
+  }
+  /* Lot 2 : rien d'écrit sous 14 px, ni de champ sous 48 px. */
+  #metre-workbench.is-tablet[data-step='visite']
+    :is(
+      small,
+      .muted,
+      .field-help,
+      .fineprint,
+      label,
+      .room-meta,
+      .unit,
+      .suggest-line,
+      .tab-hint
+    ) {
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .steps button {
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet .steps:has(#mw-tab-humidite:not([hidden])) button {
+    padding-inline: 2px;
+    font-size: var(--texte-15);
+  }
+}
+
+/* ══════════ Visite : plan de la pièce ══════════ */
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .shape-grid button {
+  min-height: 62px;
+  font-size: var(--fs-12);
+  padding: 9px 3px;
+}
+@media (max-width: 900px) {
+  #metre-workbench .visit-plan {
+    position: static;
+    order: 0;
+    max-height: none;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  #metre-workbench .visit-plan > :first-child {
+    grid-column: 1 / -1;
+  }
+  /* Onglet Mesures : on dessine d'abord, les longueurs sont juste en dessous du plan. */
+  #metre-workbench[data-tab='geometry'] .visit-plan {
+    display: contents;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan > :first-child {
+    order: -1;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan > :not(:first-child) {
+    order: 1;
+  }
+  #metre-workbench .visit-plan > [hidden] {
+    display: none;
+  }
+  #metre-workbench .opening-room-plan {
+    position: static;
+  }
+  /* Plan à main levée : pleine largeur et plus haut pour dessiner au doigt. */
+  #metre-workbench #mw-free-canvas {
+    width: 100%;
+    min-height: 340px;
+  }
+  /* Le plan prend la place libre de l'écran (100dvh suit aussi le clavier). */
+  #metre-workbench[data-tab='geometry'] #mw-free-canvas {
+    height: clamp(260px, calc(100dvh - 640px), 620px);
+    min-height: 0;
+  }
+  #metre-workbench[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    height: clamp(200px, calc(100dvh - 700px), 520px);
+    width: 100%;
+  }
+  /* Mur en cours de saisie : sa lettre passe en bleu sur le plan. */
+  #metre-workbench #mw-free-canvas text.free-wall {
+    font-size: 22px;
+  }
+  #metre-workbench svg text.wall-focus,
+  #metre-workbench #mw-free-canvas text.free-wall.wall-focus {
+    fill: var(--brand);
+    font-weight: 800;
+    font-size: 1.3em;
+  }
+  #metre-workbench #mw-free-canvas text.free-wall.wall-focus {
+    font-size: 30px;
+  }
+  #metre-workbench.kb-open[data-tab='geometry'] #mw-free-canvas {
+    height: clamp(150px, calc(100dvh - 380px), 420px);
+  }
+  #metre-workbench.kb-open[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    height: clamp(130px, calc(100dvh - 400px), 380px);
+  }
+  /* Point 1 : en vertical, pendant la saisie d'une ouverture, le plan passe au-dessus du
+   formulaire, en petit, sans la légende ni la fiche du mur ; il reste en haut avec le clavier. */
+  #metre-workbench[data-tab='openings'] .visit-plan {
+    display: contents;
+  }
+  /* 0.63.0 (AvG 21/12) : le plan reste collé en haut dans tout l'onglet, liste comprise. */
+  #metre-workbench[data-tab='openings'] .visit-plan > :first-child {
+    order: -1;
+    margin-bottom: 8px;
+    position: sticky;
+    top: var(--top-h, 58px);
+    z-index: 8;
+    padding: 4px 8px;
+  }
+  #metre-workbench[data-tab='openings'] .visit-plan > :not(:first-child) {
+    order: 1;
+  }
+  #metre-workbench[data-tab='openings'] .visit-plan .plan-heading,
+  #metre-workbench[data-tab='openings'] .visit-plan .plan-legend,
+  #metre-workbench.is-opening[data-tab='openings'] .visit-plan .plan-pick,
+  #metre-workbench[data-tab='openings'] .visit-plan #mw-draw-shape,
+  #metre-workbench[data-tab='openings'] .visit-plan .advanced,
+  #metre-workbench[data-tab='openings'] .visit-plan .plan-metrics,
+  #metre-workbench[data-tab='openings'] #mw-free-board .actions,
+  #metre-workbench[data-tab='openings'] #mw-free-status,
+  #metre-workbench[data-tab='openings'] #mw-pane-openings .section-head,
+  #metre-workbench.is-opening[data-tab='openings'] #mw-pane-openings .opening-choice {
+    display: none !important;
+  }
+  #metre-workbench[data-tab='openings'] .visit-plan .plan svg#mw-plan {
+    height: clamp(130px, 28dvh, 260px);
+  }
+  #metre-workbench[data-tab='openings'] #mw-free-canvas {
+    min-height: 0;
+    height: clamp(140px, 30dvh, 300px);
+  }
+  #metre-workbench.kb-open[data-tab='openings'] .visit-plan > :first-child {
+    top: var(--kb-context-h, 48px);
+  }
+  #metre-workbench.is-opening.kb-open[data-tab='openings'] .visit-plan .plan svg#mw-plan,
+  #metre-workbench.is-opening.kb-open[data-tab='openings'] #mw-free-canvas {
+    height: clamp(120px, calc(100dvh - 330px), 200px);
+  }
+  /* Pavé ouvert en Mesures : plan réduit au-dessus des champs, sans légende. */
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan svg#mw-plan {
+    height: clamp(120px, calc(100dvh - var(--pad-h, 300px) - 330px), 300px);
+  }
+  #metre-workbench.pad-open[data-tab='geometry'] #mw-free-canvas {
+    height: clamp(130px, calc(100dvh - var(--pad-h, 300px) - 320px), 320px);
+  }
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-heading,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-legend,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan #mw-plan-legend,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan .plan-pick,
+  #metre-workbench.pad-open[data-tab='geometry'] .visit-plan #mw-draw-shape {
+    display: none !important;
+  }
+  /* Mesures : le plan reste petit en haut, les champs se voient sans défiler. */
+  #metre-workbench.is-tablet[data-step='visite'] #mw-plan {
+    height: 170px;
+    max-height: 170px;
+    display: block;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .plan-box {
+    padding: 8px 10px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-plan-pick:not(.is-open) {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .plan-legend,
+  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .field-help,
+  #metre-workbench.is-tablet[data-step='visite'] .visit-plan .plan-heading,
+  #metre-workbench.is-tablet[data-step='visite'] .section-head p {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-free-canvas {
+    max-height: 220px;
+  }
+  /* Mesures. */
+  #metre-workbench.is-tablet[data-step='visite'] #mw-draw-shape {
+    min-height: 40px;
+    margin: 0;
+    padding: 0 4px;
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-shape-current {
+    margin-left: 6px;
+    color: var(--sub);
+    font-weight: 400;
+  }
+}
+@media (max-width: 560px) {
+  #metre-workbench .visit-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ══════════ Visite : mesures et pavé numérique ══════════ */
+@media (max-width: 720px) {
+  #metre-workbench .dimension-layout > div:first-child {
+    padding: 16px;
+  }
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .num-pad .pad-close {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry {
+    border-top: 1px solid var(--line);
+    padding-bottom: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .measurement-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+    margin-bottom: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry #mw-height-details {
+    margin-top: 14px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .measurement-fields .dimension-inputs {
+    display: contents;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry details.advanced {
+    margin: 0;
+    padding: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry details.advanced[open] {
+    padding-bottom: 14px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry .advanced > summary {
+    min-height: 50px;
+    padding: 0;
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] :is(.deblais, .item-row) .unit-input {
+    margin-top: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-errors {
+    margin: 10px 0;
+    font-size: var(--texte-15);
+    font-weight: 600;
+  }
+}
+
+/* ══════════ Visite : ouvertures ══════════ */
+@media (max-width: 620px) {
+  #metre-workbench .opening-fields label:first-child {
+    grid-column: 1/-1;
+  }
+  #metre-workbench .opening-item {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+  #metre-workbench .opening-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 900px) {
   /* Charte : « + Ajouter » bordé bleu (plus de pointillés), corbeille rouge, ✎ Modifier en
      vrai bouton. */
   #metre-workbench.is-tablet :is(.add-room, .opening-choice button) {
@@ -2614,26 +1818,123 @@
   #metre-workbench.is-tablet[data-step='visite'] .opening-choice button {
     min-height: 52px;
     font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .trash-action {
-    min-width: 48px;
-    min-height: 48px;
-    color: var(--danger);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .edit-action {
-    min-height: 48px;
-    padding: 0 16px;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    color: var(--ink);
-    font-size: var(--texte-15);
-    font-weight: 600;
+    justify-content: center;
   }
   #metre-workbench.is-tablet[data-step='visite'] .opening-item h4 {
     font-size: var(--texte-17);
+    margin: 0 0 2px;
+  }
+  /* Ouvertures : une ligne par porte ou fenêtre, deux boutons d'ajout de même largeur. */
+  #metre-workbench.is-tablet[data-step='visite'] .opening-choice {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Le formulaire est déjà dans une carte : pas de deuxième cadre. */
+  #metre-workbench.is-tablet[data-step='visite'] .opening-form {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-choice[hidden] {
+    display: none;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-side {
+    flex: none;
+    width: auto;
+    gap: 12px;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .opening-item-actions {
+    align-items: center;
+    gap: 4px;
   }
 }
+@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
+  #metre-workbench .opening-move button {
+    font-size: var(--texte-17);
+  }
+}
+
+/* ══════════ Visite : surfaces, murs, enfumage ══════════ */
 @media (max-width: 900px) {
+  #metre-workbench .surface-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #metre-workbench[data-step='visite'] .surface-tile {
+    grid-template-columns: 1fr auto;
+  }
+  #metre-workbench[data-step='visite'] .smoke-block {
+    margin: 2px 0 6px;
+    gap: 6px;
+  }
+  #metre-workbench .support-pop {
+    position: fixed;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 70vh;
+    overflow: auto;
+    border-radius: 16px 16px 0 0;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  #metre-workbench .support-pop-chips button {
+    min-height: 38px;
+    padding: 6px 14px;
+    font-size: var(--texte-13);
+  }
+  #metre-workbench.is-tablet .smoke-pill small {
+    color: var(--sub);
+    font-size: var(--texte-15);
+    font-weight: 400;
+  }
+  #metre-workbench.is-tablet .smoke-pill .sp-level {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet .smoke-pill[hidden] {
+    display: none;
+  }
+  #metre-workbench.is-tablet .smoke-pill .smoke-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sm, var(--sub));
+  }
+  #metre-workbench.is-tablet .smoke-pill.is-todo {
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  #metre-workbench.is-tablet .smoke-pill.is-todo .smoke-dot {
+    background: var(--warn);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] :is(.advanced, .bulk-details) > summary {
+    align-items: center;
+    min-height: 52px;
+    color: var(--ink);
+    font-size: var(--texte-17);
+    font-weight: 600;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block {
+    padding-top: 4px !important;
+  }
   #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn {
     min-height: 48px;
     padding: 0 0 0 12px;
@@ -2644,12 +1945,6 @@
     line-height: 1.2;
     text-align: left;
     white-space: normal;
-  }
-  /* Retour AvG 0.43.0 : « Définir le support » sortait de la carte. Le texte revient à la
-     ligne au lieu de déborder, le crayon reste à gauche sans trait. */
-  #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn .sb-text {
-    flex: 1;
-    min-width: 0;
   }
   #metre-workbench.is-tablet[data-step='visite']
     .surface-tile
@@ -2666,445 +1961,11 @@
   #metre-workbench.is-tablet[data-step='visite'] .surface-tile > .support-btn.is-todo {
     border-color: var(--warn);
   }
-}
-@media (max-width: 900px) {
-  #metre-workbench.is-tablet.rooms-open .side-panel-content > #mw-tree {
-    align-self: stretch;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-  }
-  #metre-workbench.is-tablet.rooms-open .add-room-row .copy-room {
-    grid-column: auto;
-  }
-  #metre-workbench.is-tablet.rooms-open .shell > aside .room-title #mw-room-name {
-    padding: 0 12px;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--field);
-  }
-}
-@media (max-width: 900px) {
-  /* Lot 2 : une seule forme de puce (bordure pleine) ; supprimer = rouge, 48 px. */
-  #metre-workbench.is-tablet[data-step='visite'] .chip {
-    border-style: solid;
-  }
-}
-@media (max-width: 900px) {
-  /* Deux boutons en bas, jamais trois : « Terminer la visite » arrive au dernier onglet. */
-  #metre-workbench.is-tablet[data-step='visite']
-    .next-room:has(#mw-next-tab:not([hidden]))
-    #mw-next-room,
-  #metre-workbench.is-tablet[data-step='visite']
-    .next-room:has(#mw-next-tab:not([hidden]))
-    #mw-add-next-room {
-    display: none;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-free-canvas {
-    max-height: 220px;
-  }
-}
-@media (max-width: 900px) {
-  #metre-workbench.is-tablet[data-step='bureau'] .shell > aside,
-  #metre-workbench.is-tablet[data-step='bureau'] .workspace-context {
-    display: none !important;
-  }
-  #metre-workbench.is-tablet[data-step='bureau'] .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #metre-workbench.is-tablet[data-step='bureau'] .bureau {
-    padding-bottom: 96px;
-  }
-  #metre-workbench.is-tablet[data-step='bureau'] .bureau-bar {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 50;
-    gap: 10px;
-    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--line);
-    background: var(--page);
-  }
-  #metre-workbench.is-tablet .bureau-bar button {
-    flex: 1;
-    min-height: 56px;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--field);
-    color: var(--ink);
-    font-size: var(--texte-17);
-    font-weight: 700;
-  }
-  #metre-workbench.is-tablet .bureau-bar .export-open {
-    display: flex;
-    align-items: stretch;
-    padding: 0 0 0 16px;
-    border-color: var(--brand);
-    background: var(--brand);
-    color: var(--on-brand);
-  }
-  #metre-workbench.is-tablet .bureau-bar .export-open span {
-    flex: 1;
-    align-self: center;
-    font-weight: 700;
-  }
-  #metre-workbench.is-tablet .bureau-bar .export-open .sheet-sign {
-    border-left-color: color-mix(in srgb, var(--on-brand) 30%, transparent);
-    color: var(--on-brand);
-  }
-  #metre-workbench.is-tablet[data-step='bureau'] .bureau-actions {
-    display: none;
-  }
-  #metre-workbench.is-tablet.export-open[data-step='bureau'] .sheet-shade {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgb(0 0 0 / 0.5);
-  }
-  #metre-workbench.is-tablet.export-open[data-step='bureau'] .bureau-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 61;
-    max-height: 80dvh;
-    overflow-y: auto;
-    margin: 0;
-    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    border: 1px solid var(--line);
-    border-radius: 18px 18px 0 0;
-    background: var(--paper);
-    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
-  }
-  #metre-workbench.is-tablet.export-open .bureau-actions .export-head {
-    display: flex;
-    order: -2;
-    position: sticky;
-    top: 0;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 -16px 4px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet.export-open .bureau-actions .export-head button {
-    width: auto;
-    min-height: 48px;
-    padding: 0 20px;
-  }
-  #metre-workbench.is-tablet.export-open .bureau-actions > button:not([data-export-close]) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    width: 100%;
-    min-height: 64px;
-    padding: 8px 16px;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--field);
-    color: var(--ink);
-    font-size: var(--texte-17);
-    font-weight: 700;
-    text-align: left;
-  }
-  #metre-workbench.is-tablet.export-open .bureau-actions > [data-export='devis'] {
-    order: -1;
-    border-color: var(--brand);
-    background: var(--sel-soft);
-  }
-  #metre-workbench.is-tablet.export-open .bureau-actions .exp-hint {
-    display: block;
-    color: var(--sub);
-    font-size: var(--texte-15);
-    font-weight: 400;
-  }
-}
-
-/* --- 0.48.0 (AvG, piste A) : murs sur une ligne, un seul ouvert à la fois (tablette) --- */
-
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench #mw-surfaces .wall-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--ink);
-  text-align: left;
-  font: inherit;
-  box-sizing: border-box;
-}
-/* Rangée ici plutôt que dans « visite » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench #mw-surfaces .wall-row .wall-text small {
-  color: var(--sub);
-  font-size: var(--fs-14);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-/* 0.49.0 (AvG 19/12) : plan d'ensemble d'un étage (src/app/site-plan.js). */
-/* 0.49.1 (AvG 19/12, maquette B2 « dans une couleur ») : « 🗺 Plan » dans la barre des étapes,
-   pastille pleine violette (couleur réservée au plan), seulement en Visite et au Bureau. */
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-/* 0.59.0 (AvG, lot B) : plus de violet (hors code couleur) : bouton secondaire blanc et bleu. */
-#metre-workbench .journey-plan {
-  --plan: var(--paper);
-  --on-plan: var(--brand);
-  position: relative;
-  align-self: center;
-  margin-left: 12px;
-  min-height: 40px;
-  padding: 6px 16px;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: var(--plan);
-  color: var(--on-plan);
-  font-weight: var(--fw-800);
-  font-size: var(--fs-15);
-  white-space: pre;
-  gap: 0;
-}
-/* 0.57.0 : sur tablette, le survol « colle » après un toucher. Le bouton Plan, arrivé sous le
-   doigt après le passage au Bureau, devenait gris clair avec texte blanc (illisible). */
-/* Rangée ici plutôt que dans « entete » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .journey-plan:hover:not(:disabled) {
-  background: var(--plan);
-}
-@media (max-width: 900px), (pointer: coarse) {
-  #metre-workbench .site-plan-dialog {
-    width: 100vw;
-    height: 100dvh;
-    border-radius: 0;
-  }
-}
-/* Rangée ici plutôt que dans « plan-ensemble » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .sp-head > button,
-#metre-workbench .sp-actions button,
-#metre-workbench .sp-arm,
-#metre-workbench .sp-floors .chip {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
-  white-space: nowrap;
-}
-/* Rangée ici plutôt que dans « plan-ensemble » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .sp-floors .chip {
-  border-radius: 999px;
-}
-/* Rangée ici plutôt que dans « plan-ensemble » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .sp-seg button {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 0;
-  background: var(--paper);
-  color: var(--sub);
-  font-weight: 600;
-}
-/* Rangée ici plutôt que dans « plan-ensemble » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .sp-seg button.on,
-#metre-workbench .sp-floors .chip.on,
-#metre-workbench .sp-arm.on {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-
-/* ── 0.59.0 (AvG 20/12, lot B « piste 1 ») : haut de l'écran rangé sur la tablette debout ──
-   Tout aligné sur les mêmes bords que les onglets (14 px), seule l'étape en cours en haut
-   (« 3 Visite ⌄ », feuille des 4 étapes au toucher), flèche ‹ toujours à sa place. */
-@media (max-width: 900px) {
-  #metre-workbench.is-tablet .top {
-    justify-content: flex-start;
-    gap: 10px;
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-  #metre-workbench.is-tablet .top > .journey {
-    margin-left: 0;
-    justify-content: flex-start;
-  }
-  #metre-workbench.is-tablet .top > .top-actions {
-    margin-left: auto;
-  }
-  #metre-workbench.is-tablet .top > .journey .journey-step:not([aria-current='step']) {
-    display: none !important;
-  }
-  #metre-workbench.is-tablet .top > .journey .journey-step[aria-current='step']::after {
-    content: '';
-    flex: none;
-    box-sizing: border-box;
-    width: 9px;
-    height: 9px;
-    margin: 0 4px 0 8px;
-    border: solid var(--brand);
-    border-width: 0 2px 2px 0;
-    transform: translateY(-25%) rotate(45deg);
-  }
-  #metre-workbench.is-tablet.steps-open .sheet-shade {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgb(0 0 0 / 0.5);
-  }
-  #metre-workbench.is-tablet.steps-open .steps-sheet {
-    display: block;
-  }
-}
-#metre-workbench .steps-sheet {
-  display: none;
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 61;
-  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--line);
-  border-radius: 18px 18px 0 0;
-  background: var(--paper);
-  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
-}
-#metre-workbench .steps-sheet .sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 -16px 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--fs-18);
-}
-#metre-workbench .steps-sheet .sheet-head button {
-  min-height: 48px;
-  padding: 0 20px;
-}
-#metre-workbench .steps-sheet .steps-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  justify-content: flex-start;
-  min-height: 60px;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--field);
-  color: var(--ink);
-  text-align: left;
-}
-#metre-workbench .steps-sheet .steps-row > span:last-child {
-  text-align: left;
-}
-#metre-workbench .steps-sheet .steps-row b {
-  display: block;
-  font-size: var(--fs-18);
-}
-#metre-workbench .steps-sheet .steps-row small {
-  color: var(--sub);
-  font-size: var(--fs-14);
-}
-#metre-workbench .steps-sheet .steps-row .journey-num {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--sub);
-  color: var(--paper);
-  font-weight: var(--fw-800);
-}
-#metre-workbench .steps-sheet .steps-row.is-done .journey-num {
-  background: var(--ok);
-}
-#metre-workbench .steps-sheet .steps-row.is-current {
-  border: 2px solid var(--brand);
-  background: var(--sel-soft);
-}
-#metre-workbench .steps-sheet .steps-row.is-current .journey-num {
-  background: var(--brand);
-}
-/* Pastilles des onglets : vert = rempli, jaune = à vérifier, rien tant que l'onglet est vide.
-   0.60.1 (AvG) : le vert revient, sans lui on ne savait plus ce qui était rempli. */
-#metre-workbench .tab-dot:not([data-state='warn']):not([data-state='ok']) {
-  visibility: hidden;
-}
-
-/* ── 0.60.0 (AvG 20/12, lot C « piste 1 ») : Surfaces sur la tablette debout ──
-   Une ligne par surface (nom, m², revêtement en gris, pastille d'action de couleur) ;
-   la pastille ouvre la feuille de choix #mw-act-sheet. Code couleur : gris Rien,
-   bleu Décontaminer, orange Déposer, orange et bleu Déposer + décontaminer. */
-#metre-workbench #mw-surfaces .wall-pill.is-remove {
-  color: var(--depose);
-  background: var(--depose-soft);
-  border-color: var(--depose-vif);
-}
-#metre-workbench #mw-surfaces .wall-pill.is-depnet {
-  color: var(--depose);
-  border-color: var(--depose-vif);
-  background: linear-gradient(90deg, var(--depose-soft) 55%, var(--clean-soft) 55%);
-}
-#metre-workbench #mw-surfaces .wall-pill.is-clean {
-  color: var(--clean);
-  background: var(--clean-soft);
-}
-#metre-workbench #mw-surfaces .act-pill {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid currentColor;
-  font-size: var(--fs-16);
-  cursor: pointer;
-}
-#metre-workbench #mw-surfaces .wall-row .act-pill {
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: var(--fs-15);
-}
-#metre-workbench #mw-surfaces .wall-row .wall-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  justify-content: flex-start;
-}
-@media (max-width: 900px) {
   #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: 'name area act' 'mat mat act' 'susp susp susp' 'parts parts parts';
     gap: 0 10px;
     padding: 10px 2px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact.all-walls {
-    padding: 10px 10px;
   }
   #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact > label,
   #metre-workbench.is-tablet[data-step='visite']
@@ -3179,394 +2040,6 @@
     color: var(--warn);
     font-weight: 600;
   }
-  #metre-workbench.is-tablet.act-open .sheet-shade {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgb(0 0 0 / 0.5);
-  }
-  #metre-workbench.is-tablet.act-open .act-sheet {
-    display: block;
-  }
-}
-#metre-workbench .act-sheet {
-  display: none;
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 61;
-  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--line);
-  border-radius: 18px 18px 0 0;
-  background: var(--paper);
-  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
-}
-#metre-workbench .act-sheet .sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 -16px 4px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--fs-18);
-}
-#metre-workbench .act-sheet .sheet-head button {
-  min-height: 48px;
-  padding: 0 20px;
-}
-#metre-workbench .act-sheet .act-opt {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  width: 100%;
-  min-height: 58px;
-  margin-top: 8px;
-  padding: 0 16px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--field);
-  color: var(--ink);
-  font-size: var(--fs-18);
-  font-weight: 600;
-  text-align: left;
-}
-#metre-workbench .act-sheet .act-dot {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--soft);
-  border: 2px solid var(--line);
-}
-#metre-workbench .act-sheet .is-nettoyer .act-dot {
-  background: var(--clean);
-  border-color: var(--clean);
-}
-#metre-workbench .act-sheet .is-deposer .act-dot {
-  background: var(--depose-vif);
-  border-color: var(--depose-vif);
-}
-#metre-workbench .act-sheet .is-depnet .act-dot {
-  background: linear-gradient(90deg, var(--depose-vif) 50%, var(--clean) 50%);
-  border-color: var(--depose-vif);
-}
-#metre-workbench .act-sheet .act-opt[aria-pressed='true'] {
-  border-width: 3px;
-  border-color: var(--line);
-  background: var(--soft);
-}
-#metre-workbench .act-sheet .act-opt.is-nettoyer[aria-pressed='true'] {
-  border-color: var(--clean);
-  background: var(--clean-soft);
-  color: var(--clean);
-}
-#metre-workbench .act-sheet .act-opt.is-deposer[aria-pressed='true'],
-#metre-workbench .act-sheet .act-opt.is-depnet[aria-pressed='true'] {
-  border-color: var(--depose-vif);
-  background: var(--depose-soft);
-  color: var(--depose);
-}
-#metre-workbench .act-sheet .act-opt.is-depnet[aria-pressed='true'] {
-  background: linear-gradient(90deg, var(--depose-soft) 55%, var(--clean-soft) 55%);
-}
-#metre-workbench .act-sheet .act-sub {
-  margin: 14px 0 6px;
-  color: var(--sub);
-  font-size: var(--fs-15);
-}
-#metre-workbench .act-sheet .deposit-sub {
-  display: flex;
-  gap: 8px;
-}
-#metre-workbench .act-sheet .deposit-sub button {
-  flex: 1;
-  min-height: 52px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--field);
-  color: var(--ink);
-  font-size: var(--fs-16);
-  font-weight: 600;
-}
-#metre-workbench .act-sheet .deposit-sub button[aria-pressed='true'] {
-  border: 3px solid var(--depose-vif);
-  background: var(--depose-soft);
-  color: var(--depose);
-}
-
-/* 0.63.0 (AvG 21/12) : nom de la pièce, repères dans la barre et dans la feuille « Pièces ». */
-#metre-workbench .rp-pen {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  /* Zone de toucher plus grande que le texte, sans rien décaler. */
-  padding: 10px 12px;
-  margin: -10px -12px;
-  color: var(--brand);
-  font-size: var(--fs-14);
-  font-weight: 600;
-  line-height: 1.2;
-}
-#metre-workbench[data-step='visite'] .room-title #mw-room-name {
-  field-sizing: content;
-  width: auto;
-  min-width: 3ch;
-  max-width: 260px;
-}
-@media (max-width: 900px) {
-  #metre-workbench.is-tablet .room-name-pen {
-    display: none;
-  }
-  #metre-workbench.is-tablet.rooms-open .shell > aside .room-title {
-    flex-wrap: wrap;
-  }
-  #metre-workbench.is-tablet.rooms-open .shell > aside .room-title #mw-room-name {
-    max-width: none;
-  }
-  #metre-workbench.is-tablet.rooms-open .room-name-hint,
-  #metre-workbench.is-tablet.rooms-open .room-list-hint {
-    display: block;
-    flex: 1 0 100%;
-    margin: 0;
-    font-size: var(--texte-15);
-    font-weight: 700;
-    color: var(--brand);
-  }
-  #metre-workbench.is-tablet.rooms-open .room-list-hint {
-    align-self: stretch;
-    margin: 4px 0 8px;
-    color: var(--ink);
-    text-align: left;
-  }
-}
-
-/* Bouton de fermeture propre à la feuille d'enfumage (tablette debout seulement). */
-#metre-workbench .smoke-block .smoke-close {
-  display: none;
-}
-/* ── 0.67.0 (AvG 22/12) : présentation reprise page par page, tablette debout ──
-   Mêmes bords partout (14 px), textes centrés dans leur bouton, une seule forme par usage. */
-@media (max-width: 900px) {
-  /* Haut de l'écran. */
-  #metre-workbench.is-tablet .journey-step .journey-text {
-    align-self: center;
-  }
-  #metre-workbench.is-tablet .journey-step .journey-text strong {
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet .file-menu > summary {
-    display: flex;
-    align-items: center;
-    min-height: 42px;
-    padding: 0 12px;
-    gap: 6px;
-    font-size: var(--texte-15);
-    list-style: none;
-  }
-  #metre-workbench.is-tablet .file-dropdown {
-    left: auto;
-    right: 0;
-    min-width: 340px;
-    padding: 6px;
-  }
-  #metre-workbench.is-tablet .file-dropdown button {
-    min-height: 48px;
-    padding: 0 14px;
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet .file-dropdown :is(.theme-auto, #mw-delete-project) {
-    margin-top: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-  }
-  #metre-workbench.is-tablet .file-dropdown .theme-auto::before {
-    content: '';
-    flex: none;
-    box-sizing: border-box;
-    width: 20px;
-    height: 20px;
-    margin-right: 4px;
-    border: 2px solid var(--sub);
-    border-radius: 5px;
-  }
-  #metre-workbench.is-tablet .file-dropdown .theme-auto[aria-pressed='true']::before {
-    border-color: var(--brand);
-    background: var(--brand);
-    box-shadow: inset 0 0 0 3px var(--paper);
-  }
-
-  /* Nom de la pièce sur toute la ligne ; dessous « Pièce 1/8 » et « Renommer ». */
-  #metre-workbench.is-tablet .room-pick .rp-text {
-    gap: 2px;
-    padding: 6px 0;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-text b {
-    line-height: 1.2;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-sub {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-sub small {
-    line-height: 1.2;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-sub .rp-state {
-    flex: 0 1 auto;
-  }
-  #metre-workbench.is-tablet .room-pick .rp-pos,
-  #metre-workbench.is-tablet .room-pick .rp-pen {
-    flex: none;
-  }
-  #metre-workbench.is-tablet .sheet-sign .chev {
-    width: 11px;
-    height: 11px;
-    margin: 0;
-  }
-
-  #metre-workbench.is-tablet[data-step='visite'] .workspace-context {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
-
-  /* Confirmation (« Annulé », « Sauvegardé »…) : une bulle au-dessus de la barre du bas, au
-     lieu d'une ligne perdue sous les onglets qui poussait la page. */
-  #metre-workbench.is-tablet .status.is-note:not(:empty) {
-    position: fixed;
-    left: 14px;
-    right: 14px;
-    bottom: 92px;
-    z-index: 55;
-    width: fit-content;
-    max-width: calc(100% - 28px);
-    box-sizing: border-box;
-    margin: 0 auto;
-    padding: 12px 18px;
-    border-radius: 12px;
-    background: var(--ink);
-    /* message() pose la couleur en ligne. */
-    color: var(--paper) !important;
-    font-size: var(--texte-15);
-    font-weight: 600;
-    text-align: center;
-    pointer-events: none;
-    animation: metre-note 6s forwards;
-  }
-  #metre-workbench.is-tablet.kb-open .status.is-note:not(:empty) {
-    bottom: calc(var(--pad-h, 150px) + 16px);
-  }
-
-  /* Niveau sans pièce : pas de barre du bas (le bouton bleu était vide). */
-  #metre-workbench.is-tablet main:has(#mw-empty-state:not([hidden])) .next-room {
-    display: none;
-  }
-
-  /* Barre du bas sur toute la largeur : le trait ne s'arrête plus au bord des cartes. */
-  #metre-workbench.is-tablet[data-step='visite'] .next-room {
-    margin-left: -14px;
-    margin-right: -14px;
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-  #metre-workbench.is-tablet :is(.next-room, .bureau-bar) svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  /* Mesures. */
-  #metre-workbench.is-tablet[data-step='visite'] #mw-draw-shape {
-    min-height: 40px;
-    margin: 0;
-    padding: 0 4px;
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-plan {
-    display: block;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry {
-    border-top: 1px solid var(--line);
-    padding-bottom: 0;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .measurement-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 12px;
-    margin-bottom: 0;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry #mw-height-details {
-    margin-top: 14px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .measurement-fields .dimension-inputs {
-    display: contents;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry details.advanced {
-    margin: 0;
-    padding: 0;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry details.advanced[open] {
-    padding-bottom: 14px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry .advanced > summary {
-    min-height: 50px;
-    padding: 0;
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-shape-current {
-    margin-left: 6px;
-    color: var(--sub);
-    font-weight: 400;
-  }
-
-  /* Ouvertures : une ligne par porte ou fenêtre, deux boutons d'ajout de même largeur. */
-  #metre-workbench.is-tablet[data-step='visite'] .opening-choice {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 0;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-choice button {
-    justify-content: center;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-fields {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  /* Le formulaire est déjà dans une carte : pas de deuxième cadre. */
-  #metre-workbench.is-tablet[data-step='visite'] .opening-form {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-choice[hidden] {
-    display: none;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-item {
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-item > div:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-item h4 {
-    margin: 0 0 2px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-side {
-    flex: none;
-    width: auto;
-    gap: 12px;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .opening-item-actions {
-    align-items: center;
-    gap: 4px;
-  }
-
   /* Surfaces : « Murs » comme Sol et Plafond, mêmes bords, « 4 murs » en vrai bouton. */
   #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact.all-walls {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -3586,35 +2059,205 @@
     font-size: var(--texte-15);
     font-weight: 600;
   }
-  #metre-workbench.is-tablet[data-step='visite'] .susp-block {
-    border-style: solid;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .susp-add button {
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid var(--brand);
-    border-radius: 12px;
-    color: var(--brand);
-    font-size: var(--texte-15);
-    font-weight: 700;
-  }
   #metre-workbench.is-tablet[data-step='visite'] .bulk-details {
     padding: 0 16px;
   }
   #metre-workbench.is-tablet[data-step='visite'] .bulk-details[open] {
     padding-bottom: 14px;
   }
-
-  /* Mobilier : tout à la même taille, texte au milieu. */
-  #metre-workbench.is-tablet[data-step='visite'] .mob-search label {
-    margin-bottom: 6px;
+  /* Feuille des revêtements : mêmes tailles que les autres feuilles. */
+  #metre-workbench.is-tablet .support-pop {
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+  }
+  #metre-workbench.is-tablet .support-pop-head {
+    align-items: center;
+    min-height: 60px;
+    margin: 0 -16px 12px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: var(--texte-17);
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .support-pop-sub {
+    margin: 16px 0 8px;
+    color: var(--ink);
     font-size: var(--texte-15);
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .support-pop-chips {
+    gap: 8px;
+  }
+  /* Feuille « Niveau d'enfumage » : comme les autres feuilles (titre, ✓ OK, choix cerclé). */
+  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .smoke-block:not([hidden]) {
+    padding-top: 0 !important;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .smoke-close {
+    display: inline-flex;
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    min-height: 48px;
+    padding: 0 20px;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip .smoke-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--sm);
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip.smoke-chip[aria-pressed='true'] {
+    border: 3px solid var(--sm);
+    background: var(--sm-soft);
+    color: var(--ink);
+  }
+  #metre-workbench.is-tablet[data-step] .plan-box #mw-draw-shape,
+  #metre-workbench.is-tablet[data-step]
+    #mw-surfaces
+    :is(.surface-tile .walls-toggle, .act-pill, .wall-main) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  #metre-workbench .bulk,
+  #metre-workbench .zone-row {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench .zone-title,
+  #metre-workbench .zone-extra {
+    grid-column: 1;
+  }
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .surface-tile button {
+  font-size: var(--fs-12);
+  min-height: 40px;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .surface-action button {
+  flex: 1;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  justify-content: center;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .smoke {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  background: var(--sm);
+  color: var(--sm-on);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .chip.smoke-chip[aria-pressed='true'],
+#metre-workbench .chip.smoke-chip[aria-pressed='true']:hover {
+  background: var(--sm);
+  border-color: var(--sm);
+  color: var(--sm-on);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .surface-tile .walls-toggle {
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
+  white-space: nowrap;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .surface-tile .support-btn,
+#metre-workbench[data-step='visite'] .surface-tile > .support-btn {
+  grid-area: mat;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--sub);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .surface-tile .support-btn:hover {
+  border-color: var(--brand);
+}
+@media (max-width: 720px) {
+  #metre-workbench .surface-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 900px) {
+  #metre-workbench[data-step='visite'] .surface-tile > .support-btn {
+    justify-self: start;
+  }
+  #metre-workbench.is-tablet.smoke-open .smoke-block .chip {
+    min-height: 56px;
+    font-size: var(--texte-17);
+    justify-content: flex-start;
+    padding: 0 18px;
+    gap: 14px;
+    border-width: 1.5px;
+    border-radius: 12px;
   }
   #metre-workbench.is-tablet[data-step='visite'] .chip.chip-more {
     min-height: 48px;
     color: var(--brand);
     font-size: var(--texte-15);
     font-weight: 600;
+  }
+}
+
+/* ══════════ Visite : mobilier ══════════ */
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .mob-pill button {
+  min-height: 0;
+  width: auto;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .mob-pill .mob-step {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 15px;
+  background: var(--paper);
+  font-size: var(--fs-16);
+  line-height: 1;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .mob-add .chip {
+  min-height: 32px;
+  padding: 3px 11px;
+  border-style: dashed;
+  font-size: var(--fs-13);
+}
+@media (max-width: 900px) {
+  /* Mobilier : tout à la même taille, texte au milieu. */
+  #metre-workbench.is-tablet[data-step='visite'] .mob-search label {
+    margin-bottom: 6px;
+    font-size: var(--texte-15);
   }
   #metre-workbench.is-tablet[data-step='visite'] .mob-add .chip {
     padding-inline: 9px;
@@ -3632,7 +2275,138 @@
     font-size: var(--texte-15);
     font-weight: 600;
   }
+  #metre-workbench.is-tablet .mob-pill .mob-step {
+    width: 44px;
+    min-width: 44px;
+  }
+}
 
+/* ══════════ Visite : humidité, plomb et amiante ══════════ */
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .hum-add .chip[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .hum-value input {
+  width: 6em;
+  font-size: var(--fs-18);
+  font-weight: 600;
+  text-align: right;
+}
+@media (max-width: 900px) {
+  /* Lot 2 : une seule forme de puce (bordure pleine) ; supprimer = rouge, 48 px. */
+  #metre-workbench.is-tablet[data-step='visite'] .chip {
+    border-style: solid;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .susp-block {
+    border-style: solid;
+  }
+  /* Humidité : la valeur, le % et « Ajouter » sur une même ligne. */
+  #metre-workbench.is-tablet[data-step='visite'] .hum-table {
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .hum-add {
+    align-items: flex-end;
+  }
+  #metre-workbench.is-tablet[data-step='visite'] #mw-hum-add {
+    min-height: 48px;
+    margin: 0;
+    padding: 0 20px;
+    font-size: var(--texte-17);
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .room-line .tag {
+    padding: 0;
+    background: none;
+  }
+  #metre-workbench.is-tablet .susp-list li {
+    padding: 3px 0;
+  }
+}
+@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
+  #metre-workbench .hum-num {
+    font-size: var(--texte-13);
+  }
+}
+
+/* ══════════ Visite : notes, éléments, déblais ══════════ */
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .item-row input {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  font-size: var(--fs-16);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .constats-group button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .deblais-quick button,
+#metre-workbench .deblais-dims-btn {
+  min-height: 36px;
+  padding: 2px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .fold-line input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  font-size: var(--texte-17);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .fold-chips button {
+  min-height: 46px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--texte-15);
+  font-weight: 600;
+}
+#metre-workbench:is(.is-tablet, .is-short) .items-list:empty {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) :is(.items-head, .item-add)[hidden] {
+  display: none;
+}
+#metre-workbench:is(.is-tablet, .is-short) #mw-elements .fold:first-child,
+#metre-workbench:is(.is-tablet, .is-short) #mw-elements:empty + #mw-items .fold:first-child {
+  border-top: 0;
+}
+@media (max-width: 900px) {
+  #metre-workbench .notes-layout {
+    grid-template-columns: 1fr;
+  }
+  #metre-workbench .item-row {
+    grid-template-areas:
+      'label label qty del'
+      'units units units units'
+      'note note note note';
+  }
+  #metre-workbench .item-row.has-act {
+    grid-template-areas:
+      'label label label qty del'
+      'units units act act act'
+      'note note note note note';
+  }
   /* Notes : l'intitulé au-dessus de ses boutons, une seule forme de bouton d'ajout. */
   #metre-workbench.is-tablet[data-step='visite']:not(.note-mode) .constats-group > span,
   #metre-workbench.is-tablet[data-step='visite'] .item-add > span {
@@ -3658,9 +2432,6 @@
     justify-content: flex-start;
     gap: 8px;
   }
-  #metre-workbench.is-tablet[data-step='visite'] :is(.deblais, .item-row) .unit-input {
-    margin-top: 0;
-  }
   #metre-workbench.is-tablet[data-step='visite'] :is(.deblais-quick button, .deblais-dims-btn) {
     min-width: 48px;
     min-height: 48px;
@@ -3681,263 +2452,33 @@
   #metre-workbench.is-tablet[data-step='visite'] .items-head h3 {
     margin-bottom: 0;
   }
-
-  /* Humidité : la valeur, le % et « Ajouter » sur une même ligne. */
-  #metre-workbench.is-tablet[data-step='visite'] .hum-table {
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .hum-add {
-    align-items: flex-end;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] .hum-add .chips {
-    flex: 1 0 100%;
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-hum-add {
-    min-height: 48px;
-    margin: 0;
-    padding: 0 20px;
-    font-size: var(--texte-17);
-    font-weight: 700;
-  }
-  #metre-workbench.is-tablet .steps:has(#mw-tab-humidite:not([hidden])) button {
-    padding-inline: 2px;
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-errors {
-    margin: 10px 0;
-    font-size: var(--texte-15);
-    font-weight: 600;
-  }
-
-  /* Feuille des revêtements : mêmes tailles que les autres feuilles. */
-  #metre-workbench.is-tablet .support-pop {
-    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    border-radius: 18px 18px 0 0;
-  }
-  #metre-workbench.is-tablet .support-pop-head {
-    align-items: center;
-    min-height: 60px;
-    margin: 0 -16px 12px;
-    padding: 0 8px 0 16px;
-    border-bottom: 1px solid var(--line);
-    color: var(--ink);
-    font-size: var(--texte-17);
-    font-weight: 700;
-  }
-  #metre-workbench.is-tablet .support-pop-head button {
-    width: 48px;
-    height: 48px;
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet .support-pop-sub {
-    margin: 16px 0 8px;
-    color: var(--ink);
-    font-size: var(--texte-15);
-    font-weight: 700;
-  }
-  #metre-workbench.is-tablet .support-pop-chips {
-    gap: 8px;
-  }
-  #metre-workbench.is-tablet .support-pop-chips button {
-    min-height: 44px;
-    padding: 0 16px;
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet .support-pop-foot button {
-    min-height: 48px;
-    padding: 0 20px;
-    font-size: var(--texte-17);
-  }
-
-  /* « Avant de quitter le chantier » et autres fenêtres : la largeur de la tablette. */
-  #metre-workbench.is-tablet .leave-dialog {
-    width: calc(100vw - 28px);
-    max-width: none;
-  }
-  #metre-workbench.is-tablet .leave-list li {
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet .leave-actions button {
-    min-height: 48px;
-    font-size: var(--texte-15);
-  }
-
-  /* Feuille « Niveau d'enfumage » : comme les autres feuilles (titre, ✓ OK, choix cerclé). */
-  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .smoke-block:not([hidden]) {
-    padding-top: 0 !important;
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .question {
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
-    min-height: 73px;
-    margin: 0 -16px 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    color: var(--ink);
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .smoke-close {
-    display: inline-flex;
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    min-height: 48px;
-    padding: 0 20px;
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .chip {
-    gap: 14px;
-    border-width: 1.5px;
-    border-radius: 12px;
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .chip .smoke-dot {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--sm);
-  }
-  #metre-workbench.is-tablet.smoke-open .smoke-block .chip.smoke-chip[aria-pressed='true'] {
-    border: 3px solid var(--sm);
-    background: var(--sm-soft);
-    color: var(--ink);
-  }
-
-  /* Mission, Appel, Mes dossiers : mêmes bords que l'en-tête, action principale en bas. */
-  #metre-workbench.is-tablet .page-wrap {
-    padding: 16px 14px 104px;
-  }
-  #metre-workbench.is-tablet .page-grid {
-    gap: 14px;
-  }
-  #metre-workbench.is-tablet .page-head {
-    flex-wrap: nowrap;
-    align-items: center;
-    margin-bottom: 14px;
-  }
-  #metre-workbench.is-tablet .page-head h2 {
-    margin: 0;
-  }
-  #metre-workbench.is-tablet .page-head p {
-    display: none;
-  }
-  #metre-workbench.is-tablet .page-actions {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--line);
-    background: var(--page);
-  }
   #metre-workbench.is-tablet .page-actions .primary {
     flex: 1;
     min-height: 56px;
     font-size: var(--texte-17);
     font-weight: 700;
   }
-  /* Pendant la saisie, la barre laisse la place au clavier. */
-  #metre-workbench.is-tablet .journey-page:has(:is(input, textarea):focus) .page-actions {
-    position: static;
-    padding: 0;
-    border: 0;
-  }
-  #metre-workbench.is-tablet .journey-page :is(input, textarea):not([type='checkbox']) {
-    min-height: 48px;
-    box-sizing: border-box;
-    font-size: var(--texte-17);
-  }
-  #metre-workbench.is-tablet #mw-a-notes {
-    display: block;
-    width: 100%;
-    min-height: 150px;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--field);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--texte-17);
-    resize: vertical;
-  }
-  #metre-workbench.is-tablet .page-card label {
-    font-size: var(--texte-15);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  #metre-workbench.is-tablet .page-card label > :is(input, select) {
-    font-weight: 400;
-  }
-  #metre-workbench.is-tablet .announce-add {
-    align-items: stretch;
-  }
-  #metre-workbench.is-tablet .announce-add > * {
-    margin: 0;
-  }
-  #metre-workbench.is-tablet .announce-add button {
-    min-height: 48px;
-    border: 1.5px solid var(--brand);
-    color: var(--brand);
-    font-size: var(--texte-15);
-    font-weight: 700;
-  }
-
-  /* Bureau. */
-  #metre-workbench.is-tablet .bureau-bar {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-  #metre-workbench.is-tablet .bureau-alert {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-  }
-  #metre-workbench.is-tablet .bureau-alert > .bureau-alert-go {
-    grid-column: 2;
-    justify-self: end;
-    min-height: 32px;
-  }
-  #metre-workbench.is-tablet .bureau-copy-help {
-    font-size: var(--texte-15);
-  }
-  #metre-workbench.is-tablet .bureau-alert-mark {
-    flex: none;
-  }
-  #metre-workbench.is-tablet .room-line .tag {
-    padding: 0;
-    background: none;
-  }
-  #metre-workbench.is-tablet .room-ref b,
-  #metre-workbench.is-tablet .room-extra b {
-    white-space: nowrap;
-  }
-
-  /* Plan d'ensemble : trois rangées pleines, plus de bouton seul à la ligne. */
-  #metre-workbench.is-tablet .sp-bar .sp-seg {
-    flex: 1 0 100%;
-  }
-  #metre-workbench.is-tablet .sp-bar :is(.sp-seg button, .sp-arm) {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding-inline: 10px;
+}
+@media (max-width: 520px) {
+  #metre-workbench .item-row.has-act {
+    grid-template-columns: minmax(0, 1fr) 96px 44px;
+    grid-template-areas:
+      'label label label'
+      'qty act del'
+      'units units units'
+      'note note note';
   }
 }
-@keyframes metre-note {
-  0% {
-    opacity: 0;
-    visibility: visible;
-  }
-  4%,
-  90% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
+@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
+  #metre-workbench :is(.part-row span, .part-sum, .opening-move .om-note, .photo-key-hint) {
+    font-size: var(--texte-13);
   }
 }
 
+/* ══════════ Visite : cage d’escalier ══════════ */
 /* ── 0.68.0 (lot 2 de l'état des lieux) : mêmes signes partout ──
    Supprimer = corbeille rouge dans un carré ; assez grande pour le doigt sur la tablette. */
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench
   :is(.hum-table, .susp-list, .mob-edit-actions, .st-table, .photo-actions)
   .trash-action {
@@ -3952,161 +2493,6 @@
   background: var(--paper);
   color: var(--danger);
 }
-#metre-workbench .photo-actions .trash-action.is-armed {
-  width: auto;
-  padding: 0 12px;
-}
-#metre-workbench :is(.st-table, .hum-table) td:has(.trash-action) {
-  width: 1px;
-}
-/* Onglets de la pièce, tablette debout et couchée (AvG, « piste 3 ») : tout l'onglet vert =
-   rempli, jaune = il manque quelque chose, blanc = vide. L'onglet ouvert se voit à son cadre
-   bleu. Remplace la pastille dans le coin (gardée sur le PC). */
-#metre-workbench:is(.is-tablet, .is-short) .steps .tab-dot {
-  display: none;
-}
-#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
-  .steps
-  button:has(.tab-dot[data-state='ok']) {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--paper));
-  background: var(--ok-soft);
-  color: var(--ok);
-  font-weight: 600;
-}
-#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
-  .steps
-  button:has(.tab-dot[data-state='warn']) {
-  border-color: color-mix(in srgb, var(--warn) 45%, var(--paper));
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-weight: 600;
-}
-#metre-workbench:is(.is-tablet, .is-short)[data-step='visite']
-  .steps
-  button:is([aria-selected='true'], [aria-selected='true']:has(.tab-dot[data-state])) {
-  border-color: var(--brand);
-  box-shadow: inset 0 0 0 1.5px var(--brand);
-  font-weight: 600;
-}
-/* Ouvertures d'un niveau : la corbeille ne prend pas la place du type ni du mur. */
-#metre-workbench .st-table.st-open td {
-  padding-inline: 4px;
-}
-#metre-workbench .st-table.st-open td:nth-child(n + 4) input {
-  width: 4.4em;
-  padding-inline: 8px;
-}
-/* « ✓ OK » est le seul bouton pour fermer la photo : toujours visible, même écran bas. */
-#metre-workbench .photo-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding-block: 8px;
-  background: var(--paper);
-}
-/* Icône dessinée à gauche du mot. */
-#metre-workbench
-  :is(.sp-bar, .sp-actions, .photo-actions, .mark-tools, .susp-actions)
-  button:not(.icon-action)
-  > svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-@media (max-width: 900px) {
-  #metre-workbench.is-tablet
-    :is(.hum-table, .susp-list, .mob-edit-actions, .st-table, .photo-actions)
-    .trash-action {
-    min-width: 48px;
-    height: 48px;
-    min-height: 48px;
-  }
-  #metre-workbench.is-tablet .susp-list li {
-    padding: 3px 0;
-  }
-  /* « Sauvegarder » est déjà en bas de l'écran, à côté d'« Exporter ». */
-  #metre-workbench.is-tablet.export-open .bureau-actions > button[data-export-dossier] {
-    display: none;
-  }
-}
-
-/* ── 0.69.0 (lot 3 de l'état des lieux) : textes et boutons sur la tablette ──
-   Tailles : voir --texte-… dans 01-base.css. */
-@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
-  #metre-workbench small {
-    font-size: var(--texte-13);
-  }
-  #metre-workbench b,
-  #metre-workbench strong {
-    font-weight: 700;
-  }
-  #metre-workbench .hum-num {
-    font-size: var(--texte-13);
-  }
-  #metre-workbench :is(.part-row span, .part-sum, .opening-move .om-note, .photo-key-hint) {
-    font-size: var(--texte-13);
-  }
-  #metre-workbench .opening-move button {
-    font-size: var(--texte-17);
-  }
-  #metre-workbench .opening-move button:is(.om-text, .om-close) {
-    font-size: var(--texte-15);
-  }
-}
-@media (max-width: 900px) {
-  /* Boutons à cadre : 44 px au moins. */
-  #metre-workbench.is-tablet
-    :is(
-      .top > .journey .journey-step,
-      .journey-plan,
-      .theme-toggle,
-      .file-menu > summary,
-      #mw-add-choices,
-      .bureau-index button,
-      .advanced > summary,
-      .photo-side .chip,
-      .pc-x
-    ) {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  #metre-workbench.is-tablet[data-step] .plan-box #mw-draw-shape,
-  #metre-workbench.is-tablet[data-step]
-    #mw-surfaces
-    :is(.surface-tile .walls-toggle, .act-pill, .wall-main) {
-    min-height: 44px;
-  }
-  #metre-workbench.is-tablet .leave-tva .link-action {
-    text-align: left;
-  }
-  #metre-workbench.is-tablet .mob-pill .mob-step {
-    width: 44px;
-    min-width: 44px;
-  }
-  /* « Annuler » reste sur la ligne des outils d'annotation. */
-  #metre-workbench.is-tablet .photo-side .mark-tools {
-    gap: 6px;
-  }
-  #metre-workbench.is-tablet .photo-side .mark-tools .chip {
-    padding-inline: 11px;
-  }
-  #mw-lock .lock-ghost,
-  #mw-lock .lock-link {
-    min-height: 44px;
-  }
-  /* Liens dans un texte : la ligne ne bouge pas, seule la zone à toucher grandit (invisible). */
-  #metre-workbench.is-tablet
-    :is(.link-action, .support-btn, .mob-name, #mw-room-totals button):not(.icon-action) {
-    position: relative;
-  }
-  #metre-workbench.is-tablet
-    :is(.link-action, .support-btn, .mob-name, #mw-room-totals button):not(.icon-action)::before {
-    content: '';
-    position: absolute;
-    inset: -8px -4px;
-  }
-}
-
 /* ── 0.70.0 (lot 4 de l'état des lieux) : cage d'escalier comme les autres pièces ──
    Tablette debout et couchée ; le PC garde ses cadres. Lignes à flèche, niveaux aux couleurs des
    onglets, une case par ouverture. Le contenu propre à la tablette vient de stair.js (touch). */
@@ -4165,20 +2551,9 @@
 #metre-workbench:is(.is-tablet, .is-short) .st-dir button {
   font-weight: 600;
 }
-#metre-workbench:is(.is-tablet, .is-short) .st-dir button[aria-pressed='true'] {
-  background: var(--sel-soft);
-  color: var(--brand);
-  font-weight: 600;
-}
 /* Niveaux : vert = rempli, jaune = en partie, blanc = à relever, cadre bleu = ouvert. */
 #metre-workbench:is(.is-tablet, .is-short) .st-floors {
   padding-bottom: 14px;
-}
-#metre-workbench:is(.is-tablet, .is-short) .st-chip {
-  flex: 1 0 auto;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--sub);
 }
 #metre-workbench:is(.is-tablet, .is-short) .st-chip b {
   font-size: var(--texte-15);
@@ -4207,41 +2582,12 @@
   color: var(--brand);
   font-weight: 600;
 }
-/* Nom du niveau et son enfumage : mêmes cases que la pièce, en haut de l'écran. */
-#metre-workbench .st-bar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-#metre-workbench .st-name {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 60px;
-  box-sizing: border-box;
-  padding: 4px 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--field);
-}
-#metre-workbench .st-name > b {
-  overflow: hidden;
-  font-size: var(--texte-20);
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#metre-workbench .st-name > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench .st-name small {
   color: var(--sub);
   font-size: var(--texte-15);
 }
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench .st-name .st-rename {
   position: relative;
   display: inline-flex;
@@ -4254,11 +2600,6 @@
   color: var(--brand);
   font-size: var(--texte-15);
   font-weight: 600;
-}
-#metre-workbench .st-name .st-rename::before {
-  content: '';
-  position: absolute;
-  inset: -16px -14px -8px;
 }
 #metre-workbench:is(.is-tablet, .is-short) .st-same {
   margin-bottom: 14px;
@@ -4305,24 +2646,6 @@
   font: inherit;
   font-size: var(--texte-17);
 }
-/* Une case par ouverture : type et mur, puis nombre, largeur et hauteur. */
-#metre-workbench:is(.is-tablet, .is-short) .st-open,
-#metre-workbench:is(.is-tablet, .is-short) .st-open tbody {
-  display: grid;
-  gap: 10px;
-}
-#metre-workbench:is(.is-tablet, .is-short) .st-open thead {
-  display: none;
-}
-#metre-workbench:is(.is-tablet, .is-short) .st-open tr {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-  align-items: end;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
 #metre-workbench:is(.is-tablet, .is-short) .st-table.st-open td {
   grid-column: span 2;
   order: 1;
@@ -4363,108 +2686,7 @@
   box-sizing: border-box;
   padding-inline: 12px;
 }
-/* Feuille « Enfumage » d'un niveau : pastille à la couleur du niveau d'enfumage. */
-#metre-workbench .act-sheet .st-smoke-opt .act-dot {
-  border-color: var(--sm);
-  background: var(--sm);
-}
-#metre-workbench .act-sheet .st-smoke-opt[aria-pressed='true'] {
-  border-color: var(--sm);
-  background: var(--sm-soft);
-  color: var(--ink);
-}
-
-/* ── 0.71.0 (lot 5 de l'état des lieux) : onglet Notes en lignes qui s'ouvrent ──
-   Tablette seulement : le PC n'a pas de ligne .fold (voir foldRow dans notes.js). */
-#metre-workbench .fold {
-  border-top: 1px solid var(--line);
-}
-#metre-workbench .fold > summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  font-size: var(--texte-15);
-}
-#metre-workbench .fold > summary::-webkit-details-marker {
-  display: none;
-}
-#metre-workbench .fold > summary::after {
-  content: '';
-  flex: none;
-  box-sizing: border-box;
-  width: 9px;
-  height: 9px;
-  margin: 0 4px 0 2px;
-  border: solid var(--brand);
-  border-width: 0 2px 2px 0;
-  transform: rotate(-45deg);
-}
-#metre-workbench .fold[open] > summary::after {
-  transform: translateY(-25%) rotate(45deg);
-}
-#metre-workbench .fold-t {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#metre-workbench .constats .fold-t {
-  flex: none;
-}
-#metre-workbench .fold-v {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--sub);
-  font-weight: 400;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#metre-workbench .items-list .fold-v {
-  flex: 1 0 auto;
-}
-#metre-workbench .fold-v b {
-  color: var(--brand);
-  font-weight: 600;
-}
-#metre-workbench .fold-v b.is-remove {
-  color: var(--depose);
-}
-#metre-workbench .fold-v .is-todo {
-  color: var(--warn);
-}
-#metre-workbench .fold-body {
-  display: grid;
-  gap: 10px;
-  padding: 2px 0 16px;
-}
-#metre-workbench .fold-label {
-  color: var(--sub);
-  font-size: var(--texte-15);
-  font-weight: 400;
-}
-#metre-workbench .fold-line {
-  display: flex;
-  gap: 10px;
-}
-#metre-workbench .fold-line input {
-  width: 100%;
-  min-width: 0;
-  height: 48px;
-  min-height: 48px;
-  margin: 0;
-  font-size: var(--texte-17);
-}
-#metre-workbench .fold-line .unit-input {
-  flex: 0 0 140px;
-  margin: 0;
-}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench .fold-line .trash-action {
   flex: none;
   width: 48px;
@@ -4474,29 +2696,533 @@
   background: var(--paper);
   color: var(--danger);
 }
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet
+    :is(.hum-table, .susp-list, .mob-edit-actions, .st-table, .photo-actions)
+    .trash-action {
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+}
+
+/* ══════════ Photos ══════════ */
+@media (max-width: 760px) {
+  #metre-workbench .photo-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #metre-workbench .photo-view.is-annotating .photo-side {
+    padding-top: 10px;
+    gap: 8px;
+  }
+  /* 0.29.3 (AvG : « si tu fais défiler c'est pas bien ») : sur tablette, la fenêtre photo prend
+   la hauteur de l'écran ; les réglages gardent leur taille et la photo rétrécit pour que tout
+   tienne sans défiler. */
+  #metre-workbench .photo-dialog {
+    height: 94vh;
+    height: 94dvh;
+    max-height: 94dvh;
+    overflow: hidden;
+  }
+  #metre-workbench .photo-view,
+  #metre-workbench .photo-view.is-annotating {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  #metre-workbench .photo-frame {
+    flex: 1 1 0;
+    min-height: 140px;
+    overflow: hidden;
+  }
+  #metre-workbench .photo-frame img,
+  #metre-workbench .photo-view.is-annotating .photo-frame img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
+  #metre-workbench .photo-frame .marks-svg,
+  #metre-workbench .photo-view.is-annotating .photo-frame .marks-svg {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+  #metre-workbench .photo-side {
+    flex: none;
+    max-height: 68%;
+    overflow-y: auto;
+    padding: 10px 14px 12px;
+    gap: 8px;
+  }
+  #metre-workbench .photo-side .chip {
+    min-height: 36px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #metre-workbench .photo-side .photo-pdf {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  #metre-workbench .photo-side .photo-note input {
+    min-height: 38px;
+  }
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet[data-step='visite'] .next-room #mw-photo-btn {
+    border: 1.5px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+  }
+  /* Boutons à cadre : 44 px au moins. */
+  #metre-workbench.is-tablet
+    :is(
+      .top > .journey .journey-step,
+      .journey-plan,
+      .theme-toggle,
+      .file-menu > summary,
+      #mw-add-choices,
+      .bureau-index button,
+      .advanced > summary,
+      .photo-side .chip,
+      .pc-x
+    ) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* « Annuler » reste sur la ligne des outils d'annotation. */
+  #metre-workbench.is-tablet .photo-side .mark-tools {
+    gap: 6px;
+  }
+  #metre-workbench.is-tablet .photo-side .mark-tools .chip {
+    padding-inline: 11px;
+  }
+}
+
+/* ══════════ Bureau ══════════ */
+/* Rangée ici plutôt que dans « bureau » : doit passer après une règle plus tardive. */
+#metre-workbench .bureau .link-action {
+  min-height: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clean);
+  font: inherit;
+  cursor: pointer;
+}
+/* Rangée ici plutôt que dans « bureau » : doit passer après une règle plus tardive. */
+#metre-workbench .bureau-alert .bureau-alert-go {
+  margin-left: auto;
+  color: var(--warn);
+  font-weight: 700;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .smoke.is-todo {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px dashed var(--warn);
+}
+/* --- 0.10.2 : un clic sur « à préciser » mène au champ --- */
+/* Rangée ici plutôt que dans « bureau » : doit passer après une règle plus tardive. */
+#metre-workbench .fix-link,
+#metre-workbench .bureau .link-action.fix-link {
+  min-height: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--warn);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* Rangée ici plutôt que dans « bureau » : doit passer après une règle plus tardive. */
+#metre-workbench .bureau-index button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+/* 0.32.0 (AvG, ergonomie lot 3) : « Autres (n) ▾ » au bout des 5 meubles les plus courants. */
+/* Rangée ici plutôt que dans « base » : doit passer après une règle plus tardive. */
+#metre-workbench .chip.chip-more {
+  border-style: dashed;
+  color: var(--sub);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-chip {
+  flex: 1 0 auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--sub);
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet .smoke-pill {
+    /* Largeur du niveau le plus long (« Très fort ») : la case du nom ne bouge pas d'une pièce à l'autre. */
+    flex: none;
+    display: flex;
+    align-items: stretch;
+    min-width: 156px;
+    padding: 0 0 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    text-align: left;
+  }
+  #metre-workbench.is-tablet[data-step='bureau'] .bureau {
+    padding-bottom: 96px;
+  }
+  #metre-workbench.is-tablet[data-step='bureau'] .bureau-bar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    gap: 10px;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--page);
+  }
+  #metre-workbench.is-tablet .bureau-bar button {
+    flex: 1;
+    min-height: 56px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: var(--texte-17);
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .bureau-bar .export-open {
+    display: flex;
+    align-items: stretch;
+    padding: 0 0 0 16px;
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  #metre-workbench.is-tablet .bureau-bar .export-open span {
+    flex: 1;
+    align-self: center;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet[data-step='bureau'] .bureau-actions {
+    display: none;
+  }
+  #metre-workbench.is-tablet.export-open[data-step='bureau'] .bureau-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 61;
+    max-height: 80dvh;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    background: var(--paper);
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
+  }
+  #metre-workbench.is-tablet.export-open .bureau-actions .export-head {
+    display: flex;
+    order: -2;
+    position: sticky;
+    top: 0;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -16px 4px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet.export-open .bureau-actions .export-head button {
+    width: auto;
+    min-height: 48px;
+    padding: 0 20px;
+  }
+  #metre-workbench.is-tablet.export-open .bureau-actions > button:not([data-export-close]) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: var(--texte-17);
+    font-weight: 700;
+    text-align: left;
+  }
+  #metre-workbench.is-tablet.export-open .bureau-actions > [data-export='devis'] {
+    order: -1;
+    border-color: var(--brand);
+    background: var(--sel-soft);
+  }
+  #metre-workbench.is-tablet :is(.next-room, .bureau-bar) svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* Bureau. */
+  #metre-workbench.is-tablet .bureau-bar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #metre-workbench.is-tablet .bureau-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  #metre-workbench.is-tablet .bureau-alert > .bureau-alert-go {
+    grid-column: 2;
+    justify-self: end;
+    min-height: 32px;
+  }
+  #metre-workbench.is-tablet .bureau-copy-help {
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet .bureau-alert-mark {
+    flex: none;
+  }
+  /* « Sauvegarder » est déjà en bas de l'écran, à côté d'« Exporter ». */
+  #metre-workbench.is-tablet.export-open .bureau-actions > button[data-export-dossier] {
+    display: none;
+  }
+}
+
+/* ══════════ Plan d’ensemble ══════════ */
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet .smoke-pill .sp-label {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  /* Plan d'ensemble : trois rangées pleines, plus de bouton seul à la ligne. */
+  #metre-workbench.is-tablet .sp-bar .sp-seg {
+    flex: 1 0 100%;
+  }
+  #metre-workbench.is-tablet .sp-bar :is(.sp-seg button, .sp-arm) {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  #metre-workbench .site-plan-dialog {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+/* Rangée ici plutôt que dans « plan d’ensemble » : doit passer après une règle plus tardive. */
+#metre-workbench .sp-head > button,
+#metre-workbench .sp-actions button,
+#metre-workbench .sp-arm,
+#metre-workbench .sp-floors .chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Rangée ici plutôt que dans « plan d’ensemble » : doit passer après une règle plus tardive. */
+#metre-workbench .sp-floors .chip {
+  border-radius: 999px;
+}
+/* Rangée ici plutôt que dans « plan d’ensemble » : doit passer après une règle plus tardive. */
+#metre-workbench .sp-seg button.on,
+#metre-workbench .sp-floors .chip.on,
+#metre-workbench .sp-arm.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
+#metre-workbench .fold-v .is-todo {
+  color: var(--warn);
+}
+
+/* ══════════ Fenêtres et feuilles ══════════ */
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet .sheet-sign {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    border-left: 1.5px solid var(--line);
+    color: var(--brand);
+    font-size: var(--texte-20);
+    font-style: normal;
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .smoke-pill .sheet-sign {
+    width: 40px;
+    border-left: 0;
+  }
+  #metre-workbench.is-tablet .room-pick .rp-change {
+    gap: 9px;
+    width: auto;
+    padding: 0 14px;
+    font-size: var(--texte-17);
+  }
+  /* Feuilles du bas : pièces et enfumage. */
+  #metre-workbench.is-tablet.rooms-open[data-step='visite'] .sheet-shade,
+  #metre-workbench.is-tablet.smoke-open[data-step='visite'] .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+  }
+  #metre-workbench.is-tablet.rooms-open .sheet-head {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -16px 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet .sheet-head button {
+    min-height: 48px;
+    padding: 0 20px;
+  }
+  #metre-workbench.is-tablet .bureau-bar .export-open .sheet-sign {
+    border-left-color: color-mix(in srgb, var(--on-brand) 30%, transparent);
+    color: var(--on-brand);
+  }
+  #metre-workbench.is-tablet.export-open[data-step='bureau'] .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+  }
+  #metre-workbench.is-tablet.steps-open .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+  }
+  #metre-workbench.is-tablet.act-open .sheet-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+  }
+  #metre-workbench.is-tablet.act-open .act-sheet {
+    display: block;
+  }
+  #metre-workbench.is-tablet .sheet-sign .chev {
+    width: 11px;
+    height: 11px;
+    margin: 0;
+  }
+  /* « Avant de quitter le chantier » et autres fenêtres : la largeur de la tablette. */
+  #metre-workbench.is-tablet .leave-dialog {
+    width: calc(100vw - 28px);
+    max-width: none;
+  }
+  #metre-workbench.is-tablet .leave-list li {
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet .leave-tva .link-action {
+    text-align: left;
+  }
+}
+/* Rangée ici plutôt que dans « fenêtres » : doit passer après une règle plus tardive. */
+#metre-workbench .act-sheet .act-opt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--fs-18);
+  font-weight: 600;
+  text-align: left;
+}
+/* Rangée ici plutôt que dans « fenêtres » : doit passer après une règle plus tardive. */
+#metre-workbench .act-sheet .deposit-sub {
+  display: flex;
+  gap: 8px;
+}
+/* Rangée ici plutôt que dans « fenêtres » : doit passer après une règle plus tardive. */
+#metre-workbench .act-sheet .deposit-sub button {
+  flex: 1;
+  min-height: 52px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  font-weight: 600;
+}
+/* Rangée ici plutôt que dans « fenêtres » : doit passer après une règle plus tardive. */
+#metre-workbench .act-sheet .deposit-sub button[aria-pressed='true'] {
+  border: 3px solid var(--depose-vif);
+  background: var(--depose-soft);
+  color: var(--depose);
+}
+#metre-workbench:is(.is-tablet, .is-short) .st-dir button[aria-pressed='true'] {
+  background: var(--sel-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+/* Une case par ouverture : type et mur, puis nombre, largeur et hauteur. */
+#metre-workbench:is(.is-tablet, .is-short) .st-open,
+#metre-workbench:is(.is-tablet, .is-short) .st-open tbody {
+  display: grid;
+  gap: 10px;
+}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench .fold-line .trash-action.armed {
   border-color: var(--danger);
 }
-#metre-workbench .fold-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#metre-workbench .fold-chips button {
-  min-height: 46px;
-  padding: 0 15px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--field);
-  color: var(--ink);
-  font-size: var(--texte-15);
-  font-weight: 600;
-}
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench .fold-chips button[aria-pressed='true'] {
   border-color: var(--brand);
   background: var(--brand);
   color: var(--on-brand);
 }
+/* Rangée ici plutôt que dans « visite » : doit passer après une règle plus tardive. */
 #metre-workbench .fold-chips button.is-remove[aria-pressed='true'] {
   border-color: var(--depose);
   background: var(--depose);
@@ -4506,16 +3232,6 @@
 #metre-workbench:is(.is-tablet, .is-short) .items-list {
   gap: 0;
 }
-#metre-workbench:is(.is-tablet, .is-short) .items-list:empty {
-  display: none;
-}
-#metre-workbench:is(.is-tablet, .is-short) :is(.items-head, .item-add)[hidden] {
-  display: none;
-}
-#metre-workbench:is(.is-tablet, .is-short) #mw-elements .fold:first-child,
-#metre-workbench:is(.is-tablet, .is-short) #mw-elements:empty + #mw-items .fold:first-child {
-  border-top: 0;
-}
 #metre-workbench:is(.is-tablet, .is-short) .item-add button {
   border-radius: 10px;
   color: var(--brand);
@@ -4523,4 +3239,59 @@
 #metre-workbench:is(.is-tablet, .is-short) .element-suggest {
   display: block;
   margin-top: 14px;
+}
+@media (max-width: 900px) {
+  #metre-workbench.is-tablet .file-dropdown button {
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet[data-step='visite'] .susp-add button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--brand);
+    border-radius: 12px;
+    color: var(--brand);
+    font-size: var(--texte-15);
+    font-weight: 700;
+  }
+  #metre-workbench.is-tablet .support-pop-head button {
+    width: 48px;
+    height: 48px;
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet .support-pop-chips button {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet .support-pop-foot button {
+    min-height: 48px;
+    padding: 0 20px;
+    font-size: var(--texte-17);
+  }
+  #metre-workbench.is-tablet .leave-actions button {
+    min-height: 48px;
+    font-size: var(--texte-15);
+  }
+  #metre-workbench.is-tablet .announce-add button {
+    min-height: 48px;
+    border: 1.5px solid var(--brand);
+    color: var(--brand);
+    font-size: var(--texte-15);
+    font-weight: 700;
+  }
+}
+@media screen and (max-width: 900px), screen and (min-width: 901px) and (max-height: 640px) {
+  #metre-workbench .opening-move button:is(.om-text, .om-close) {
+    font-size: var(--texte-15);
+  }
+}
+
+/* ══════════ Verrou ══════════ */
+@media (max-width: 900px) {
+  #mw-lock .lock-ghost,
+  #mw-lock .lock-link {
+    min-height: 44px;
+  }
 }

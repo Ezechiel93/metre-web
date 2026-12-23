@@ -164,3 +164,93 @@
   font-size: var(--fs-14);
   line-height: 1.4;
 }
+
+/* ── Fenêtres et feuilles : suite ── */
+#metre-workbench .undo-bar {
+  padding: 8px 23px;
+  background: var(--paper);
+  gap: 8px;
+  justify-content: start;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-12);
+}
+#metre-workbench .act-sheet {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
+}
+#metre-workbench .act-sheet .sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px 4px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-18);
+}
+#metre-workbench .act-sheet .sheet-head button {
+  min-height: 48px;
+  padding: 0 20px;
+}
+#metre-workbench .act-sheet .act-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--soft);
+  border: 2px solid var(--line);
+}
+#metre-workbench .act-sheet .is-nettoyer .act-dot {
+  background: var(--clean);
+  border-color: var(--clean);
+}
+#metre-workbench .act-sheet .is-deposer .act-dot {
+  background: var(--depose-vif);
+  border-color: var(--depose-vif);
+}
+#metre-workbench .act-sheet .is-depnet .act-dot {
+  background: linear-gradient(90deg, var(--depose-vif) 50%, var(--clean) 50%);
+  border-color: var(--depose-vif);
+}
+#metre-workbench .act-sheet .act-opt[aria-pressed='true'] {
+  border-width: 3px;
+  border-color: var(--line);
+  background: var(--soft);
+}
+#metre-workbench .act-sheet .act-opt.is-nettoyer[aria-pressed='true'] {
+  border-color: var(--clean);
+  background: var(--clean-soft);
+  color: var(--clean);
+}
+#metre-workbench .act-sheet .act-opt.is-deposer[aria-pressed='true'],
+#metre-workbench .act-sheet .act-opt.is-depnet[aria-pressed='true'] {
+  border-color: var(--depose-vif);
+  background: var(--depose-soft);
+  color: var(--depose);
+}
+#metre-workbench .act-sheet .act-opt.is-depnet[aria-pressed='true'] {
+  background: linear-gradient(90deg, var(--depose-soft) 55%, var(--clean-soft) 55%);
+}
+#metre-workbench .act-sheet .act-sub {
+  margin: 14px 0 6px;
+  color: var(--sub);
+  font-size: var(--fs-15);
+}
+/* Feuille « Enfumage » d'un niveau : pastille à la couleur du niveau d'enfumage. */
+#metre-workbench .act-sheet .st-smoke-opt .act-dot {
+  border-color: var(--sm);
+  background: var(--sm);
+}
+#metre-workbench .act-sheet .st-smoke-opt[aria-pressed='true'] {
+  border-color: var(--sm);
+  background: var(--sm-soft);
+  color: var(--ink);
+}

@@ -14,6 +14,22 @@
 /* ── 0.17.0 : rapport de visite (PDF). Jamais affiché à l'écran : seulement à l'impression. ── */
 #mw-report {
   display: none;
+  --rp-ink: #1d2430;
+  --rp-muted: #5d6878;
+  --rp-line: #d9dee6;
+  --rp-clean: #1f5fbf;
+  --rp-clean-soft: #e8f0fb;
+  --rp-remove: #c2410c;
+  --rp-remove-soft: #fff1e6;
+  color-scheme: light;
+  color: var(--rp-ink);
+  background: #fff;
+  font:
+    10pt/1.4 'Segoe UI',
+    system-ui,
+    sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 @media print {
   @page {
@@ -31,24 +47,6 @@
   html.is-printing-report #mw-report {
     display: block;
   }
-}
-#mw-report {
-  --rp-ink: #1d2430;
-  --rp-muted: #5d6878;
-  --rp-line: #d9dee6;
-  --rp-clean: #1f5fbf;
-  --rp-clean-soft: #e8f0fb;
-  --rp-remove: #c2410c;
-  --rp-remove-soft: #fff1e6;
-  color-scheme: light;
-  color: var(--rp-ink);
-  background: #fff;
-  font:
-    10pt/1.4 'Segoe UI',
-    system-ui,
-    sans-serif;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
 }
 #mw-report .rp-page + .rp-page {
   break-before: page;
@@ -71,7 +69,6 @@
   font-weight: 600;
 }
 #mw-report .rp-c {
-  color: var(--rp-clean);
   font-weight: 600;
 }
 #mw-report .rp-r {
@@ -399,6 +396,8 @@
 }
 #mw-report .rp-hum-num {
   background: #0e7490;
+  width: 20px;
+  padding: 0;
 }
 #metre-workbench .hum-pt,
 #mw-report .hum-pt {
@@ -438,10 +437,6 @@
 #mw-report .rp-plan svg .hum-pt.is-ceiling text,
 #metre-workbench svg#mw-plan .hum-pt.is-ceiling text {
   fill: #0e7490;
-}
-#mw-report .rp-hum-num {
-  width: 20px;
-  padding: 0;
 }
 #mw-report .rp-hum th:first-child {
   width: 12mm;
@@ -726,10 +721,6 @@
   border-radius: 6px;
   padding: 1.5mm;
 }
-#mw-report .rp-syn-plan svg {
-  display: block;
-  width: 100%;
-}
 #mw-report .rp-syn-legend {
   display: flex;
   flex-wrap: wrap;
@@ -794,6 +785,9 @@
   border-radius: 5px;
   overflow: hidden;
 }
+/* Page 1 : les 3 photos clés restent entières et la ligne « Méthode » tient sur la page. */
+/* Page 1 : photos clés entières (jamais rognées) ; fitSynthesisPage() réduit leur hauteur,
+   ou les retire, si la page déborderait. */
 #mw-report .rp-syn-img {
   aspect-ratio: 4 / 3;
   width: 100%;
@@ -804,12 +798,7 @@
   justify-content: center;
   font-size: 8pt;
   color: var(--rp-muted);
-}
-#mw-report .rp-syn-img img,
-#mw-report .rp-syn-img svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+  max-height: 32mm;
 }
 #mw-report .rp-syn-photos figcaption {
   font-size: 8pt;
@@ -1290,17 +1279,16 @@
 #mw-report .rp-todo-q.rp-r {
   color: var(--rp-remove);
 }
-/* Page 1 : les 3 photos clés restent entières et la ligne « Méthode » tient sur la page. */
-/* Page 1 : photos clés entières (jamais rognées) ; fitSynthesisPage() réduit leur hauteur,
-   ou les retire, si la page déborderait. */
-#mw-report .rp-syn-img {
-  max-height: 32mm;
-}
 #mw-report .rp-syn-plan svg {
+  display: block;
+  width: 100%;
   max-height: 56mm;
 }
 #mw-report .rp-syn-img img,
 #mw-report .rp-syn-img svg {
+  width: 100%;
+  height: 100%;
+  display: block;
   object-fit: contain;
 }
 #mw-report .rp-wall.is-mixed {

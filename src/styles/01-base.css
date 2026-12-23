@@ -6,7 +6,9 @@
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  background: light-dark(#f5f7f6, #121916);
+  height: 100%;
+  padding: 0;
+  background: var(--page, light-dark(#e9ecf0, #15171a));
 }
 /* Textes (0.69.0, lot 3 de l'état des lieux) : cinq tailles et trois graisses (400, 600, 700).
      26 titre de page · 20 nom de pièce, titre de fenêtre · 17 boutons du bas, champs à remplir
@@ -75,21 +77,64 @@ body {
     --fw-900: 700;
   }
 }
+
+/* --- 0.10.0 : Bureau lisible (maquette validée par AvG) --- */
+
+/* 0.23.0 : dégât des eaux (mission), relevés d'humidité (pièce), rappel de départ */
+
+/* 0.26.0 : suspicion plomb / amiante (pièce, Bureau, rapport), rappel année de construction */
 #metre-workbench {
-  --paper: light-dark(#f7f9f8, #151b19);
-  --panel: light-dark(#ffffff, #202925);
-  --ink: light-dark(#20362e, #e7eee9);
-  --sub: light-dark(#687a71, #a7b8ae);
-  --line: light-dark(#e0e7e2, #3b4941);
-  --brand: light-dark(#25785c, #91d6b4);
-  --soft: light-dark(#ebf5ef, #2c4437);
-  --danger: light-dark(#ab3527, #ffbaa8);
   font:
     14px/1.5 -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
   color: var(--ink);
+  --page: light-dark(#e9ecf0, #15171a);
+  --bar: light-dark(#fbfcfd, #1c1f23);
+  --side: light-dark(#f6f7f9, #1b1e22);
+  --paper: light-dark(#ffffff, #1a1d21);
+  --field: light-dark(#ffffff, #191d21);
+  --panel: light-dark(#fbfcfd, #22262b);
+  --ink: light-dark(#14181f, #f1f3f5);
+  --sub: light-dark(#4a5361, #b0b7c0);
+  --line: light-dark(#cdd3db, #40464e);
+  --brand: light-dark(#1f5fbf, #8fb8f0);
+  --on-brand: light-dark(#ffffff, #0d1f3a);
+  --sel-soft: light-dark(#e3ecf9, #233040);
+  --chip: light-dark(#e2e6eb, #343940);
+  --soft: light-dark(#eef1f5, #2b3036);
+  --ok: light-dark(#1b7a43, #7fd3a0);
+  --ok-soft: light-dark(#e3f2e8, #1f3328);
+  /* 0.43.0 (AvG, code couleur) : orange = Déposer, jaune = à compléter / attention. */
+  --depose: light-dark(#c2410c, #fb923c);
+  --depose-soft: light-dark(#ffedd5, #3d2313);
+  /* 0.60.0 (AvG : « orange, pas marron ») : orange vif pour traits, pastilles et points. */
+  --depose-vif: light-dark(#f97316, #fb923c);
+  --warn: light-dark(#7a5d00, #f5d547);
+  --warn-soft: light-dark(#fbf3c4, #36311a);
+  --danger: light-dark(#b3261e, #ffb5a8);
+  background: var(--page);
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  font-size: var(--fs-14);
+  --clean: light-dark(#1f5fbf, #7fb0ff);
+  --clean-soft: light-dark(#e8f0fb, #1b2b44);
+  --clean-line: light-dark(#bcd0ee, #2c4670);
+  --remove: light-dark(#c2410c, #fb923c);
+  --remove-soft: light-dark(#ffedd5, #3d2313);
+  --remove-line: light-dark(#fdba74, #7c3f16);
+  --wet: light-dark(#0e7490, #67d3e6);
+  --wet-soft: light-dark(#e0f4f8, #163039);
+  --pb: light-dark(#4b5563, #c3c9d2);
+  --pb-soft: light-dark(#eef0f3, #262a30);
+  --am: light-dark(#7a6000, #e3c65c);
+  --am-soft: light-dark(#fbf5dc, #2e2914);
 }
 #metre-workbench * {
   box-sizing: border-box;
@@ -145,13 +190,13 @@ body {
   display: none;
 }
 #metre-workbench label {
-  font-size: var(--fs-12);
   color: var(--sub);
   display: block;
   margin-top: 12px;
 }
 #metre-workbench main {
   min-width: 0;
+  scroll-padding-top: 180px;
 }
 #metre-workbench .muted {
   font-size: var(--fs-12);
@@ -172,7 +217,6 @@ body {
 }
 #metre-workbench .section-head p {
   margin: 5px 0 0;
-  font-size: var(--fs-12);
   color: var(--sub);
 }
 #metre-workbench .unit-input {
@@ -199,12 +243,9 @@ body {
   color: var(--sub);
   display: flex;
   justify-content: space-between;
-}
-#metre-workbench .advanced > summary:after {
-  content: '＋';
-}
-#metre-workbench .advanced[open] > summary:after {
-  content: '−';
+  min-height: 36px;
+  align-items: center;
+  font-size: var(--fs-13);
 }
 #metre-workbench .row {
   display: grid;
@@ -291,6 +332,7 @@ body {
   font-size: var(--fs-11);
   color: var(--sub);
   margin-top: 2px;
+  display: none;
 }
 #metre-workbench button.icon-action svg,
 #metre-workbench button.icon-action i {
@@ -298,9 +340,6 @@ body {
   width: 16px;
   height: 16px;
   flex: none;
-}
-#metre-workbench .undo-hint {
-  display: none;
 }
 #metre-workbench input[aria-invalid='true'] {
   border-color: var(--danger);
@@ -332,46 +371,6 @@ html[data-theme='light'] {
 html[data-theme='dark'] {
   color-scheme: dark;
 }
-body {
-  height: 100%;
-  padding: 0;
-  background: var(--page, light-dark(#e9ecf0, #15171a));
-}
-#metre-workbench {
-  --page: light-dark(#e9ecf0, #15171a);
-  --bar: light-dark(#fbfcfd, #1c1f23);
-  --side: light-dark(#f6f7f9, #1b1e22);
-  --paper: light-dark(#ffffff, #1a1d21);
-  --field: light-dark(#ffffff, #191d21);
-  --panel: light-dark(#fbfcfd, #22262b);
-  --ink: light-dark(#14181f, #f1f3f5);
-  --sub: light-dark(#4a5361, #b0b7c0);
-  --line: light-dark(#cdd3db, #40464e);
-  --brand: light-dark(#1f5fbf, #8fb8f0);
-  --on-brand: light-dark(#ffffff, #0d1f3a);
-  --sel-soft: light-dark(#e3ecf9, #233040);
-  --chip: light-dark(#e2e6eb, #343940);
-  --soft: light-dark(#eef1f5, #2b3036);
-  --ok: light-dark(#1b7a43, #7fd3a0);
-  --ok-soft: light-dark(#e3f2e8, #1f3328);
-  /* 0.43.0 (AvG, code couleur) : orange = Déposer, jaune = à compléter / attention. */
-  --depose: light-dark(#c2410c, #fb923c);
-  --depose-soft: light-dark(#ffedd5, #3d2313);
-  /* 0.60.0 (AvG : « orange, pas marron ») : orange vif pour traits, pastilles et points. */
-  --depose-vif: light-dark(#f97316, #fb923c);
-  --warn: light-dark(#7a5d00, #f5d547);
-  --warn-soft: light-dark(#fbf3c4, #36311a);
-  --danger: light-dark(#b3261e, #ffb5a8);
-  background: var(--page);
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  border: 0;
-  border-radius: 0;
-  overflow: hidden;
-  font-size: var(--fs-14);
-}
 #metre-workbench .building-advanced {
   margin-top: 12px;
   padding-top: 10px;
@@ -386,15 +385,6 @@ body {
   background: var(--brand);
   color: var(--on-brand);
   font-weight: var(--fw-650);
-}
-#metre-workbench .advanced > summary {
-  min-height: 36px;
-  align-items: center;
-  font-size: var(--fs-13);
-}
-
-#metre-workbench main {
-  scroll-padding-top: 180px;
 }
 
 /* --- Parcours mission (0.5.0) : étapes, accueil, mission, appel client --- */
@@ -446,16 +436,6 @@ body {
   border: 1px dashed var(--ok, #1d7a46);
   font-size: var(--fs-13);
 }
-
-/* --- 0.10.0 : Bureau lisible (maquette validée par AvG) --- */
-#metre-workbench {
-  --clean: light-dark(#1f5fbf, #7fb0ff);
-  --clean-soft: light-dark(#e8f0fb, #1b2b44);
-  --clean-line: light-dark(#bcd0ee, #2c4670);
-  --remove: light-dark(#c2410c, #fb923c);
-  --remove-soft: light-dark(#ffedd5, #3d2313);
-  --remove-line: light-dark(#fdba74, #7c3f16);
-}
 /* 0.18.0 (AvG) : enfumage en couleur, du vert (aucun) au brun-noir (très fort). Même code
    partout : boutons de la Visite, Bureau, rapport. --sm = couleur forte, --sm-soft = fond. */
 #metre-workbench .s0 {
@@ -493,23 +473,9 @@ body {
   font-weight: 600;
 }
 
-/* 0.23.0 : dégât des eaux (mission), relevés d'humidité (pièce), rappel de départ */
-#metre-workbench {
-  --wet: light-dark(#0e7490, #67d3e6);
-  --wet-soft: light-dark(#e0f4f8, #163039);
-}
-
 /* ── 0.24.0 : verrou par code (src/lock.js) ─────────────────────────────────────────── */
 html.metre-locked #metre-workbench {
   visibility: hidden;
-}
-
-/* 0.26.0 : suspicion plomb / amiante (pièce, Bureau, rapport), rappel année de construction */
-#metre-workbench {
-  --pb: light-dark(#4b5563, #c3c9d2);
-  --pb-soft: light-dark(#eef0f3, #262a30);
-  --am: light-dark(#7a6000, #e3c65c);
-  --am-soft: light-dark(#fbf5dc, #2e2914);
 }
 #metre-workbench .cam {
   position: relative;
@@ -552,6 +518,7 @@ html.metre-locked #metre-workbench {
 }
 #metre-workbench summary .chev {
   vertical-align: middle;
+  margin-left: 8px;
 }
 /* 0.67.0 : icônes dessinées à la place des emojis de la barre (Plan, Photo, Chercher). */
 #metre-workbench .journey-plan svg {
@@ -561,6 +528,104 @@ html.metre-locked #metre-workbench {
   margin-right: 6px;
   vertical-align: -3px;
 }
-#metre-workbench summary .chev {
-  margin-left: 8px;
+
+/* ── Base : textes, boutons, champs : suite ── */
+#metre-workbench input,
+#metre-workbench select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline-offset: 2px;
+}
+#metre-workbench input:focus,
+#metre-workbench select:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+#metre-workbench input[type='checkbox'] {
+  display: inline-block;
+  accent-color: var(--brand);
+  margin: 0;
+  flex: none;
+}
+#metre-workbench .unit-input input {
+  padding: 12px 30px 12px 12px;
+  font-size: var(--fs-19);
+  font-weight: var(--fw-500);
+  font-variant-numeric: tabular-nums;
+  background: var(--paper);
+}
+#metre-workbench .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#metre-workbench .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  margin: 0;
+  font-size: var(--fs-12);
+}
+#metre-workbench .hidden,
+#metre-workbench [hidden] {
+  display: none !important;
+}
+#metre-workbench summary {
+  cursor: pointer;
+}
+#metre-workbench input,
+#metre-workbench select {
+  min-height: 44px;
+  background: var(--field);
+}
+#metre-workbench input[type='checkbox'] {
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+}
+#metre-workbench .suggest-line[hidden] {
+  display: none;
+}
+#metre-workbench .tap-ok[hidden] {
+  display: none;
+}
+
+/* ── Base : textes, boutons, champs : suite ── */
+#metre-workbench main {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 clamp(20px, 3vw, 48px) 24px;
+  background: var(--paper);
+  scrollbar-gutter: stable;
+}
+#metre-workbench h2 {
+  font-size: var(--fs-34);
+  letter-spacing: -1px;
+}
+#metre-workbench button {
+  cursor: pointer;
+  min-height: 44px;
+}
+#metre-workbench .icon-action {
+  min-width: 40px;
+  min-height: 40px;
+  width: 40px;
+  height: 40px;
+}
+#metre-workbench .quiet {
+  min-height: 40px;
+}
+@media (max-width: 1100px) {
+  #metre-workbench main {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
 }
