@@ -11,6 +11,8 @@
   border-radius: 12px;
   padding: 20px;
   margin: 17px 0 23px;
+  background: var(--panel);
+  border: 1px solid var(--line);
 }
 #metre-workbench .summary-hero strong {
   font-size: var(--fs-32);
@@ -45,10 +47,6 @@
 }
 #metre-workbench .quantity-summary h3:first-child {
   margin-top: 0;
-}
-#metre-workbench .summary-hero {
-  background: var(--panel);
-  border: 1px solid var(--line);
 }
 #metre-workbench .quantity-summary,
 #metre-workbench .summary-section {
@@ -201,4 +199,10 @@
 }
 #metre-workbench:not([data-step='visite']):not([data-step='bureau']) .journey-plan {
   display: none;
+}
+
+/* ── Bureau : suite ── */
+#metre-workbench .bureau-alert .link-action.fix-link:not(.bureau-alert-go) {
+  color: inherit;
+  font-weight: 400;
 }

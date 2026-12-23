@@ -6,10 +6,16 @@
    Classe posée par src/app/visit.js (min-width 901px et max-height 640px). La mise en page PC
    y laissait 150 px pour travailler : tout ce qui est en haut tient maintenant sur deux lignes
    (logo + étapes, puis titre + photo + enfumage) et les onglets. */
+/* Tablette couchée, Bureau : l'en-tête passait sur deux lignes (« Appel / client » coupé,
+   « Fichier » rejeté dessous). Une seule ligne : le nom du dossier se coupe (…), la pastille
+   de sauvegarde ne garde que ⚠, les étapes ne se coupent plus. */
 #metre-workbench.is-short .top {
   min-height: 0;
   padding-top: 4px;
   padding-bottom: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
 }
 #metre-workbench.is-short .top > .journey {
   grid-row: auto;
@@ -20,6 +26,7 @@
   padding: 0;
   border: 0;
   background: none;
+  flex: none;
 }
 #metre-workbench.is-short .top > .journey[hidden] {
   display: none;
@@ -27,6 +34,7 @@
 #metre-workbench.is-short .top > .journey .journey-step {
   min-height: 40px;
   padding: 4px 12px 4px 6px;
+  white-space: nowrap;
 }
 #metre-workbench.is-short .theme-toggle-text,
 #metre-workbench.is-short #mw-save-state,
@@ -78,6 +86,10 @@
 }
 #metre-workbench.is-short[data-step='visite'] #mw-room-name {
   font-size: var(--texte-20);
+  field-sizing: content;
+  min-width: 3ch;
+  max-width: 260px;
+  width: auto;
 }
 #metre-workbench.is-short[data-step='visite'] .workspace-context .heading,
 #metre-workbench.is-short[data-step='visite'] .workspace-context .room-title {
@@ -92,12 +104,6 @@
 }
 #metre-workbench.is-short[data-step='visite'] .workspace-context .smoke-block .chips button {
   padding: 2px 7px;
-}
-#metre-workbench.is-short[data-step='visite'] #mw-room-name {
-  field-sizing: content;
-  min-width: 3ch;
-  max-width: 260px;
-  width: auto;
 }
 #metre-workbench.is-short[data-step='visite'] .add-room {
   white-space: nowrap;
@@ -143,12 +149,6 @@
   content: '⧉';
   font-size: var(--texte-17);
 }
-/* Tablette couchée, Bureau : l'en-tête passait sur deux lignes (« Appel / client » coupé,
-   « Fichier » rejeté dessous). Une seule ligne : le nom du dossier se coupe (…), la pastille
-   de sauvegarde ne garde que ⚠, les étapes ne se coupent plus. */
-#metre-workbench.is-short .top {
-  flex-wrap: nowrap;
-}
 #metre-workbench.is-short .top .brandgroup {
   flex: 1 1 0;
   min-width: 0;
@@ -159,12 +159,6 @@
 }
 #metre-workbench.is-short .top .brand-name {
   min-width: 0;
-}
-#metre-workbench.is-short .top > .journey {
-  flex: none;
-}
-#metre-workbench.is-short .top > .journey .journey-step {
-  white-space: nowrap;
 }
 #metre-workbench.is-short .top .top-actions {
   flex: none;
@@ -192,10 +186,6 @@
 }
 #metre-workbench.is-short .top > .journey .journey-step.is-done {
   padding-right: 6px;
-}
-#metre-workbench.is-short .top {
-  min-width: 0;
-  max-width: 100%;
 }
 @media (max-width: 900px) {
   /* Surfaces : actions et revêtements lisibles. */

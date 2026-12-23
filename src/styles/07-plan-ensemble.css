@@ -12,6 +12,7 @@
   border-radius: 16px;
   background: var(--page);
   color: var(--ink);
+  --sp-wall: light-dark(#5b6470, #aab2bc);
 }
 #metre-workbench .site-plan-dialog[open] {
   display: flex;
@@ -88,9 +89,6 @@
   fill: var(--sm, var(--chip));
   fill-opacity: 0.38;
   stroke: var(--ink);
-}
-#metre-workbench .site-plan-dialog {
-  --sp-wall: light-dark(#5b6470, #aab2bc);
 }
 #metre-workbench .sp-layer-walls,
 #metre-workbench .sp-layer-open,
@@ -237,5 +235,15 @@
 }
 #metre-workbench .sp-hint.is-note {
   color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── Plan d’ensemble : suite ── */
+#metre-workbench .sp-seg button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--paper);
+  color: var(--sub);
   font-weight: 600;
 }

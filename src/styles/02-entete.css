@@ -52,6 +52,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 10px 30px light-dark(#1a302015, #0005);
+  z-index: 30;
 }
 #metre-workbench .file-dropdown button {
   border: 0;
@@ -66,6 +67,11 @@
 }
 #metre-workbench .undo-bar button {
   font-size: var(--fs-12);
+  background: var(--brand);
+  color: var(--panel);
+  border-color: var(--brand);
+  font-weight: var(--fw-500);
+  padding: 9px 14px;
 }
 #metre-workbench .brandgroup {
   flex-wrap: wrap;
@@ -73,13 +79,7 @@
 #metre-workbench .undo-bar {
   margin: 0;
   border-radius: 0;
-}
-#metre-workbench .undo-bar button {
-  background: var(--brand);
-  color: var(--panel);
-  border-color: var(--brand);
-  font-weight: var(--fw-500);
-  padding: 9px 14px;
+  grid-row: 2;
 }
 #metre-workbench .undo-bar button:hover {
   background: var(--brand);
@@ -87,12 +87,6 @@
 #metre-workbench .undo-bar > span {
   font-weight: 400;
   color: var(--sub);
-}
-#metre-workbench .undo-bar {
-  grid-row: 2;
-}
-#metre-workbench .file-dropdown {
-  z-index: 30;
 }
 /* 0.68.0 : retour à la liste des dossiers, en premier dans le menu. */
 #metre-workbench .file-dropdown > .go-home {
@@ -149,6 +143,9 @@
   background: var(--chip);
   color: var(--sub);
   font-weight: 700;
+  width: 24px;
+  height: 24px;
+  font-size: var(--fs-12);
 }
 #metre-workbench .journey-step[aria-current='step'] .journey-num {
   background: var(--brand);
@@ -167,6 +164,7 @@
   color: var(--sub);
   font-size: var(--fs-12);
   font-weight: 400;
+  display: none;
 }
 #metre-workbench .file-dropdown .danger-text {
   color: var(--danger);
@@ -177,14 +175,6 @@
   margin-top: 8px;
   border-top: 1px solid var(--line);
   padding-top: 10px;
-}
-#metre-workbench .journey-num {
-  width: 24px;
-  height: 24px;
-  font-size: var(--fs-12);
-}
-#metre-workbench .journey-text small {
-  display: none;
 }
 #metre-workbench .journey-text strong {
   font-size: var(--fs-13);
@@ -209,4 +199,30 @@
   top: 8px;
   bottom: 8px;
   border-left: 1px solid var(--line);
+}
+
+/* ── En-tête : logo, étapes, actions, menu Fichier : suite ── */
+#metre-workbench .top {
+  grid-row: 1;
+  padding: 12px 22px;
+  background: var(--bar);
+  gap: 12px;
+}
+/* 0.57.0 : sur tablette, le survol « colle » après un toucher. Le bouton Plan, arrivé sous le
+   doigt après le passage au Bureau, devenait gris clair avec texte blanc (illisible). */
+#metre-workbench .journey-plan:hover:not(:disabled) {
+  background: var(--plan);
+}
+#metre-workbench .steps-sheet .steps-row > span:last-child {
+  text-align: left;
+}
+#metre-workbench .steps-sheet .steps-row b {
+  display: block;
+  font-size: var(--fs-18);
+}
+#metre-workbench .steps-sheet .steps-row.is-done .journey-num {
+  background: var(--ok);
+}
+#metre-workbench .steps-sheet .steps-row.is-current .journey-num {
+  background: var(--brand);
 }

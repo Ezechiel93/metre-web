@@ -1,16 +1,24 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* Photos : appareil, vignettes, visionneuse, annotation.
    Fichier 5/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
+/* Point 7 : « Ce qui part au Bureau » et « Photos de la pièce » : même carte, même titre,
+   même hauteur quand elles sont côte à côte. */
 
 #metre-workbench .visit-photos {
   border: 1px solid var(--line);
   background: var(--panel);
+  margin-top: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
 }
 #metre-workbench .visit-photos h3 {
   text-transform: uppercase;
   color: var(--sub);
   display: flex;
   justify-content: space-between;
+  margin: 0 0 6px;
+  font-size: var(--fs-11);
+  letter-spacing: 0.06em;
 }
 #metre-workbench .visit-photos p {
   margin: 0;
@@ -31,6 +39,7 @@
   overflow: hidden;
   background: var(--paper);
   cursor: pointer;
+  position: relative;
 }
 #metre-workbench .photo-thumb img {
   width: 100%;
@@ -84,6 +93,9 @@
   color: var(--clean);
   font-weight: 600;
 }
+
+/* 0.29.1 (retour AvG tablette) : en vertical, une photo en hauteur prenait tout l'écran et
+   cachait les outils (Annoter, repère, note). Photo limitée à la moitié de l'écran. */
 #metre-workbench .photo-dialog {
   width: min(1100px, 96vw);
   max-height: 92vh;
@@ -92,6 +104,7 @@
   border-radius: 16px;
   background: var(--panel);
   color: var(--ink);
+  overflow-y: auto;
 }
 #metre-workbench .photo-dialog::backdrop {
   background: rgba(10, 14, 20, 0.7);
@@ -157,7 +170,6 @@
 #metre-workbench .photo-actions .trash-action.is-armed {
   color: var(--danger, #b42318);
   font-weight: 700;
-  padding: 0 10px;
 }
 #metre-workbench .photo-frame .marks-svg {
   display: block;
@@ -189,9 +201,6 @@
 #metre-workbench .photo-tool-help {
   margin: 0;
   font-size: var(--fs-12);
-}
-#metre-workbench .photo-thumb {
-  position: relative;
 }
 #metre-workbench .photo-thumb .photo-marked {
   position: absolute;
@@ -432,12 +441,6 @@
   gap: 4px;
 }
 
-/* 0.29.1 (retour AvG tablette) : en vertical, une photo en hauteur prenait tout l'écran et
-   cachait les outils (Annoter, repère, note). Photo limitée à la moitié de l'écran. */
-#metre-workbench .photo-dialog {
-  overflow-y: auto;
-}
-
 /* 0.29.2 (AvG « pas pratique ») : pendant l'annotation, seulement la photo et les outils. */
 #metre-workbench .photo-view.is-annotating .photo-q,
 #metre-workbench .photo-view.is-annotating .photo-tags,
@@ -449,18 +452,6 @@
   border-color: #2e9e5b;
   background: #2e9e5b;
   color: #fff;
-}
-/* Point 7 : « Ce qui part au Bureau » et « Photos de la pièce » : même carte, même titre,
-   même hauteur quand elles sont côte à côte. */
-#metre-workbench .visit-photos {
-  margin-top: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-}
-#metre-workbench .visit-photos h3 {
-  margin: 0 0 6px;
-  font-size: var(--fs-11);
-  letter-spacing: 0.06em;
 }
 #metre-workbench .st-photos {
   flex: 1;
@@ -539,4 +530,65 @@
 }
 #metre-workbench .photo-head .photo-key-toggle + .icon-action {
   margin-left: 0;
+}
+
+/* ── Photos : suite ── */
+/* --- 0.12.0 : photos par pièce --- */
+#metre-workbench .photo-btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: var(--fs-16);
+  font-weight: 700;
+  border-radius: 12px;
+  margin-right: 6px;
+}
+#metre-workbench .cam-x {
+  margin-left: auto;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: var(--fs-18);
+}
+#metre-workbench .cam-done {
+  justify-self: end;
+  width: auto;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #1f5fbf;
+  color: #fff;
+  font-size: var(--fs-16);
+  font-weight: 700;
+}
+#metre-workbench .cam-alt {
+  width: auto;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: var(--fs-12);
+  text-decoration: underline;
+}
+#metre-workbench .cam-cancel {
+  width: 100%;
+  min-height: 42px;
+}
+#metre-workbench .photo-actions .trash-action.is-armed {
+  width: auto;
+  padding: 0 12px;
+}
+/* « ✓ OK » est le seul bouton pour fermer la photo : toujours visible, même écran bas. */
+#metre-workbench .photo-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 8px;
+  background: var(--paper);
 }

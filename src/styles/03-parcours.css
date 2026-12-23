@@ -1,57 +1,21 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 /* Mes missions, Mission, Appel client.
    Fichier 3/12, chargé dans l'ordre de index.html (voir docs/architecture.md). */
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench input,
-#metre-workbench select {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  margin-top: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  outline-offset: 2px;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench input:focus,
-#metre-workbench select:focus {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench input[type='checkbox'] {
-  display: inline-block;
-  accent-color: var(--brand);
-  margin: 0;
-  flex: none;
-}
-/* Rangée ici plutôt que dans « base » : doit passer après une règle de ce fichier (ordre d'origine). */
-#metre-workbench .unit-input input {
-  padding: 12px 30px 12px 12px;
-  font-size: var(--fs-19);
-  font-weight: var(--fw-500);
-  font-variant-numeric: tabular-nums;
-  background: var(--paper);
-}
 #metre-workbench .project-identity {
   gap: 18px;
   align-items: end;
-  border-bottom: 1px solid var(--line);
 }
 #metre-workbench .project-identity label {
   flex: 1;
   max-width: 620px;
+  font-size: var(--fs-12);
+  margin: 0;
 }
 #metre-workbench .project-identity input {
   margin-top: 5px;
 }
 #metre-workbench .project-identity > .field-help {
   margin-bottom: 10px;
-}
-#metre-workbench .project-identity label {
-  font-size: var(--fs-12);
-  margin: 0;
 }
 #metre-workbench .project-identity .field-help {
   display: none;
@@ -100,6 +64,7 @@
   background: var(--paper);
   color: var(--ink);
   text-align: left;
+  border-left-width: 6px;
 }
 #metre-workbench .mission-card[aria-current='true'] {
   border-color: var(--brand);
@@ -163,9 +128,6 @@
   margin: 10px 0 -4px;
   font-size: var(--fs-14);
   color: var(--sub);
-}
-#metre-workbench .mission-card {
-  border-left-width: 6px;
 }
 #metre-workbench .mission-card.is-suies {
   border-left-color: #5a3b22;
@@ -255,4 +217,23 @@
   font: inherit;
   font-size: var(--fs-14);
   resize: vertical;
+}
+
+/* ── Mes missions, Mission, Appel client : suite ── */
+#metre-workbench #mw-height-details > .check,
+#metre-workbench #mw-ceiling-details > .check {
+  display: flex;
+  min-height: 40px;
+  margin: 14px 0 10px;
+  gap: 10px;
+  line-height: 1.5;
+}
+#metre-workbench .page-head h2 {
+  font-size: var(--fs-30);
+  letter-spacing: -0.6px;
+  margin: 0 0 4px;
+}
+/* 0.32.0 : carte Mission remplie = une ligne + « Modifier ». */
+#metre-workbench .page-card.is-folded > :not(.card-title, .card-fold) {
+  display: none !important;
 }
