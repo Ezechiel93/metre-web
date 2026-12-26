@@ -166,6 +166,38 @@ function keepFieldVisible(el) {
   if (box.bottom > bottom) window.scrollBy(0, box.bottom - bottom);
   else if (first < top) window.scrollBy(0, first - top);
 }
+// 0.73.3 : premier toucher après une saisie. Quitter un champ valide sa valeur, ce qui redessine
+// les boutons et peut faire bouger la page ; si cela arrive entre l'appui et le clic, le bouton
+// visé n'est plus sous le doigt et le toucher est perdu. On valide donc au moment du clic.
+const tapTarget = (e) => {
+  const b = e.target.closest?.('button, summary');
+  if (!b || pad.contains(b)) return null;
+  // Mode note : les constats gardent la note active (voir setupNoteMode).
+  if (root.classList.contains('note-mode') && b.closest('label')?.contains(q('#mw-room-notes')))
+    return null;
+  return b;
+};
+function setupFirstTap() {
+  root.addEventListener(
+    'mousedown',
+    (e) => {
+      if ((typing(document.activeElement) || !pad.hidden) && tapTarget(e)) e.preventDefault();
+    },
+    true,
+  );
+  root.addEventListener(
+    'click',
+    (e) => {
+      if (!tapTarget(e)) return;
+      if (!pad.hidden) {
+        padCommit();
+        padClose();
+      }
+      if (typing(document.activeElement)) document.activeElement.blur();
+    },
+    true,
+  );
+}
 // Le mur en cours de saisie est marqué sur le plan.
 let wallInFocus = '';
 // Longueur = murs A et C, largeur = murs B et D (rectangle) ; sinon la lettre du champ.
@@ -821,6 +853,7 @@ function setupVisit() {
     if (root.classList.contains('kb-open')) requestAnimationFrame(() => keepFieldVisible(e.target));
     markWall(e.target);
   });
+  setupFirstTap();
   root.addEventListener('focusout', () =>
     setTimeout(() => {
       keyboardCheck();
@@ -1251,6 +1284,7 @@ function setupPad() {
     'pointerdown',
     (e) => {
       if (pad.hidden || pad.contains(e.target)) return;
+      if (tapTarget(e)) return; // un bouton : la valeur est validée au clic (setupFirstTap)
       if (e.target.closest?.(numSel()) && e.pointerType !== 'mouse') return;
       padCommit();
       padClose();

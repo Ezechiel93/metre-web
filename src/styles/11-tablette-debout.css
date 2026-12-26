@@ -760,11 +760,14 @@
     border-top: 1px solid var(--line);
     background: var(--page);
   }
-  /* Pendant la saisie, la barre laisse la place au clavier. */
+  /* Pendant la saisie, la barre laisse la place au clavier : elle va en bas de la page, dans la
+     place déjà réservée. La hauteur de la page ne change pas, donc rien ne bouge sous le doigt
+     quand on quitte le champ (0.73.3 : le premier toucher était perdu). */
+  #metre-workbench.is-tablet .journey-page:has(:is(input, textarea):focus) .page-wrap {
+    position: relative;
+  }
   #metre-workbench.is-tablet .journey-page:has(:is(input, textarea):focus) .page-actions {
-    position: static;
-    padding: 0;
-    border: 0;
+    position: absolute;
   }
   #metre-workbench.is-tablet .journey-page :is(input, textarea):not([type='checkbox']) {
     min-height: 48px;
@@ -2878,7 +2881,8 @@
     color: var(--ink);
     text-align: left;
   }
-  #metre-workbench.is-tablet[data-step='bureau'] .bureau {
+  /* Place de la barre du bas, après le dernier élément de la page. */
+  #metre-workbench.is-tablet[data-step='bureau'] #mw-pane-summary {
     padding-bottom: 96px;
   }
   #metre-workbench.is-tablet[data-step='bureau'] .bureau-bar {

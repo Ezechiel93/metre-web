@@ -681,8 +681,8 @@ function renderReportFor() {
     '<p class="muted rp-for-hint">' +
     (photos.length
       ? auto
-        ? 'Choisies automatiquement (pièces les plus touchées). Pour choisir : touche l’étoile ☆ d’une photo dans la Visite.'
-        : 'Pour changer : touche l’étoile d’une photo dans la Visite.'
+        ? 'Choisies automatiquement (pièces les plus touchées). Pour choisir : touchez l’étoile ☆ d’une photo dans la Visite.'
+        : 'Pour changer : touchez l’étoile d’une photo dans la Visite.'
       : 'Aucune photo dans ce dossier : la page 1 n’en aura pas.') +
     '</p><button type="button" class="primary rp-for-go cursor-interaction" data-rp-for="go"' +
     (todo.length ? '' : ' disabled') +

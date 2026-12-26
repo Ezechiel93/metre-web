@@ -262,3 +262,8 @@
 #metre-workbench.is-short .shell > aside select {
   padding-inline: 8px 2px;
 }
+/* « 4 murs » : zone à toucher de 40 px, sans changer l'aspect ni la hauteur de la ligne. */
+#metre-workbench.is-short[data-step='visite'] #mw-surfaces .walls-toggle {
+  margin-block: -10px;
+  padding-block: 12px;
+}
