@@ -1866,7 +1866,8 @@
 }
 #metre-workbench .room-line {
   display: grid;
-  grid-template-columns: 82px minmax(70px, auto) 1fr auto;
+  /* 0.73.1 : « Décontaminer » tient en entier (82 px le faisait passer sur « Sol »). */
+  grid-template-columns: minmax(118px, max-content) minmax(70px, auto) 1fr auto;
   align-items: center;
   gap: 10px;
   padding: 8px 12px;

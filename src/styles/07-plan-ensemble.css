@@ -205,16 +205,8 @@
 #metre-workbench .sp-ghost {
   cursor: not-allowed;
 }
-#metre-workbench .sp-ghost text,
-#metre-workbench .sp-layer-under {
+#metre-workbench .sp-ghost text {
   pointer-events: none;
-}
-#metre-workbench .sp-under-toggle {
-  color: #6a3fc9;
-  border-color: #6a3fc9;
-}
-#metre-workbench .sp-under-toggle.on {
-  background: light-dark(#efe9fb, #2c2340);
 }
 #metre-workbench .sp-op-name {
   font-size: var(--fs-14);

@@ -343,7 +343,8 @@ function reportHtml(p, audience = 'expert') {
     (audience === 'assure' ? attentionBox(p, rooms, mission) : '') +
     // 0.45.0 (audit du PDF) : notes de l'appel avant le tableau, pour qu'elles ne partent pas
     // seules sur une page 2 presque vide.
-    (appel.notes.trim()
+    // 0.73.1 : notes internes (clés, digicode…), réservées à la version Expert.
+    (audience === 'expert' && appel.notes.trim()
       ? '<h2>Notes de l’appel</h2><p class="rp-note">' + esc(appel.notes.trim()) + '</p>'
       : '') +
     '<h2>Pièces visitées · ce qui est à faire</h2>' +
@@ -643,7 +644,15 @@ function reportHtml(p, audience = 'expert') {
                 : [],
             )
             .join(' · ') +
-          '</p>'
+          '</p>' +
+          // 0.73.1 : le plan d'une pièce en L ne porte que les lettres des murs.
+          (x.r.shape === 'l'
+            ? '<p class="rp-refline"><b>Longueurs</b> ' +
+              C.lWallValues(x.r)
+                .map((v, i) => String.fromCharCode(65 + i) + ' ' + esc(fmt(v)) + ' m')
+                .join(' · ') +
+              '</p>'
+            : '')
         : '';
     const planBox = stair
       ? '<div class="rp-plan rp-plan-big rp-stair-sketch">' + stairSketchSvg(x.r) + '</div>'

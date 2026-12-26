@@ -180,7 +180,7 @@ function renderBureau(p) {
   const alert = asks.length
     ? '<div class="bureau-alert" role="status"><span class="bureau-alert-mark" aria-hidden="true">!</span><span><b>À compléter avant le devis</b> : ' +
       asks.join(', ') +
-      '.</span>' +
+      '</span>' +
       fix(
         first,
         'Compléter ' + esc(first.r.name) + ' →',
