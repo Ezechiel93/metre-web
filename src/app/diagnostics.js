@@ -21,6 +21,14 @@ function humSurfaces(r) {
 function renderHumidite(r) {
   const list = r.humidite || [],
     keys = humSurfaces(r);
+  q('#mw-assechement').innerHTML =
+    '<button type="button" class="chip cursor-interaction" data-constat="' +
+    ASSECHEMENT +
+    '" aria-pressed="' +
+    noteHas(r.notes, ASSECHEMENT) +
+    '">' +
+    ASSECHEMENT +
+    '</button>';
   if (!keys.includes(humSurface)) humSurface = keys[0];
   q('#mw-hum-list').innerHTML = list.length
     ? '<table class="hum-table"><thead><tr><th>N°</th><th>Où</th><th class="number">Valeur</th><th><span class="sr-only">Supprimer</span></th></tr></thead><tbody>' +

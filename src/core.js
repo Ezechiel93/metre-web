@@ -2304,6 +2304,10 @@ const MetreCore = (() => {
     'acces',
     'stationnement',
     'benne',
+    // 0.72.0 (AvG 23/12) : camion déchets (une autre prestation que la benne) et mesures
+    // conservatoires demandées (plusieurs choix, gardés en texte : « Bâchage, Étaiement »).
+    'camion',
+    'conservatoires',
   ];
   // Conditions d'intervention : [champ, libellé, choix]. Rien d'obligatoire ; ce qui reste
   // vide est rappelé en fin de visite.
@@ -2313,7 +2317,29 @@ const MetreCore = (() => {
     ['acces', 'Accès', ['Facile', 'Étage sans ascenseur', 'Difficile']],
     ['stationnement', 'Stationnement', ['Facile', 'Difficile', 'Impossible']],
     ['benne', 'Benne', ['Possible', 'Impossible', 'À confirmer']],
+    ['camion', 'Camion déchets', ['À prévoir', 'Pas nécessaire', 'À confirmer']],
   ];
+  const CONSERVATOIRES = [
+    'Bâchage',
+    'Étaiement',
+    'Pompage de l’eau',
+    'Mise en sécurité',
+    'Fermeture provisoire',
+    'Aucune',
+  ];
+  const conservatoiresOf = (a) => {
+    const saved = String(a?.conservatoires || '').split(', ');
+    return CONSERVATOIRES.filter((x) => saved.includes(x));
+  };
+  // « Aucune » et une vraie mesure s'excluent ; retoucher un choix l'enlève.
+  function toggleConservatoire(a, value) {
+    const list = conservatoiresOf(a);
+    if (list.includes(value)) return list.filter((x) => x !== value).join(', ');
+    if (value === 'Aucune') return value;
+    return CONSERVATOIRES.filter((x) => x !== 'Aucune' && (x === value || list.includes(x))).join(
+      ', ',
+    );
+  }
   const conditionsMissing = (a) =>
     CONDITIONS.filter(([k]) => !a[k] || a[k] === 'À confirmer').map(([, label]) => label);
   function tvaHint(a) {
@@ -3083,6 +3109,9 @@ const MetreCore = (() => {
     tvaHint,
     tvaMissing,
     CONDITIONS,
+    CONSERVATOIRES,
+    conservatoiresOf,
+    toggleConservatoire,
     conditionsMissing,
     item,
     volume,

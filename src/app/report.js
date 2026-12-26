@@ -331,6 +331,7 @@ function reportHtml(p, audience = 'expert') {
       ['Occupant', appel.occupant],
       ['Embellissements', appel.embellissements],
       ['Dégâts', appel.degats],
+      ['Mesures conservatoires', appel.conservatoires],
       ['Logement d’habitation', appel.habitation],
       ['Achevé depuis plus de 2 ans', appel.habitation === 'Oui' ? appel.plus2ans : ''],
       ['TVA (indication)', C.tvaHint(appel)],
@@ -739,6 +740,7 @@ const RP_WATCH = [
   ['Accès', 'Accès difficile'],
   ['Manutention', 'Prévoir manutention'],
   ['Manutention', 'Pièce encombrée'],
+  ['Assèchement', ASSECHEMENT, 'À prévoir'],
 ];
 // Encadré « Points d'attention » de la page 1 : seulement ce qui a été saisi (suspicions,
 // constats, déblais, pièces à compléter), rien d'inventé. Absent si rien à signaler.
@@ -780,9 +782,12 @@ function attentionItems(p, rooms, mission) {
         : 'Construction ' + lowerFirst(mission.construction)) +
         ' et déposes prévues : repérage amiante avant travaux à demander si aucun n’est fourni.',
     );
-  for (const [kind, phrase] of RP_WATCH) {
+  // 0.72.0 : mesures conservatoires demandées à l'appel.
+  const urgent = C.conservatoiresOf(C.appelOf(p)).filter((x) => x !== 'Aucune');
+  if (urgent.length) add('Mesures conservatoires', 'Demandées', urgent.join(', ') + '.');
+  for (const [kind, phrase, status = 'À vérifier'] of RP_WATCH) {
     const where = rooms.filter((x) => noteHas(rpNotes(x.r), phrase)).map((x) => x.r.name);
-    if (where.length) add(kind, 'À vérifier', phrase + ' : ' + where.join(', ') + '.');
+    if (where.length) add(kind, status, phrase + ' : ' + where.join(', ') + '.');
   }
   const deb = rooms
     .map((x) => [x.r.name, rpDeblais(x.r).reduce((a, d) => a + d.qty, 0)])

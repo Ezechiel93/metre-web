@@ -64,6 +64,17 @@ async function copyText(text) {
     return ok;
   }
 }
+// 0.72.0 (AvG 23/12) : prestations qui ne se lisent pas dans les m², rappelées pour le devis.
+function prestationsHtml(p, rows) {
+  const a = C.appelOf(p),
+    urgent = C.conservatoiresOf(a).filter((x) => x !== 'Aucune'),
+    dry = rows.filter((x) => noteHas(x.r.notes, ASSECHEMENT)).map((x) => x.r.name),
+    out = [];
+  if (urgent.length) out.push('mesures conservatoires (' + urgent.map(lowerFirst).join(', ') + ')');
+  if (dry.length) out.push('assèchement (' + dry.join(', ') + ')');
+  if (a.camion === 'À prévoir') out.push('camion déchets');
+  return out.length ? '<p><b>À prévoir au devis :</b> ' + esc(out.join(' · ')) + '</p>' : '';
+}
 function renderBureau(p) {
   const rows = [];
   for (const b of p.buildings)
@@ -112,7 +123,9 @@ function renderBureau(p) {
         .filter(Boolean)
         .join(' · '),
     ) +
-    '</p></div><div class="bureau-actions" id="mw-bureau-actions">' +
+    '</p>' +
+    prestationsHtml(p, rows) +
+    '</div><div class="bureau-actions" id="mw-bureau-actions">' +
     // 0.43.0 (audit ergonomie, lot 3) : sur la tablette, ces boutons s'ouvrent en feuille du
     // bas depuis « Exporter ⌄ », l'export devis en premier, chacun avec une ligne d'aide.
     '<div class="sheet-head export-head"><b>Exporter</b><button type="button" class="primary cursor-interaction" data-export-close>✓ OK</button></div>' +

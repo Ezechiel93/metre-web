@@ -368,6 +368,12 @@ function renderJourney() {
     q('#mw-embel-wrap').hidden = a.occupant !== 'Locataire';
     q('#mw-embel').innerHTML = chipButtons('embellissements', C.OUI_NON, a.embellissements);
     q('#mw-degats').innerHTML = chipButtons('degats', C.OUI_NON, a.degats);
+    q('#mw-conservatoires').innerHTML = chipButtons(
+      'conservatoires',
+      C.CONSERVATOIRES,
+      C.conservatoiresOf(a),
+      true,
+    );
     q('#mw-habitation').innerHTML = chipButtons('habitation', C.OUI_NON, a.habitation);
     q('#mw-plus2ans-wrap').hidden = a.habitation !== 'Oui';
     q('#mw-plus2ans').innerHTML = chipButtons('plus2ans', C.OUI_NON, a.plus2ans);
@@ -581,6 +587,8 @@ function setupJourney() {
         ].includes(field)
       )
         setMission(field, C.missionOf(p)[field] === value ? '' : value);
+      else if (field === 'conservatoires')
+        setAppel(field, C.toggleConservatoire(C.appelOf(p), value));
       else setAppel(field, C.appelOf(p)[field] === value ? '' : value);
     }),
   );
