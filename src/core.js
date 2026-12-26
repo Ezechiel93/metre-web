@@ -1772,6 +1772,7 @@ const MetreCore = (() => {
       ...(x.mission !== undefined ? { mission: parseMission(x.mission) } : {}),
       ...(x.appel !== undefined ? { appel: parseAppel(x.appel) } : {}),
       ...(x.depart !== undefined ? { depart: parseDepart(x.depart) } : {}),
+      ...(x.moyens !== undefined ? { moyens: parseMoyens(x.moyens) } : {}),
       ...(x.synthese !== undefined ? { synthese: parseSynthese(x.synthese) } : {}),
       updatedAt: new Date().toISOString(),
       buildings: x.buildings.map((b) => {
@@ -2289,6 +2290,58 @@ const MetreCore = (() => {
     for (const k of DEPART_ITEMS) if (v[k] === true) r[k] = true;
     return r;
   }
+  // 0.73.0 (AvG 26/12) : moyens à prévoir pour le devis (estimation interne, facultative).
+  // Jamais dans le rapport PDF ni les CSV ; suit le dossier dans les sauvegardes.
+  const MATERIELS = [
+    'Aspirateur HEPA',
+    'Monobrosse',
+    'Extracteur d’air',
+    'Déshumidificateur',
+    'Échafaudage',
+    'Nacelle',
+    'Groupe électrogène',
+  ];
+  const MAX_MOYENS = { personnes: 50, jours: 365 };
+  const MAX_MATERIEL = 30;
+  // Ajoute un matériel : la casse ne crée pas de doublon, le nom de la liste l'emporte.
+  function addMateriel(list, value) {
+    const name = String(value).replace(/\s+/g, ' ').trim().slice(0, 60),
+      same = (x) => x.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr');
+    if (!name || list.some(same) || list.length >= MAX_MATERIEL) return list;
+    return [...list, MATERIELS.find(same) || name];
+  }
+  // Boutons − et + : personnes une par une ; jours par demi-journée jusqu'à 2, puis un par un.
+  // Sous le minimum, la valeur redevient vide (null), jamais zéro.
+  function stepMoyens(key, value, dir) {
+    const v = value || 0,
+      half = key === 'jours' && (dir > 0 ? v < 2 : v <= 2),
+      next = v + dir * (half ? 0.5 : 1);
+    return next > 0 ? Math.min(next, MAX_MOYENS[key]) : null;
+  }
+  function parseMoyens(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Moyens à prévoir invalides.');
+    const number = (key, unit) => {
+      const n = v[key];
+      if (n === undefined || n === null) return null;
+      if (typeof n !== 'number' || !(n > 0) || n > MAX_MOYENS[key] || !Number.isInteger(n / unit))
+        throw Error('Moyens à prévoir invalides.');
+      return n;
+    };
+    const list = v.materiel ?? [];
+    if (
+      !Array.isArray(list) ||
+      list.length > MAX_MATERIEL ||
+      list.some((x) => typeof x !== 'string' || x.length > 60)
+    )
+      throw Error('Moyens à prévoir invalides.');
+    return {
+      personnes: number('personnes', 1),
+      jours: number('jours', 0.5),
+      materiel: list.reduce(addMateriel, []),
+    };
+  }
+  const moyensOf = (p) => parseMoyens(p?.moyens ?? {});
+  const moyensEmpty = (m) => !m.personnes && !m.jours && !m.materiel.length;
   // 0.37.0 (AvG, lot D) : logement d'habitation, achevé depuis plus de 2 ans (Oui / Non /
   // À vérifier). Simple indication de TVA, jamais obligatoire, aucun prix ni calcul.
   const APPEL_TEXT = [
@@ -3108,6 +3161,11 @@ const MetreCore = (() => {
     appelOf,
     tvaHint,
     tvaMissing,
+    MATERIELS,
+    addMateriel,
+    stepMoyens,
+    moyensOf,
+    moyensEmpty,
     CONDITIONS,
     CONSERVATOIRES,
     conservatoiresOf,
