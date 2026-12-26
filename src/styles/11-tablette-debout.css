@@ -2043,7 +2043,7 @@
   /* Surfaces : « Murs » comme Sol et Plafond, mêmes bords, « 4 murs » en vrai bouton. */
   #metre-workbench.is-tablet[data-step='visite'] #mw-surfaces .surface-tile.is-compact.all-walls {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'name area tog act' 'mat mat mat act';
+    grid-template-areas: 'name area tog act' 'mat mat mat act' 'susp susp susp susp';
     padding: 10px 2px;
     border-radius: 0;
     background: none;

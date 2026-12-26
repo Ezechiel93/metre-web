@@ -539,10 +539,8 @@ function planCoteCanvas(p, b, f) {
   // ── Bandeau : titre, dossier, surface totale à droite ──
   const measured = items.filter((x) => x.fp.measured && x.r.shape !== 'stair'),
     plural = measured.length > 1 ? 's' : '',
-    total = measured.reduce((s, it) => {
-      const m = C.measure(it.r);
-      return s + (Number.isFinite(m.area) ? m.area : 0);
-    }, 0),
+    floors = measured.map((it) => C.measure(it.r).area).filter((v) => Number.isFinite(v)),
+    total = floors.reduce((s, v) => s + v, 0),
     totalW = 330;
   c.fillStyle = PC_INK.navy;
   c.fillRect(0, 0, W, PC_HEAD);
@@ -571,7 +569,15 @@ function planCoteCanvas(p, b, f) {
   font(17, 700);
   c.fillText('SURFACE TOTALE RELEVÉE', W - M, 46);
   font(17);
-  c.fillText('Sols / ' + measured.length + ' pièce' + plural + ' uniquement', W - M, 126);
+  // Une pièce sans surface de sol confirmée n'est pas dans le total : on le dit.
+  c.fillText(
+    'Sols / ' +
+      (floors.length < measured.length ? floors.length + ' pièces sur ' : '') +
+      measured.length +
+      (floors.length < measured.length ? '' : ' pièce' + plural + ' uniquement'),
+    W - M,
+    126,
+  );
   c.globalAlpha = 1;
   font(48, 800);
   c.fillText(fmt(total) + ' m²', W - M, 98);

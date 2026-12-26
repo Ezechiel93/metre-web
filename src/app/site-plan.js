@@ -575,6 +575,34 @@ function spLabelTop(pts, x, top, half, tall, marks, it, rad) {
     .sort((a, b) => Math.abs(a - top) - Math.abs(b - top));
   return spots.length ? spots[0] : top;
 }
+// 0.73.2 : dans une petite pièce, le nom n'a pas la place de se décaler : le repère rapetisse, puis
+// le texte aussi, puis les m² s'effacent (ils sont dans la fiche). bare = hauteur du nom seul.
+const SP_SMALL = 0.65;
+function spLabelFit(pts, lb, half, tall, bare, marks, it, rad) {
+  const over = (top, h, t, r) =>
+    marks.flatMap((m, i) => {
+      const mx = m.x - it.x,
+        my = m.y - it.y;
+      return mx + r < lb.x - h || mx - r > lb.x + h || my + r <= top || my - r >= top + t
+        ? []
+        : [i];
+    });
+  const near = over(lb.y - tall / 2, half, tall, rad);
+  for (const [mark, text, sub] of [
+    [1, 1, true],
+    [SP_SMALL, 1, true],
+    [SP_SMALL, 0.85, true],
+    [SP_SMALL, 0.75, true],
+    [SP_SMALL, 0.85, false],
+    [SP_SMALL, 0.75, false],
+  ]) {
+    const h = half * text,
+      t = (sub ? tall : bare) * text,
+      top = spLabelTop(pts, lb.x, lb.y - t / 2, h, t, marks, it, rad * mark);
+    if (!over(top, h, t, rad * mark).length) return { top, mark, text, sub, near };
+  }
+  return { top: lb.y - tall / 2, mark: SP_SMALL, text: 1, sub: true, near };
+}
 function sitePlanContent(f, opts = {}) {
   const items = C.planLayout(f),
     marks = f.marks || [],
@@ -593,7 +621,8 @@ function sitePlanContent(f, opts = {}) {
     rooms = [],
     openings = [],
     labels = [],
-    hits = [];
+    hits = [],
+    smallMarks = new Set();
   const at = (it, cls, body, extra = '') =>
     '<g class="' +
     cls +
@@ -747,7 +776,20 @@ function sitePlanContent(f, opts = {}) {
         ...lb.lines.map((l) => l.length * lb.nameFs * 0.32),
         sub.length * lb.subFs * 0.3,
       ),
-      top = spLabelTop(pts, lb.x, lb.y - tall / 2, half, tall, marks, it, spMarkRadius(fs));
+      fit = spLabelFit(
+        pts,
+        lb,
+        half,
+        tall,
+        lb.lines.length * lb.nameFs * 1.25,
+        marks,
+        it,
+        spMarkRadius(fs),
+      ),
+      top = fit.top;
+    lb.nameFs *= fit.text;
+    lb.subFs *= fit.text;
+    if (fit.mark < 1) fit.near.forEach((i) => smallMarks.add(i));
     labels.push(
       at(
         it,
@@ -768,7 +810,7 @@ function sitePlanContent(f, opts = {}) {
               '</text>',
           )
           .join('') +
-          (sub
+          (sub && fit.sub
             ? '<text class="sp-sub" x="' +
               spNum(lb.x) +
               '" y="' +
@@ -786,7 +828,7 @@ function sitePlanContent(f, opts = {}) {
   }
   const markOut = marks.map((mk, i) => {
     const k = SP_MARK[mk.kind],
-      rad = spMarkRadius(fs);
+      rad = spMarkRadius(fs) * (smallMarks.has(i) ? SP_SMALL : 1);
     return (
       '<g class="sp-mark' +
       (opts.selMark === i ? ' is-sel' : '') +
