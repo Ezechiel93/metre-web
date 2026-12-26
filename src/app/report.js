@@ -22,7 +22,7 @@ const rpFamily = (l) => {
     ? 'walls'
     : /^floor([SP]_|$)/.test(k)
       ? 'floor'
-      : /^ceiling([SP]_|$)/.test(k)
+      : /^ceiling([SP]_|\d+$|$)/.test(k)
         ? 'ceiling'
         : '';
 };
@@ -645,10 +645,10 @@ function reportHtml(p, audience = 'expert') {
             )
             .join(' · ') +
           '</p>' +
-          // 0.73.1 : le plan d'une pièce en L ne porte que les lettres des murs.
-          (x.r.shape === 'l'
+          // 0.73.1 : le plan d'une pièce en L (ou de travers) ne porte que les lettres des murs.
+          (x.r.shape === 'l' || (C.quadMode(x.r) && x.r.quadWalls.every((v) => v > 0))
             ? '<p class="rp-refline"><b>Longueurs</b> ' +
-              C.lWallValues(x.r)
+              (x.r.shape === 'l' ? C.lWallValues(x.r) : x.r.quadWalls)
                 .map((v, i) => String.fromCharCode(65 + i) + ' ' + esc(fmt(v)) + ' m')
                 .join(' · ') +
               '</p>'

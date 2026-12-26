@@ -456,7 +456,7 @@ html[data-theme='dark'] {
 #metre-workbench .s3 {
   --sm: light-dark(#c62d1f, #ff7b6e);
   --sm-soft: light-dark(#fbdcd8, #43201c);
-  --sm-on: #fff;
+  --sm-on: light-dark(#fff, #1d0f0c);
 }
 #metre-workbench .s4 {
   --sm: light-dark(#3b2420, #e7d6d2);

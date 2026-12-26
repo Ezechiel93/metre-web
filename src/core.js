@@ -2839,7 +2839,15 @@ const MetreCore = (() => {
     );
   }
   function csvCell(v) {
-    let s = typeof v === 'number' ? v.toFixed(2).replace('.', ',') : String(v ?? '');
+    // Même arrondi que l'écran et le PDF (5,25 × 2,98 = 15,65, pas 15,64).
+    let s =
+      typeof v === 'number'
+        ? v.toLocaleString('fr-FR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+            useGrouping: false,
+          })
+        : String(v ?? '');
     if (typeof v === 'string' && /^[\s]*[=+@-]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   }

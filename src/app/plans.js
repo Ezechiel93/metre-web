@@ -79,7 +79,7 @@ function renderLPlan(r, m, svg, width) {
       points[0][1] +
       '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5 4"/><text x="' +
       width / 2 +
-      '" y="230" text-anchor="middle">Pointillés : écart de fermeture, pas un mur</text>';
+      '" y="239" text-anchor="middle">Pointillés : écart de fermeture, pas un mur</text>';
   const sign = orientation === 1 || orientation === 2 ? -1 : 1;
   path.slice(0, -1).forEach(([x, y], i) => {
     const b = path[i + 1],
