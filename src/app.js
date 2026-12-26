@@ -22,6 +22,7 @@ const openAbout = () => {
   setupHeights();
   setupChecks();
   setupDiagnostics();
+  setupMoyens();
   setupVisit();
   setupRoom();
   setupStair();

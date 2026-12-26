@@ -27,6 +27,75 @@
 #metre-workbench .leave-dialog {
   width: min(640px, calc(100vw - 24px));
 }
+/* 0.73.0 : « Moyens à prévoir » (fin de visite et Bureau). */
+#metre-workbench .moyens-fold {
+  margin: 14px 0 10px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#metre-workbench .moyens-fold .fold-t {
+  flex: none;
+}
+#metre-workbench .moyens-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+#metre-workbench .moyens-field {
+  display: grid;
+  gap: 6px;
+}
+#metre-workbench .moyens-step {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+}
+#metre-workbench .moyens-step button {
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: var(--texte-26);
+  font-weight: 600;
+}
+#metre-workbench .moyens-step button:disabled {
+  color: var(--sub);
+  opacity: 0.5;
+}
+#metre-workbench .moyens-step output {
+  display: grid;
+  place-items: center;
+  border: solid var(--line);
+  border-width: 0 1px;
+  font-size: var(--texte-20);
+  font-weight: 700;
+}
+#metre-workbench .moyens-step output.is-empty {
+  color: var(--sub);
+  font-weight: 400;
+}
+#metre-workbench [data-moyens] .fold-chips button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+}
+#metre-workbench [data-moyens] .fold-line button {
+  flex: none;
+}
+#metre-workbench .delete-dialog .moyens-note {
+  margin: 0;
+  color: var(--sub);
+  font-size: var(--texte-13);
+}
 #metre-workbench .about-dialog h3 {
   display: flex;
   align-items: center;

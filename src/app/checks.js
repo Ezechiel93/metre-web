@@ -151,6 +151,8 @@ function openLeave() {
     !cond.length &&
     !backup &&
     departDone(p) &&
+    // 0.73.0 : sans moyens notés, la fenêtre s'ouvre quand même pour les proposer.
+    !C.moyensEmpty(C.moyensOf(p)) &&
     rows.every((x) => !x.asks.length && x.photos)
   )
     return goStep('bureau');
@@ -202,6 +204,7 @@ function openLeave() {
       )
       .join('') +
     '</fieldset>' +
+    moyensFoldHtml(p) +
     // 0.37.0 (AvG, lot D) : jamais bloquant, juste un rappel qui mène à l'appel client.
     (tva
       ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">TVA : logement d’habitation / plus de 2 ans ?</button></p>'

@@ -73,7 +73,16 @@ function prestationsHtml(p, rows) {
   if (urgent.length) out.push('mesures conservatoires (' + urgent.map(lowerFirst).join(', ') + ')');
   if (dry.length) out.push('assèchement (' + dry.join(', ') + ')');
   if (a.camion === 'À prévoir') out.push('camion déchets');
-  return out.length ? '<p><b>À prévoir au devis :</b> ' + esc(out.join(' · ')) + '</p>' : '';
+  // 0.73.0 (AvG 26/12) : moyens notés en fin de visite, à corriger ici si besoin.
+  const moyens = C.moyensOf(p),
+    html = out.map(esc);
+  if (!C.moyensEmpty(moyens))
+    html.push(
+      'moyens (' +
+        esc(moyensText(moyens)) +
+        ') <button type="button" class="link-action moyens-edit cursor-interaction" data-moyens-open aria-label="Modifier les moyens à prévoir">Modifier</button>',
+    );
+  return html.length ? '<p><b>À prévoir au devis :</b> ' + html.join(' · ') + '</p>' : '';
 }
 function renderBureau(p) {
   const rows = [];
