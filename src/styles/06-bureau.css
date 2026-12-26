@@ -203,6 +203,9 @@
 
 /* ── Bureau : suite ── */
 #metre-workbench .bureau-alert .link-action.fix-link:not(.bureau-alert-go) {
+  display: inline;
+  text-align: left;
+  white-space: normal;
   color: inherit;
   font-weight: 400;
 }

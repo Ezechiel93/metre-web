@@ -1569,23 +1569,6 @@ const MetreCore = (() => {
       }
     return out;
   }
-  // Étage juste en dessous, seulement s'il est aligné avec celui-ci par une même cage d'escalier.
-  // « Combles » se pose sur le plus haut étage numéroté.
-  function floorBelow(b, f) {
-    const rank = (x) =>
-      /^combles?$/i.test(String(x.name || '').trim())
-        ? Math.max(0, ...b.floors.map((y) => levelRank(y.name) ?? -Infinity)) + 1
-        : levelRank(x.name);
-    const rf = rank(f);
-    if (rf === null) return null;
-    for (const s of stairLinks(b)) {
-      const set = [s.home, ...s.floors];
-      if (!set.includes(f)) continue;
-      const below = set.find((g) => g !== f && rank(g) === rf - 1);
-      if (below) return below;
-    }
-    return null;
-  }
   // Pièces de l'étage posées sur le plan : place enregistrée, sinon rangement automatique en
   // rangées sous les pièces déjà placées (comme un tableau, rien n'est enregistré).
   function planLayout(f) {
@@ -1786,7 +1769,6 @@ const MetreCore = (() => {
               id: uid(),
               name: text(f.name),
               ...(f.marks !== undefined ? { marks: parsePlanMarks(f.marks) } : {}),
-              ...(f.under === false ? { under: false } : {}),
               rooms: f.rooms.map((v) => {
                 if (++count > 1000) throw Error('Relevé trop volumineux.');
                 const r = {
@@ -3103,7 +3085,6 @@ const MetreCore = (() => {
     levelRank,
     sameLevel,
     stairLinks,
-    floorBelow,
     stepIssues,
     draftNumber,
     parseDraft,

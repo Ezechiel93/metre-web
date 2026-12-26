@@ -503,7 +503,7 @@ function spVoids(items, print, grid) {
 // print : couleurs fixes pour le PDF.
 // 0.62.0 (AvG 21/12) : étages alignés grâce à l'escalier. La cage d'escalier, rangée sur un
 // étage, apparaît verrouillée au même endroit sur les autres étages qu'elle dessert (repère
-// commun) ; l'étage du dessous se lit en pointillés gris avec ses noms. Rien d'obligatoire :
+// commun). Rien d'obligatoire :
 // sans escalier relié par le nom de ses niveaux, chaque étage reste un plan à part.
 function spAlign(b, f) {
   const ghosts = [];
@@ -512,81 +512,12 @@ function spAlign(b, f) {
       const it = C.planLayout(s.home).find((x) => x.r === s.r);
       if (it) ghosts.push({ ...it, home: s.home });
     }
-  const below = C.floorBelow(b, f);
-  return { ghosts, below, belowItems: below ? C.planLayout(below) : [] };
+  return { ghosts };
 }
-function spAlignSvg(items, taken, fs, opts) {
+function spAlignSvg(fs, opts) {
   const al = opts.align;
-  if (!al) return { under: '', ghosts: '' };
-  const pts = (P) => P.map(([x, y]) => spNum(x) + ',' + spNum(y)).join(' '),
-    ink = opts.print ? '#7c8590' : 'var(--sub)';
-  let under = '';
-  if (opts.under && al.below) {
-    const rk = C.levelRank(al.below.name),
-      tag = '(' + (rk === 0 ? 'RDC' : rk > 0 ? 'R+' + rk : al.below.name || 'dessous') + ')';
-    for (const g of al.ghosts) taken.push([g.x, g.y, g.x + g.w, g.y + g.h]);
-    ((nfs = fs * 0.62),
-      (edges = items
-        .filter((x) => x.fp.measured)
-        .flatMap((x) => x.points.map((a, k) => [a, x.points[(k + 1) % x.points.length]]))),
-      (near = (px, py) =>
-        edges.some(([a, b]) => {
-          const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1,
-            t = Math.max(
-              0,
-              Math.min(1, ((px - a[0]) * (b[0] - a[0]) + (py - a[1]) * (b[1] - a[1])) / l2),
-            );
-          return Math.hypot(px - a[0] - t * (b[0] - a[0]), py - a[1] - t * (b[1] - a[1])) < 0.14;
-        })),
-      (clear = (box) =>
-        !taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]) &&
-        ![box[0], (box[0] + box[2]) / 2, box[2]].some((x) =>
-          [box[1], (box[1] + box[3]) / 2, box[3]].some((y) => near(x, y)),
-        )));
-    under =
-      '<g class="sp-layer-under">' +
-      al.belowItems
-        .map((it) => {
-          const name = (it.r.name || 'Pièce').toLowerCase() + ' ' + tag,
-            half = name.length * nfs * 0.27,
-            xs = it.points.map((q) => q[0]),
-            ys = it.points.map((q) => q[1]),
-            cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-          let text = '';
-          for (const y of [
-            Math.max(...ys) - 0.3,
-            Math.min(...ys) + 0.3 + nfs,
-            (Math.min(...ys) + Math.max(...ys)) / 2,
-          ]) {
-            const box = [cx - half, y - nfs, cx + half, y + nfs * 0.25];
-            if (!spInside([cx, y - nfs / 2], it.points) || !clear(box)) continue;
-            taken.push(box);
-            text =
-              '<text class="sp-under-text" x="' +
-              spNum(cx) +
-              '" y="' +
-              spNum(y) +
-              '" font-size="' +
-              spNum(nfs) +
-              '" text-anchor="middle" font-style="italic" fill="' +
-              ink +
-              '">' +
-              esc(name) +
-              '</text>';
-            break;
-          }
-          return (
-            '<polygon points="' +
-            pts(it.points) +
-            '" fill="none" stroke="' +
-            ink +
-            '" stroke-width="1.6" stroke-dasharray="7 6" vector-effect="non-scaling-stroke"/>' +
-            text
-          );
-        })
-        .join('') +
-      '</g>';
-  }
+  if (!al) return '';
+  const pts = (P) => P.map(([x, y]) => spNum(x) + ',' + spNum(y)).join(' ');
   const violet = '#6a3fc9',
     ghosts = al.ghosts
       .map(
@@ -611,14 +542,38 @@ function spAlignSvg(items, taken, fs, opts) {
           spNum(g.y + g.h / 2 + fs * 0.3) +
           '" font-size="' +
           spNum(fs * 0.85) +
-          '" font-weight="800" text-anchor="middle" fill="' +
+          '" font-weight="800" text-anchor="middle" stroke="#efe9fb" stroke-width="' +
+          spNum(fs * 0.4) +
+          '" stroke-linejoin="round" paint-order="stroke" fill="' +
           violet +
           '">🔒 ' +
           esc(g.r.name && !/^cage d.escalier$/i.test(g.r.name) ? g.r.name : 'Escalier') +
           '</text></g>',
       )
       .join('');
-  return { under, ghosts };
+  return ghosts;
+}
+const spMarkRadius = (fs) => Math.max(0.28, fs * 1.05);
+// 0.73.1 : le nom se décale au-dessus ou au-dessous d'un repère (départ du feu ou des eaux) qui le
+// cacherait, s'il reste dans la pièce ; sinon il ne bouge pas.
+function spLabelTop(pts, x, top, half, tall, marks, it, rad) {
+  const own = marks.map((m) => [m.x - it.x, m.y - it.y]),
+    gap = 0.05,
+    free = (t) =>
+      own.every(
+        ([mx, my]) =>
+          mx + rad < x - half || mx - rad > x + half || my + rad <= t || my - rad >= t + tall,
+      ),
+    inside = (t) =>
+      [x - half, x, x + half].every((px) =>
+        [t - 0.08, t + tall / 2, t + tall + 0.08].every((py) => spInside([px, py], pts)),
+      );
+  if (free(top)) return top;
+  const spots = own
+    .flatMap(([, my]) => [my + rad + gap, my - rad - gap - tall])
+    .filter((t) => free(t) && inside(t))
+    .sort((a, b) => Math.abs(a - top) - Math.abs(b - top));
+  return spots.length ? spots[0] : top;
 }
 function sitePlanContent(f, opts = {}) {
   const items = C.planLayout(f),
@@ -638,10 +593,7 @@ function sitePlanContent(f, opts = {}) {
     rooms = [],
     openings = [],
     labels = [],
-    hits = [],
-    // Boîtes des textes posés (coordonnées absolues), pour que les noms de l'étage du dessous
-    // ne passent jamais sur un texte ni sur un mur de l'étage affiché.
-    taken = [];
+    hits = [];
   const at = (it, cls, body, extra = '') =>
     '<g class="' +
     cls +
@@ -790,17 +742,12 @@ function sitePlanContent(f, opts = {}) {
     // AvG 19/12 : pas de cotes de murs sur le plan d'ensemble (le nom et les m² suffisent).
     const name = r.name || 'Pièce',
       lb = spLabel(pts, it.w, it.h, name, sub, fs, SP_WALL_DRAW / 2 + 0.04),
-      top = lb.y - (lb.lines.length * lb.nameFs * 1.25 + lb.subFs * 1.3) / 2,
+      tall = lb.lines.length * lb.nameFs * 1.25 + lb.subFs * 1.3,
       half = Math.max(
         ...lb.lines.map((l) => l.length * lb.nameFs * 0.32),
         sub.length * lb.subFs * 0.3,
-      );
-    taken.push([
-      it.x + lb.x - half,
-      it.y + top,
-      it.x + lb.x + half,
-      it.y + top + lb.lines.length * lb.nameFs * 1.25 + lb.subFs * 1.3,
-    ]);
+      ),
+      top = spLabelTop(pts, lb.x, lb.y - tall / 2, half, tall, marks, it, spMarkRadius(fs));
     labels.push(
       at(
         it,
@@ -839,7 +786,7 @@ function sitePlanContent(f, opts = {}) {
   }
   const markOut = marks.map((mk, i) => {
     const k = SP_MARK[mk.kind],
-      rad = Math.max(0.28, fs * 1.05);
+      rad = spMarkRadius(fs);
     return (
       '<g class="sp-mark' +
       (opts.selMark === i ? ' is-sel' : '') +
@@ -864,7 +811,7 @@ function sitePlanContent(f, opts = {}) {
       '</text></g>'
     );
   });
-  const { under, ghosts } = spAlignSvg(items, taken, fs, opts);
+  const ghosts = spAlignSvg(fs, opts);
   const overlaps = spOverlaps(items),
     pts = (P) => P.map(([x, y]) => spNum(x) + ',' + spNum(y)).join(' '),
     over = overlaps
@@ -908,7 +855,6 @@ function sitePlanContent(f, opts = {}) {
       '<g class="sp-layer-rooms">' +
       rooms.join('') +
       '</g>' +
-      under +
       (over ? '<g class="sp-layer-over">' + over + '</g>' : '') +
       ghosts +
       '<g class="sp-layer-open">' +
@@ -953,8 +899,8 @@ function sitePlanReportPages(p) {
     for (const f of b.floors) {
       if (!sitePlanUsed(f)) continue;
       const align = spAlign(b, f),
-        { svg, items } = sitePlanContent(f, { print: true, align, under: f.under !== false }),
-        bb = spBounds(spWithAlign(items, align, f), f.marks),
+        { svg, items } = sitePlanContent(f, { print: true, align }),
+        bb = spBounds(items.concat(align.ghosts), f.marks),
         pad = 0.4;
       const place = [
         p.buildings.length > 1 ? placeLabel(p.buildings, b, 'Bâtiment') : '',
@@ -1003,12 +949,8 @@ function spFloor() {
   const { b } = ctx();
   return b?.floors.find((x) => x.id === sitePlan?.fid) || null;
 }
-// Pièces + escalier verrouillé + étage du dessous affiché : ce qu'il faut voir en entier.
-function spWithAlign(items, align, f) {
-  return items.concat(align.ghosts, f.under !== false && align.below ? align.belowItems : []);
-}
 function spFit(f) {
-  const bb = spBounds(spWithAlign(C.planLayout(f), spAlign(ctx().b, f), f), f.marks),
+  const bb = spBounds(C.planLayout(f).concat(spAlign(ctx().b, f).ghosts), f.marks),
     pad = 1;
   sitePlan.userView = false;
   sitePlan.vb = {
@@ -1059,7 +1001,6 @@ function renderSitePlan() {
       selMark: sitePlan.selMark,
       selOp: sitePlan.op?.oid,
       align,
-      under: f.under !== false,
       span: Math.max(vb.w, vb.h) * 0.75,
     }),
     sel = items.find((x) => x.r.id === sitePlan.sel),
@@ -1175,17 +1116,6 @@ function renderSitePlan() {
     '" data-sp-arm="porte" aria-pressed="' +
     (sitePlan.arm === 'porte') +
     '" title="Poser une porte sur un mur : elle est créée dans les deux pièces"><i data-lucide="door-open" aria-hidden="true"></i>Porte</button>' +
-    (align.below
-      ? '<button type="button" class="sp-arm sp-under-toggle cursor-interaction' +
-        (f.under !== false ? ' on' : '') +
-        '" data-sp-under aria-pressed="' +
-        (f.under !== false) +
-        '" title="Afficher en pointillés l’étage du dessous, aligné par l’escalier">' +
-        (f.under !== false ? '● ' : '○ ') +
-        'Étage du dessous : ' +
-        esc(placeLabel(b.floors, align.below, 'Niveau')) +
-        '</button>'
-      : '') +
     (sitePlan.undoTidy
       ? '<button type="button" class="sp-arm cursor-interaction" data-sp-untidy title="Remet les pièces où elles étaient">↶ Annuler</button>'
       : '<button type="button" class="sp-arm cursor-interaction" data-sp-tidy title="Recolle les pièces placées à leurs voisines"><i data-lucide="magnet" aria-hidden="true"></i>Recoller</button>') +
@@ -1890,19 +1820,6 @@ function spClick(e) {
         sdRestore(f, sitePlan.undoDoors);
         sitePlan.undoTidy = null;
         sitePlan.undoDoors = null;
-      },
-      () => {
-        render();
-        renderSitePlan();
-      },
-    );
-    return;
-  }
-  if (d.spUnder !== undefined) {
-    mutate(
-      () => {
-        if (f.under === false) delete f.under;
-        else f.under = false;
       },
       () => {
         render();

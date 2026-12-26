@@ -689,9 +689,9 @@ function renderMobRoom(r) {
     box = q('#mw-mob-room');
   box.innerHTML =
     (piece
-      ? '<span class="mob-room-label">Meubles d’une <b>' +
+      ? '<span class="mob-room-label">Pièce : <b>' +
         esc(piece.nom.toLowerCase()) +
-        '</b> en premier</span><button type="button" class="link-action cursor-interaction" data-mob-type-toggle aria-expanded="' +
+        '</b>, ses meubles en premier</span><button type="button" class="link-action cursor-interaction" data-mob-type-toggle aria-expanded="' +
         mobTypeOpen +
         '">Changer</button>'
       : '<span class="mob-room-label">Quelle pièce ? Les meubles habituels viendront en premier.</span>') +
