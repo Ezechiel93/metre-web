@@ -1280,9 +1280,17 @@
   }
   #metre-workbench.is-tablet[data-step='visite'] .next-room > button:not([hidden]) {
     flex: 1;
+    min-width: 0;
     min-height: 56px;
     font-size: var(--texte-17);
     font-weight: 700;
+  }
+  /* 0.73.4 : un nom de pièce très long poussait « Photo » hors de l'écran. */
+  #metre-workbench.is-tablet[data-step='visite'] .next-room > #mw-next-room:not([hidden]) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* Feuille « Pièces » : une pièce par ligne, les ajouts en dessous. */
   #metre-workbench.is-tablet.rooms-open .shell > aside .side-panel-content {
