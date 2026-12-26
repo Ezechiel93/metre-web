@@ -46,7 +46,9 @@ const MetreCore = (() => {
   const wallKey = (i) => 'wall' + String.fromCharCode(65 + i);
   function lWallValues(r) {
     if (Array.isArray(r.lWalls)) return r.lWalls;
-    return [r.l, Math.max(0, r.w - r.cy), r.cx, r.cy, Math.max(0, r.l - r.cx), r.w];
+    // Arrondi au dixième de millimètre : 2,8 − 0,76 donnait 2,0399999999999996 dans le champ.
+    const moins = (a, b) => Math.max(0, Math.round((a - b) * 10000) / 10000);
+    return [r.l, moins(r.w, r.cy), r.cx, r.cy, moins(r.l, r.cx), r.w];
   }
   function quadMode(r) {
     return ['rect', 'square'].includes(r.shape) && r.quadByWalls === true;
@@ -2868,7 +2870,16 @@ const MetreCore = (() => {
     const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
     return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_MEASURE ? n : 0;
   }
+  // Un fichier abîmé donne une phrase claire, jamais le message technique du navigateur.
   function parseDraft(input) {
+    try {
+      return readDraft(input);
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      throw Error('le fichier est abîmé, une partie du relevé est illisible.');
+    }
+  }
+  function readDraft(input) {
     const raw = typeof input === 'string' ? JSON.parse(input) : copy(input);
     let repaired = 0;
     const fix = (obj, key) => {

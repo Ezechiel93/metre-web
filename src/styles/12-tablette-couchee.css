@@ -264,6 +264,6 @@
 }
 /* « 4 murs » : zone à toucher de 40 px, sans changer l'aspect ni la hauteur de la ligne. */
 #metre-workbench.is-short[data-step='visite'] #mw-surfaces .walls-toggle {
-  margin-block: -10px;
-  padding-block: 12px;
+  margin-block: -10px -4px;
+  padding-block: 12px 6px;
 }
