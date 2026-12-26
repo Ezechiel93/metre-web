@@ -122,8 +122,6 @@ function spreadWallLabels(svg) {
   if (labels.length < 2) return [];
   const shape = svg.querySelector('.outline');
   const pts = shape?.points ? Array.from(shape.points, (p) => [p.x, p.y]) : [];
-  const cx = pts.length ? pts.reduce((a, p) => a + p[0], 0) / pts.length : 0,
-    cy = pts.length ? pts.reduce((a, p) => a + p[1], 0) / pts.length : 0;
   const box = ({ t }) => {
     const x = +t.getAttribute('x'),
       y = +t.getAttribute('y'),
@@ -170,19 +168,16 @@ function spreadWallLabels(svg) {
     }
     return [...out];
   };
-  let crowded = clash();
+  const crowded = clash();
   if (!crowded.length) return [];
   const short = new Set(crowded);
   for (const x of crowded) x.t.textContent = x.m[1];
-  for (let step = 0; step < 8 && (crowded = clash()).length; step++)
-    for (const x of crowded.filter((x, i) => i > 0 || onWall(x))) {
-      const tx = +x.t.getAttribute('x'),
-        ty = +x.t.getAttribute('y'),
-        d = Math.hypot(tx - cx, ty - cy) || 1;
-      x.t.setAttribute('x', tx + ((tx - cx) / d) * 7);
-      x.t.setAttribute('y', ty + ((ty - cy) / d) * 7);
-      x.t.removeAttribute('transform');
-    }
+  const others = [...svg.querySelectorAll('text')].filter((t) => !crowded.some((x) => x.t === t));
+  placeWallLetters(
+    svg,
+    crowded.map((x) => x.t),
+    others.map((t) => box({ t })),
+  );
   return labels.filter((x) => short.has(x) && x.m[2]).map((x) => [x.m[1], x.m[2]]);
 }
 // Pièces du rapport, dans l'ordre du dossier, avec leurs lignes du Bureau (0.54.0 : partagé
@@ -279,7 +274,9 @@ function reportHtml(p, audience = 'expert') {
           '<div class="rp-cell-line"><span class="' +
             (cat === 'À nettoyer' ? 'rp-c' : 'rp-r') +
             '">' +
-            (short
+            // 0.73.5 : « Décontaminer sous-face » élargissait le tableau au-delà de la page, et tout
+            // le PDF était alors imprimé plus petit.
+            (short || sub
               ? cat === 'À nettoyer'
                 ? 'Déc.'
                 : 'Dép.'
@@ -1157,6 +1154,23 @@ function fitSynthesisPage() {
   if (old === null) reportBox.removeAttribute('style');
   else reportBox.setAttribute('style', old);
 }
+// 0.73.5 : une fiche de pièce qui dépasse de quelques lignes laissait une page presque vide. Le
+// plan rapetisse (jusqu'à la moitié) pour que tout tienne sur une page.
+function fitRoomPages() {
+  const old = reportBox.getAttribute('style');
+  reportBox.style.cssText =
+    'display:block;position:absolute;left:-10000px;top:0;width:184mm;visibility:hidden';
+  for (const room of reportBox.querySelectorAll('.rp-room')) {
+    const svg = room.querySelector('.rp-plan-big svg');
+    if (!svg) continue;
+    const mm = room.getBoundingClientRect().width / 184,
+      over = room.getBoundingClientRect().height / mm - 268,
+      tall = svg.getBoundingClientRect().height / mm;
+    if (over > 0 && over <= tall / 2) svg.style.maxHeight = tall - over - 0.5 + 'mm';
+  }
+  if (old === null) reportBox.removeAttribute('style');
+  else reportBox.setAttribute('style', old);
+}
 async function exportReport(kind = 'report', audience = 'expert') {
   const { p } = ctx();
   if (!p) return;
@@ -1185,6 +1199,7 @@ async function exportReport(kind = 'report', audience = 'expert') {
     ),
   );
   fitSynthesisPage();
+  fitRoomPages();
   // 0.54.0 : un PDF par destinataire (« rapport-expert … », « rapport-assure … »).
   const label =
       kind === 'photos'

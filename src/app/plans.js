@@ -370,6 +370,8 @@ function renderFacadePlan(r, m, svg, width) {
     h = Math.max(h1, h2),
     scale = Math.min((width - 110) / l, 130 / h),
     x = (width - l * scale) / 2,
+    // 0.73.5 : façade étroite, H1 et H2 se lisent de chaque côté (l'une sur l'autre au-dessus).
+    beside = l * scale < 170 && x >= 85,
     y = 185;
   svg.setAttribute('aria-label', 'Façade vue de face, H1 à gauche et H2 à droite');
   svg.innerHTML =
@@ -391,16 +393,19 @@ function renderFacadePlan(r, m, svg, width) {
     '" y="215" text-anchor="middle">Longueur : ' +
     (r.l > 0 ? fmt(r.l) + ' m' : 'à saisir') +
     '</text><text x="' +
-    x +
+    (beside ? x - 10 : x) +
     '" y="' +
-    (y - h1 * scale - 12) +
+    (y - h1 * scale + (beside ? 10 : -12)) +
+    (beside ? '" text-anchor="end' : '') +
     '">H1 · ' +
     (valid ? fmt(h1) + ' m' : 'à saisir') +
     '</text><text x="' +
-    (x + l * scale) +
+    (x + l * scale + (beside ? 10 : 0)) +
     '" y="' +
-    (y - h2 * scale - 12) +
-    '" text-anchor="end">H2 · ' +
+    (y - h2 * scale + (beside ? 10 : -12)) +
+    '" text-anchor="' +
+    (beside ? 'start' : 'end') +
+    '">H2 · ' +
     (valid ? fmt(h2) + ' m' : 'à saisir') +
     '</text>';
   q('#mw-perimeter').textContent = valid
@@ -581,14 +586,21 @@ function renderPlanBody(r, m) {
           size +
           '</text>';
     });
+    // 0.73.5 : dans une pièce étroite (couloir), la surface passait sur les murs et sur leurs
+    // longueurs. Elle se lit alors au-dessus du plan.
+    const surface = fmt(m.area) + ' m²',
+      narrow = m.l * scale < surface.length * 9.5 + 10 || m.w * scale < 26;
     markup +=
       '<text x="' +
       width / 2 +
       '" y="' +
-      height / 2 +
-      '" dominant-baseline="central" text-anchor="middle" style="font-size:17px;font-weight:500">' +
-      fmt(m.area) +
-      ' m²</text>';
+      (narrow ? 11 : height / 2) +
+      '" dominant-baseline="central" text-anchor="middle"' +
+      (narrow ? '' : ' style="font-size:17px;font-weight:500"') +
+      '>' +
+      (narrow ? 'Sol : ' : '') +
+      surface +
+      '</text>';
   }
   svg.innerHTML = markup;
   q('#mw-perimeter').textContent = 'Périmètre : ' + fmt(m.perimeter) + ' m';
@@ -604,6 +616,47 @@ function wallLabelParts(t) {
     return [spans[0].textContent.trim(), spans[1].textContent.trim()];
   const m = /^([A-Z])(?:\s*·?\s+(.+?))?$/.exec(t.textContent.trim());
   return m ? [m[1], m[2] || ''] : null;
+}
+// 0.73.5 : la lettre d'un petit mur se pose près de SON mur, à la première place libre : dehors,
+// dedans, puis plus loin. Avant, elle s'éloignait du centre et pouvait finir loin de son mur.
+function placeWallLetters(svg, letters, taken) {
+  const shape = svg.querySelector('.outline, polygon'),
+    pts = shape?.points ? Array.from(shape.points, (p) => [p.x, p.y]) : [];
+  if (pts.length < 3) return;
+  const area = pts.reduce((a, p, i) => {
+      const b = pts[(i + 1) % pts.length];
+      return a + p[0] * b[1] - b[0] * p[1];
+    }, 0),
+    out = area > 0 ? -1 : 1,
+    busy = taken.filter(Boolean);
+  // Part d'une boîte prise par un autre texte ou par un mur (0 = place libre).
+  const cost = (b) =>
+    busy.filter((o) => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]).length * 3 +
+    (pcHitsWalls(b, pts) ? 1 : 0);
+  for (const t of letters) {
+    const i = t.textContent.trim().charCodeAt(0) - 65,
+      a = pts[i],
+      b = pts[(i + 1) % pts.length];
+    if (!a || !b) continue;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      nx = (out * -(b[1] - a[1])) / len,
+      ny = (out * (b[0] - a[0])) / len;
+    let best = null;
+    for (const away of [11, -11, 15, -15, 21, 28, 36])
+      for (const along of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        const x = a[0] + (b[0] - a[0]) * along + nx * away,
+          y = a[1] + (b[1] - a[1]) * along + ny * away,
+          place = [x - 5.5, y - 7, x + 5.5, y + 7],
+          c = cost(place);
+        if (!best || c < best.c) best = { x, y, place, c };
+      }
+    busy.push(best.place);
+    t.setAttribute('x', best.x);
+    t.setAttribute('y', best.y);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('dominant-baseline', 'central');
+    t.removeAttribute('transform');
+  }
 }
 function declutterWallLabels(svg) {
   const labels = [...svg.querySelectorAll('text')]
@@ -631,7 +684,7 @@ function declutterWallLabels(svg) {
       }
     return [...out];
   };
-  let crowded = clash();
+  const crowded = clash();
   if (!crowded.length) return [];
   const short = new Set(crowded);
   for (const x of crowded) {
@@ -639,17 +692,10 @@ function declutterWallLabels(svg) {
     x.t.textContent = x.parts[0];
     if (y !== null) x.t.setAttribute('dominant-baseline', 'middle');
   }
-  const shape = svg.querySelector('.outline, polygon');
-  const pts = shape?.points ? Array.from(shape.points, (p) => [p.x, p.y]) : [];
-  const cx = pts.length ? pts.reduce((a, p) => a + p[0], 0) / pts.length : 0,
-    cy = pts.length ? pts.reduce((a, p) => a + p[1], 0) / pts.length : 0;
-  for (let step = 0; step < 12 && (crowded = clash()).length; step++)
-    for (const x of crowded.slice(1)) {
-      const tx = +x.t.getAttribute('x'),
-        ty = +x.t.getAttribute('y'),
-        d = Math.hypot(tx - cx, ty - cy) || 1;
-      x.t.setAttribute('x', tx + ((tx - cx) / d) * 6);
-      x.t.setAttribute('y', ty + ((ty - cy) / d) * 6);
-    }
+  placeWallLetters(
+    svg,
+    crowded.map((x) => x.t),
+    labels.filter((x) => !short.has(x)).map(box),
+  );
   return labels.filter((x) => short.has(x) && x.parts[1]).map((x) => x.parts);
 }
