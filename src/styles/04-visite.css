@@ -3728,7 +3728,8 @@
   field-sizing: content;
   width: auto;
   min-width: 3ch;
-  max-width: 260px;
+  max-width: 340px;
+  text-overflow: ellipsis;
 }
 #metre-workbench[data-step='visite'] .room-title #mw-room-name:hover,
 #metre-workbench[data-step='visite'] .room-title #mw-room-name:focus {
@@ -4150,6 +4151,24 @@
   grid-template-areas:
     'label label label qty del'
     'units act note note note';
+}
+/* Fenêtre PC étroite : la précision passe à la ligne, sinon la corbeille sort de la carte. */
+@media (max-width: 1240px) {
+  #metre-workbench:not(.is-tablet) .item-row {
+    grid-template-areas:
+      'label label qty del'
+      'units units units units'
+      'note note note note';
+  }
+  #metre-workbench:not(.is-tablet) .item-row.has-act {
+    grid-template-areas:
+      'label label label qty del'
+      'units units units units units'
+      'act note note note note';
+  }
+  #metre-workbench:not(.is-tablet) .item-units {
+    flex-wrap: wrap;
+  }
 }
 #metre-workbench .item-act {
   grid-area: act;
