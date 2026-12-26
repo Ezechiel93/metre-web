@@ -180,6 +180,19 @@
   gap: 2mm;
   white-space: nowrap;
 }
+/* Référence et date à droite du titre : sur une ligne chacune, sauf référence très longue. */
+#mw-report .rp-top > :last-child:not(:first-child) {
+  flex: 0 0 auto;
+  max-width: 45%;
+}
+/* 0.73.5 : ce tableau tient toujours dans la page, sinon tout le PDF s'imprime plus petit. */
+#mw-report .rp-cover .rp-cell-line {
+  gap: 1.2mm;
+  font-size: 8.5pt;
+}
+#mw-report .rp-cover .rp-table :is(th, td) {
+  padding-inline: 1.3mm;
+}
 #mw-report .rp-cell-line + .rp-cell-line {
   margin-top: 1mm;
 }
@@ -321,6 +334,7 @@
   font-weight: 600;
 }
 #mw-report .rp-extras {
+  break-inside: avoid;
   font-size: 9.5pt;
   margin: 3mm 0;
   display: grid;
@@ -516,7 +530,15 @@
   stroke: #c62828;
 }
 #mw-report .rp-stair td small {
+  display: block;
   font-size: 9px;
+  white-space: normal; /* 0.73.5 : le détail des murs élargissait le tableau au-delà de la page */
+}
+#mw-report .rp-stair :is(th, td) {
+  padding-inline: 1.2mm;
+}
+#mw-report .rp-stair th {
+  white-space: normal;
 }
 
 /* ── 0.46.0 (audit du PDF) : points d'attention, déductions, bilan des quantités ── */
@@ -1202,6 +1224,11 @@
 }
 #mw-report .rp-plan-big svg {
   max-height: 54mm;
+}
+/* Jamais une note ou une ligne seule en haut d'une page vide. */
+#mw-report .rp-room > :last-child,
+#mw-report .rp-room > :nth-last-child(2) {
+  break-before: avoid;
 }
 #mw-report .rp-keyph {
   margin: 0;

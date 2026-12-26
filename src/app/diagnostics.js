@@ -92,6 +92,14 @@ function addHumidite() {
     input.focus();
   }
 }
+// Distance d'un point à un mur (segment).
+function segmentGap(p, a, b) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1),
+    u = Math.max(0, Math.min(1, t));
+  return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy);
+}
 // Points sur le plan : sur le mur, répartis s'il y en a plusieurs, légèrement à l'intérieur ;
 // sol et plafond au centre (plafond en cercle vide). Numéros = ordre de saisie.
 function humidityMarkup(r, svg) {
@@ -109,7 +117,26 @@ function humidityMarkup(r, svg) {
     seen = {};
   list.forEach((x) => (count[x.surface] = (count[x.surface] || 0) + 1));
   const mid = list.filter((x) => !/^wall/.test(x.surface)).length;
-  let centre = 0;
+  let centre = 0,
+    base = [cx, cy + 24];
+  // Pièce en L : le centre peut tomber hors de la pièce. Les numéros du sol et du plafond se
+  // mettent alors là où il y a le plus de place, sur la même ligne.
+  if (!spInside(base, pts)) {
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1]),
+      x0 = Math.min(...xs),
+      y0 = Math.min(...ys),
+      dx = (Math.max(...xs) - x0) / 24,
+      dy = (Math.max(...ys) - y0) / 24;
+    let room = -1;
+    for (let i = 1; i < 24; i++)
+      for (let j = 1; j < 24; j++) {
+        const p = [x0 + dx * i, y0 + dy * j];
+        if (!spInside(p, pts)) continue;
+        const gap = Math.min(...pts.map((a, n) => segmentGap(p, a, pts[(n + 1) % pts.length])));
+        if (gap > room) [room, base] = [gap, p];
+      }
+  }
   return list
     .map((x, i) => {
       const k = x.surface,
@@ -126,12 +153,13 @@ function humidityMarkup(r, svg) {
           ny = (b[0] - a[0]) / len;
         px = a[0] + (b[0] - a[0]) * t;
         py = a[1] + (b[1] - a[1]) * t;
-        if (nx * (cx - px) + ny * (cy - py) < 0) [nx, ny] = [-nx, -ny];
+        // Côté intérieur : pour une pièce en L, le centre peut être de l'autre côté du mur.
+        if (!spInside([px + nx * 0.5, py + ny * 0.5], pts)) [nx, ny] = [-nx, -ny];
         px += nx * 13;
         py += ny * 13;
       } else {
-        px = cx + (centre++ - (mid - 1) / 2) * 24;
-        py = cy + 24;
+        px = base[0] + (centre++ - (mid - 1) / 2) * 24;
+        py = base[1];
       }
       return (
         '<g class="hum-pt' +

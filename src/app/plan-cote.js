@@ -433,8 +433,22 @@ function pcPlan(c, items, grid, tags, marks, area) {
       break;
     }
     if (done) continue;
-    const spot = spotFor(38, 38, 4),
-      box = spot || [mid[0] - 19, mid[1] - 19, mid[0] + 19, mid[1] + 19];
+    // Pièce minuscule déjà occupée par un repère d'ouverture : la pastille se met au plus près,
+    // jamais sur un autre texte ni dans une autre pièce.
+    const disc = ([x, y]) => [x - 19, y - 19, x + 19, y + 19],
+      around = [];
+    for (let d = 0; d <= 120; d += 6)
+      for (let a = 0; a < 16; a++)
+        around.push([
+          mid[0] + d * Math.cos((a * Math.PI) / 8),
+          mid[1] + d * Math.sin((a * Math.PI) / 8),
+        ]);
+    const spot =
+        spotFor(38, 38, 4) ||
+        around
+          .map(disc)
+          .find((q) => free(q) && !outlines.some((o) => o !== pts && pcHitsRoom(q, o))),
+      box = spot || disc(mid);
     taken.push(box);
     if (!spot) crowded++;
     numbered.push({
