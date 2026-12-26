@@ -156,6 +156,9 @@ const CONSTATS_CHANTIER = [
   // 0.46.0 : repris dans les « Points d'attention » du rapport.
   'Solidité à vérifier',
 ];
+// 0.72.0 (AvG 23/12) : « Assèchement nécessaire », par pièce. En dégât des eaux, la case est en
+// haut de l'onglet Humidité ; sinon (eau des pompiers…) dans les constats « Chantier ».
+const ASSECHEMENT = 'Assèchement nécessaire';
 const CONSTATS = {
   'Suies / incendie': [
     'Suie grasse',
@@ -189,8 +192,11 @@ function renderConstats(r) {
     q('#mw-room-notes').closest('label').before(box);
   }
   const chosen = C.missionOf(ctx().p).sinistres,
+    chantier = chosen.includes('Dégât des eaux')
+      ? CONSTATS_CHANTIER
+      : [...CONSTATS_CHANTIER, ASSECHEMENT],
     groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]),
-    lists = { Chantier: CONSTATS_CHANTIER, ...CONSTATS },
+    lists = { Chantier: chantier, ...CONSTATS },
     chip = (c) =>
       '<button type="button" class="cursor-interaction" data-constat="' +
       esc(c) +
@@ -1219,7 +1225,7 @@ function setupNoteMode() {
 }
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
 function setupNotes() {
-  q('#mw-pane-notes').addEventListener('click', (e) => {
+  const toggleConstat = (e) => {
     const b = e.target.closest('[data-constat]');
     if (!b) return;
     const phrase = b.dataset.constat;
@@ -1245,7 +1251,9 @@ function setupNotes() {
       ta.value = ctx().r.notes || '';
       ta.setSelectionRange(ta.value.length, ta.value.length);
     }
-  });
+  };
+  q('#mw-pane-notes').addEventListener('click', toggleConstat);
+  q('#mw-assechement').addEventListener('click', toggleConstat);
   setupNoteMode();
   setupDeblais();
   q('#mw-room-notes').addEventListener('input', (e) =>

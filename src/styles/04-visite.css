@@ -4316,3 +4316,7 @@
   position: absolute;
   inset: -16px -14px -8px;
 }
+/* 0.72.0 : « Assèchement nécessaire », en haut de l'onglet Humidité. */
+#metre-workbench .assechement {
+  margin: 0 0 14px;
+}
