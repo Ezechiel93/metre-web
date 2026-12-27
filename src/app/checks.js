@@ -149,6 +149,7 @@ function openLeave() {
   if (
     !tva &&
     !cond.length &&
+    !decisionsTodo(p).length &&
     !backup &&
     departDone(p) &&
     // 0.73.0 : sans moyens notés, la fenêtre s'ouvre quand même pour les proposer.
@@ -190,6 +191,7 @@ function openLeave() {
       )
       .join('') +
     '</ul>' +
+    decideBlockHtml(p) +
     '<fieldset class="leave-check"><legend>Avant de partir</legend>' +
     departItems(p)
       .map(

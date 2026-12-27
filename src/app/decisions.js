@@ -1,0 +1,139 @@
+/* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
+// À décider sur place (0.78.0, AvG 27/12) : mesures conservatoires et manutention, reposées en
+// fin de visite tant qu'elles sont vides ou « À vérifier », puis rappelées au Bureau.
+// Rien d'obligatoire : on peut toujours partir sans répondre.
+// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
+// chargé avant src/app.js ; voir docs/architecture.md.
+
+const decideDialog = document.createElement('dialog');
+// Constat rapide « Prévoir manutention », ou la même phrase tapée à la main (sans le point).
+const MANUTENTION_NOTE = /pr[ée]voir (?:une |de la |la )?manutention/i;
+// Pièces dont les notes demandent déjà une manutention : elles comptent, quoi qu'on réponde.
+const manutentionRooms = (p) => C.roomsIn(p).filter((r) => MANUTENTION_NOTE.test(rpNotes(r)));
+const manutentionOf = (p) => (manutentionRooms(p).length ? 'À prévoir' : C.appelOf(p).manutention);
+const undecided = (v) => !v || v === 'À vérifier';
+// Questions sans réponse : [clé, libellé].
+function decisionsTodo(p) {
+  return [
+    ['conservatoires', 'mesures conservatoires', C.appelOf(p).conservatoires],
+    ['manutention', 'manutention', manutentionOf(p)],
+  ].filter(([, , v]) => undecided(v));
+}
+function decideFieldsHtml(p, keys) {
+  const a = C.appelOf(p),
+    rooms = manutentionRooms(p),
+    chips = (key, values, on, locked) =>
+      '<div class="fold-chips">' +
+      values
+        .map(
+          (v) =>
+            '<button type="button" class="cursor-interaction" data-decide-key="' +
+            key +
+            '" data-value="' +
+            esc(v) +
+            '" aria-pressed="' +
+            on.includes(v) +
+            '"' +
+            (locked ? ' disabled' : '') +
+            '>' +
+            esc(v) +
+            '</button>',
+        )
+        .join('') +
+      '</div>';
+  return keys
+    .map((key) =>
+      key === 'conservatoires'
+        ? '<div role="group" aria-label="Mesures conservatoires"><b>Mesures conservatoires ?</b>' +
+          chips(key, C.CONSERVATOIRES, C.conservatoiresOf(a)) +
+          '</div>'
+        : '<div role="group" aria-label="Manutention"><b>Manutention ?</b>' +
+          (rooms.length
+            ? '<small>Déjà notée dans : ' + esc(rooms.map((r) => r.name).join(', ')) + '</small>'
+            : '') +
+          chips(key, C.MANUTENTION, [manutentionOf(p)], rooms.length > 0) +
+          '</div>',
+    )
+    .join('');
+}
+// Bloc de la fenêtre « Avant de quitter le chantier » : questions sans réponse, et la
+// manutention déjà notée dans une pièce, pour la relire avant de partir.
+function decideBlockHtml(p) {
+  const keys = decisionsTodo(p).map(([k]) => k);
+  if (manutentionRooms(p).length) keys.push('manutention');
+  return keys.length
+    ? '<fieldset class="leave-check leave-decide"><legend>À décider sur place</legend><div data-decide="' +
+        keys.join(' ') +
+        '">' +
+        decideFieldsHtml(p, keys) +
+        '</div></fieldset>'
+    : '';
+}
+// Bureau : ce qui reste à vérifier avant le devis. Un toucher mène à la question.
+function pendingHtml(p) {
+  const a = C.appelOf(p),
+    cond = C.conditionsMissing(a),
+    link = (attr, text) =>
+      '<button type="button" class="link-action fix-link cursor-interaction" ' +
+      attr +
+      '>' +
+      esc(text) +
+      '</button>',
+    out = decisionsTodo(p).map(([k, label]) => link('data-decide-open="' + k + '"', label));
+  // Au-delà de deux, un seul lien : la ligne reste courte.
+  if (cond.length > 2)
+    out.push(link('data-pending="conditions"', 'conditions d’intervention (' + cond.length + ')'));
+  else out.push(...cond.map((x) => link('data-pending="conditions"', lowerFirst(x))));
+  if (C.tvaMissing(a)) out.push(link('data-pending="tva"', 'TVA'));
+  return out.length
+    ? '<p class="bureau-pending"><b>Encore à vérifier :</b> ' + out.join(' · ') + '</p>'
+    : '';
+}
+function openDecide(key) {
+  const { p } = ctx();
+  if (!p) return;
+  decideDialog.innerHTML =
+    '<h3 id="mw-decide-title">Avant le devis</h3><div class="leave-decide" data-decide="' +
+    key +
+    '">' +
+    decideFieldsHtml(p, [key]) +
+    '</div><div class="delete-actions"><button type="button" class="primary cursor-interaction" data-decide-close>✓ OK</button></div>';
+  decideDialog.showModal();
+}
+function decideClick(e) {
+  if (e.target.closest('[data-decide-close]')) return decideDialog.close();
+  const chip = e.target.closest('[data-decide-key]');
+  if (!chip) return;
+  const box = chip.closest('[data-decide]'),
+    key = chip.dataset.decideKey,
+    value = chip.dataset.value,
+    a = C.appelOf(ctx().p);
+  setAppel(
+    key,
+    key === 'conservatoires' ? C.toggleConservatoire(a, value) : a[key] === value ? '' : value,
+  );
+  box.innerHTML = decideFieldsHtml(ctx().p, box.dataset.decide.split(' '));
+  box
+    .querySelector('[data-decide-key="' + key + '"][data-value="' + CSS.escape(value) + '"]')
+    ?.focus({ preventScroll: true });
+}
+
+// Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
+function setupDecisions() {
+  decideDialog.id = 'mw-decide-dialog';
+  decideDialog.className = 'delete-dialog leave-dialog';
+  decideDialog.setAttribute('aria-labelledby', 'mw-decide-title');
+  root.append(decideDialog);
+  for (const d of [leave, decideDialog]) d.addEventListener('click', decideClick);
+  root.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-decide-open]'),
+      pending = e.target.closest('[data-pending]');
+    if (open) openDecide(open.dataset.decideOpen);
+    else if (pending) {
+      goStep('appel');
+      q(pending.dataset.pending === 'tva' ? '#mw-habitation' : '#mw-conditions').scrollIntoView({
+        block: 'center',
+      });
+    }
+  });
+}

@@ -275,7 +275,7 @@ function attentionItems(p, rooms, mission) {
         ' et déposes prévues : repérage amiante avant travaux à demander si aucun n’est fourni.',
     );
   // 0.72.0 : mesures conservatoires demandées à l'appel.
-  const urgent = C.conservatoiresOf(C.appelOf(p)).filter((x) => x !== 'Aucune');
+  const urgent = C.conservatoiresPrevues(C.appelOf(p));
   if (urgent.length) add('Mesures conservatoires', 'Demandées', urgent.join(', ') + '.');
   for (const [kind, phrase, status = 'À vérifier'] of RP_WATCH) {
     const where = rooms.filter((x) => noteHas(rpNotes(x.r), phrase)).map((x) => x.r.name);

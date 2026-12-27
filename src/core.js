@@ -2390,6 +2390,8 @@ const MetreCore = (() => {
     // conservatoires demandées (plusieurs choix, gardés en texte : « Bâchage, Étaiement »).
     'camion',
     'conservatoires',
+    // 0.78.0 (AvG 27/12) : manutention, demandée en fin de visite.
+    'manutention',
   ];
   // Conditions d'intervention : [champ, libellé, choix]. Rien d'obligatoire ; ce qui reste
   // vide est rappelé en fin de visite.
@@ -2408,19 +2410,25 @@ const MetreCore = (() => {
     'Mise en sécurité',
     'Fermeture provisoire',
     'Aucune',
+    'À vérifier', // 0.78.0 : on ne sait pas encore, redemandé en fin de visite et au Bureau
   ];
+  const MANUTENTION = ['À prévoir', 'Pas nécessaire', 'À vérifier'];
   const conservatoiresOf = (a) => {
     const saved = String(a?.conservatoires || '').split(', ');
     return CONSERVATOIRES.filter((x) => saved.includes(x));
   };
-  // « Aucune » et une vraie mesure s'excluent ; retoucher un choix l'enlève.
+  const CONSERVATOIRES_SEULS = ['Aucune', 'À vérifier'];
+  // Vraies mesures seulement, sans « Aucune » ni « À vérifier ».
+  const conservatoiresPrevues = (a) =>
+    conservatoiresOf(a).filter((x) => !CONSERVATOIRES_SEULS.includes(x));
+  // « Aucune » ou « À vérifier » et une vraie mesure s'excluent ; retoucher un choix l'enlève.
   function toggleConservatoire(a, value) {
     const list = conservatoiresOf(a);
     if (list.includes(value)) return list.filter((x) => x !== value).join(', ');
-    if (value === 'Aucune') return value;
-    return CONSERVATOIRES.filter((x) => x !== 'Aucune' && (x === value || list.includes(x))).join(
-      ', ',
-    );
+    if (CONSERVATOIRES_SEULS.includes(value)) return value;
+    return CONSERVATOIRES.filter(
+      (x) => !CONSERVATOIRES_SEULS.includes(x) && (x === value || list.includes(x)),
+    ).join(', ');
   }
   const conditionsMissing = (a) =>
     CONDITIONS.filter(([k]) => !a[k] || a[k] === 'À confirmer').map(([, label]) => label);
@@ -3233,6 +3241,8 @@ const MetreCore = (() => {
     CONDITIONS,
     CONSERVATOIRES,
     conservatoiresOf,
+    conservatoiresPrevues,
+    MANUTENTION,
     toggleConservatoire,
     conditionsMissing,
     item,

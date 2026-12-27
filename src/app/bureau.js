@@ -69,12 +69,19 @@ async function copyText(text) {
 // 0.72.0 (AvG 23/12) : prestations qui ne se lisent pas dans les m², rappelées pour le devis.
 function prestationsHtml(p, rows) {
   const a = C.appelOf(p),
-    urgent = C.conservatoiresOf(a).filter((x) => x !== 'Aucune'),
+    urgent = C.conservatoiresPrevues(a),
     dry = rows.filter((x) => noteHas(x.r.notes, ASSECHEMENT)).map((x) => x.r.name),
     out = [];
   if (urgent.length) out.push('mesures conservatoires (' + urgent.map(lowerFirst).join(', ') + ')');
+  // 0.78.0 (AvG 27/12) : manutention, et eau ou électricité coupée (l'expert n'en parle pas).
+  if (manutentionOf(p) === 'À prévoir') {
+    const where = manutentionRooms(p).map((r) => r.name);
+    out.push('manutention' + (where.length ? ' (' + where.join(', ') + ')' : ''));
+  }
   if (dry.length) out.push('assèchement (' + dry.join(', ') + ')');
   if (a.camion === 'À prévoir') out.push('camion déchets');
+  if (a.eau === 'Coupée') out.push('eau coupée');
+  if (a.electricite === 'Coupée') out.push('électricité coupée');
   // 0.73.0 (AvG 26/12) : moyens notés en fin de visite, à corriger ici si besoin.
   const moyens = C.moyensOf(p),
     html = out.map(esc);
@@ -136,6 +143,7 @@ function renderBureau(p) {
     ) +
     '</p>' +
     prestationsHtml(p, rows) +
+    pendingHtml(p) +
     '</div><div class="bureau-actions" id="mw-bureau-actions">' +
     // 0.43.0 (audit ergonomie, lot 3) : sur la tablette, ces boutons s'ouvrent en feuille du
     // bas depuis « Exporter ⌄ », l'export devis en premier, chacun avec une ligne d'aide.
