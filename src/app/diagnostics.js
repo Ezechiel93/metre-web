@@ -10,7 +10,7 @@
 let humSurface = 'wallA';
 const pct = (v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' %';
 function humSurfaces(r) {
-  if (r.shape === 'stair') return ['floor', 'ceiling'];
+  if (r.shape === 'stair') return stairPlaces(r);
   const g = C.geometry({ ...r, h: 1 });
   const walls = g.error ? 4 : g.lengths.length;
   return [
@@ -21,6 +21,7 @@ function humSurfaces(r) {
 function renderHumidite(r) {
   const list = r.humidite || [],
     keys = humSurfaces(r);
+  renderStairPlaces(r);
   q('#mw-assechement').innerHTML =
     '<button type="button" class="chip cursor-interaction" data-constat="' +
     ASSECHEMENT +
@@ -38,7 +39,7 @@ function renderHumidite(r) {
             '<tr><td><span class="hum-num">' +
             (i + 1) +
             '</span></td><td>' +
-            esc(C.humiditeLabel(x.surface)) +
+            esc(C.humiditeLabel(x.surface, r)) +
             '</td><td class="number"><b>' +
             esc(pct(x.valeur)) +
             '</b></td><td class="number">' +
@@ -62,7 +63,7 @@ function renderHumidite(r) {
         '" aria-pressed="' +
         (k === humSurface) +
         '">' +
-        esc(/^wall/.test(k) ? k.slice(4) : C.humiditeLabel(k)) +
+        esc(/^wall/.test(k) ? k[4] : C.stairPlaceLabel(k, r, true) || C.humiditeLabel(k)) +
         '</button>',
     )
     .join('');
@@ -241,7 +242,10 @@ const suspBadges = (r, key, anyWall = false) =>
   (r.suspicions || [])
     .filter(
       (x) =>
-        x.ou === key || (x.ou === 'walls' && /^wall/.test(key)) || (anyWall && /^wall/.test(x.ou)),
+        x.ou === key ||
+        (x.ou === 'walls' && /^wall/.test(key)) ||
+        (anyWall && /^walls?[A-Z]?$/.test(x.ou)) ||
+        stairSuspOn(r, x.ou, key, anyWall),
     )
     .map(
       (x) =>
@@ -250,14 +254,14 @@ const suspBadges = (r, key, anyWall = false) =>
         '">' +
         esc(x.polluant) +
         ' suspecté' +
-        (anyWall && /^wall[A-Z]$/.test(x.ou) ? ' · mur ' + x.ou.slice(4) : '') +
+        (anyWall && /^wall[A-Z](_|$)/.test(x.ou) ? ' · mur ' + x.ou[4] : '') +
         (x.suite && !x.resultat ? ' · ' + esc(x.suite.toLowerCase()) : '') +
         (x.resultat ? ' · ' + esc(x.resultat.toLowerCase()) : '') +
         '</span> ',
     )
     .join('');
 function suspPlaces(r) {
-  if (r.shape === 'stair') return ['piece', 'floor', 'walls', 'ceiling'];
+  if (r.shape === 'stair') return ['piece', 'niv_' + stLevel(r).lid, ...stairPlaces(r, true)];
   const m = C.measure(r),
     walls = (m.error ? [] : m.rows).filter((x) => /^wall/.test(x.key)).map((x) => x.key);
   return [
@@ -322,7 +326,7 @@ function renderSusp(r) {
               '">' +
               suspTag(y) +
               ' <b>' +
-              esc(C.suspicionOuLabel(y.ou)) +
+              esc(C.suspicionOuLabel(y.ou, r)) +
               '</b> <span>' +
               (suspText(y) || '<i>suite à préciser</i>') +
               '</span></button>' +
@@ -339,7 +343,11 @@ function renderSusp(r) {
         suspChips('polluant', C.POLLUANTS, x.polluant) +
         '</div></div><div class="dde-row"><span>Où</span><div class="chips">' +
         suspChips('ou', suspPlaces(r), x.ou, (k) =>
-          /^wall[A-Z]$/.test(k) ? k.slice(4) : C.suspicionOuLabel(k),
+          /^wall[A-Z](_|$)/.test(k)
+            ? k[4]
+            : /^niv_/.test(k)
+              ? 'Tout le ' + stLevel(r).name
+              : C.stairPlaceLabel(k, r, true) || C.suspicionOuLabel(k),
         ) +
         '</div></div><label>Matériau (facultatif)<input data-susp-field="materiau" maxlength="120" value="' +
         esc(x.materiau) +
@@ -446,7 +454,11 @@ function setupDiagnostics() {
     const x = (r.suspicions || []).find((y) => y.id === suspEdit);
     if (!x) return;
     if (d.suspPhoto !== undefined) {
-      suspPhotoTag = /^(floor|ceiling|wall[A-Z])$/.test(x.ou) ? x.ou : '';
+      suspPhotoTag = /^(floor|ceiling|wall[A-Z]|(floor|ceiling)[SP]_.+|wall[A-Z]_.+|niv_.+)$/.test(
+        x.ou,
+      )
+        ? x.ou
+        : '';
       photoBtn.click();
       return;
     }

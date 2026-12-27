@@ -447,7 +447,7 @@ const LISTS = {
   meubles: { labels: 'mw-meuble-labels', name: 'meuble', max: 100 },
 };
 const wallKeys = () =>
-  C.measure(ctx().r)
+  viewMeasure(ctx().r)
     .rows.filter((x) => /^wall/.test(x.key))
     .map((x) => x.key);
 // Choix dans la liste « Définir le support » : s'applique à la surface, ou à tous les murs.
@@ -526,7 +526,7 @@ function setupSupports() {
   q('#mw-surfaces').addEventListener('click', (e) => {
     if (e.target.closest('[data-walls-toggle]')) {
       const r = ctx().r;
-      const rows = C.measure(r).rows.filter((x) => /^wall/.test(x.key));
+      const rows = viewMeasure(r).rows.filter((x) => /^wall/.test(x.key));
       wallsOpen[r.id] = !wallsUnfolded(r, rows);
       if (!wallsOpen[r.id]) {
         if (/^wall/.test(supportPick || '')) supportPick = null;

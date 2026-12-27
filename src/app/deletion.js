@@ -130,6 +130,7 @@ function undoDeletion() {
     message('Pan de plafond rétabli.');
     return;
   }
+  if (d.kind === 'stairLevel') return undoStairLevel(d);
   if (d.kind === 'angle') {
     const p = projects.find((p) => p.id === d.ids.pid),
       b = p?.buildings.find((b) => b.id === d.ids.bid),

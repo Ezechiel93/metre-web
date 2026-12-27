@@ -26,6 +26,7 @@ const openAbout = () => {
   setupVisit();
   setupRoom();
   setupStair();
+  setupStairSurfaces();
   setupSitePlan();
   setupPlanCote();
   setupOpeningMove();

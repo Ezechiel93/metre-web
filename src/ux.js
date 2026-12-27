@@ -72,7 +72,7 @@ const MetreUX = (() => {
       }
       valid &&= m.valid;
       for (const row of m.rows) {
-        const f = families[row.wall ? 2 : row.key === 'floor' ? 0 : 1];
+        const f = families[row.wall ? 2 : /^floor/.test(row.key) ? 0 : 1];
         f.applicable = true;
         f.gross = add(f.gross, row.gross);
         f.net = add(f.net, m.valid ? row.net : null);

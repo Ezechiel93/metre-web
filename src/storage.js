@@ -33,7 +33,9 @@ const MetreStorage = (() => {
       const undo = saved.lastDeleted;
       if (
         undo != null &&
-        (!['project', 'building', 'floor', 'room', 'angle', 'ceilingPan'].includes(undo.kind) ||
+        (!['project', 'building', 'floor', 'room', 'angle', 'ceilingPan', 'stairLevel'].includes(
+          undo.kind,
+        ) ||
           !undo.ids ||
           !undo.item ||
           typeof undo.item.name !== 'string')

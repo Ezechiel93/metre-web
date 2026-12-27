@@ -244,7 +244,7 @@ function setupEvents() {
     if (d.bulkWall) {
       if (n.checked) bulkWalls.add(d.bulkWall);
       else bulkWalls.delete(d.bulkWall);
-      renderBulk(C.measure(ctx().r));
+      renderBulk(viewMeasure(ctx().r));
       return;
     }
     if (d.zoneField) {
@@ -359,10 +359,10 @@ function setupEvents() {
     bulkDialog.close();
     if (changes) commitBulk(changes);
   });
-  q('#mw-bulk-mode').addEventListener('change', () => renderBulk(C.measure(ctx().r)));
+  q('#mw-bulk-mode').addEventListener('change', () => renderBulk(viewMeasure(ctx().r)));
   q('#mw-bulk-apply').addEventListener('click', () => {
     const { r } = ctx(),
-      m = C.measure(r),
+      m = viewMeasure(r),
       mode = q('#mw-bulk-mode').value,
       replace = q('#mw-bulk-policy').value === 'replace';
     const values = {
@@ -380,7 +380,7 @@ function setupEvents() {
           ? [...bulkWalls]
           : mode === 'ceiling'
             ? m.rows.filter((s) => s.key.startsWith('ceiling')).map((s) => s.key)
-            : [mode];
+            : m.rows.filter((s) => s.key.startsWith('floor')).map((s) => s.key);
     const changes = [];
     keys.forEach((key) =>
       r.surfaces[key]?.zones.forEach((zone, index) =>

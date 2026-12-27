@@ -6,7 +6,8 @@
 let supportRoom = null;
 function renderSurfaces(r, m) {
   // Cage d'escalier : seulement les surfaces du niveau choisi (on sait toujours où on est).
-  if (r?.shape === 'stair') m = { ...m, rows: m.rows.filter((x) => x.lid === r.stair.current) };
+  m = viewMeasure(r, m);
+  renderStairPlaces(r);
   if (r?.id !== supportRoom) supportPick = null;
   supportRoom = r?.id;
   renderBulk(m);
@@ -73,7 +74,12 @@ function renderSurfaces(r, m) {
           '</div>'
         );
       })
-      .join('') || '<div class="muted">Renseignez les dimensions de la pièce.</div>';
+      .join('') + stairRailsHtml(r, pill) ||
+    '<div class="muted">' +
+      (r?.shape === 'stair'
+        ? 'Rien de mesuré à ce niveau : commencez par l’onglet Mesures.'
+        : 'Renseignez les dimensions de la pièce.') +
+      '</div>';
   renderSupportPop(r, m);
   renderSusp(r);
   qa('[data-surface-treat]').forEach((n) => {

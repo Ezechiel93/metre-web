@@ -462,8 +462,7 @@ function smokeShown(p, r) {
 const SMOKE_CIBLE = { smoke: true },
   SMOKE_CLASS = ['s0', 's1', 's2', 's3', 's4'];
 const smokeMissing = (p, r) =>
-  r.shape !== 'stair' &&
-  !Number.isInteger(r.enfumage) &&
+  (r.shape === 'stair' ? !!stairSmokeTodo(r) : !Number.isInteger(r.enfumage)) &&
   C.missionOf(p).sinistres.includes('Suies / incendie');
 // ── 0.10.2 : tout ce qui est « à préciser » mène au champ (demande AvG) ─────────────────
 // Bonne pièce, bon onglet, éditeur ouvert, curseur dans le champ, champ surligné.
@@ -481,7 +480,11 @@ function firstIssue(r) {
   return null;
 }
 function cibleIssue(r, c) {
-  if (c.smoke) return { field: '#mw-smoke button' };
+  if (r.shape === 'stair') stairShowPlace(r, c);
+  if (c.smoke)
+    return r.shape === 'stair'
+      ? { step: 'geometry', field: '#mw-stair :is([data-st-smoke-open], [data-st-smoke])' }
+      : { field: '#mw-smoke button' };
   if (c.surface) {
     const z = r.surfaces?.[c.surface]?.zones?.[c.index || 0] || {};
     return {
@@ -1082,10 +1085,15 @@ function padSuggest(el) {
     (kind?.[el.id.slice(11)] || []).forEach((v) => add(v));
   } else if (el.id === 'mw-deb-qty') {
     ['0.5', '1', '2', '3', '5'].forEach((v) => add(v));
+  } else if (el.dataset.st === 'steps') {
+    PAD_USUAL.marches.forEach((v) => add(v));
+  } else if (el.dataset.st === 'open-n') {
+    ['1', '2', '3', '4'].forEach((v) => add(v));
   } else if (el.closest('#mw-pane-geometry')) {
     // Murs : les longueurs déjà tapées dans la pièce (mur opposé, même côté).
     qa(numSel('', '#mw-pane-geometry '))
       .filter((n) => n !== el && n.id !== 'mw-h' && n.offsetParent !== null && Number(n.value) > 0)
+      .filter((n) => !['steps', 'open-n', 'perStep'].includes(n.dataset.st))
       .slice(0, 4)
       .forEach((n) => add(n.value));
   } else if (
@@ -1396,7 +1404,8 @@ const actSheet = document.createElement('div');
 let actKey = null;
 function renderActSheet() {
   const r = ctx().r,
-    m = r && C.measure(r);
+    m = r && viewMeasure(r);
+  if (isStair() && STAIR_RAILS[actKey]) return renderRailSheet(actKey);
   const rows = m && !m.error ? m.rows : [],
     walls = actKey === 'walls',
     list = rows.filter((x) => (walls ? /^wall/.test(x.key) : x.key === actKey));
@@ -1405,7 +1414,7 @@ function renderActSheet() {
     cur = states.every((x) => x === states[0]) ? states[0] : null,
     ok = list.every((x) => x.zones.every((z) => z.valid)),
     total = list.reduce((t, x) => t + x.net, 0),
-    name = walls ? 'Tous les murs' : list[0].label;
+    name = walls ? (isStair() ? 'Murs ' + stLevel(r).name : 'Tous les murs') : list[0].label;
   const attr = (v) =>
     walls
       ? 'data-walls-action="' + v + '"'
