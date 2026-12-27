@@ -38,10 +38,10 @@ const rpQty = (l) =>
               ? String(l.quantite)
               : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
           );
-// Plan de la pièce : rendu par le même code que l'écran Visite, puis copié. Les murs sont
-// recolorés selon ce qui part au devis (orange = à déposer en tout ou partie, bleu = à nettoyer).
-function reportPlan(r, lines) {
-  renderPlan(r, C.measure(r));
+// Plan de la pièce : rendu par le même code que l'écran Visite, puis copié.
+function reportPlan(r) {
+  const m = C.measure(r);
+  renderPlan(r, m);
   const svg = q('#mw-plan').cloneNode(true);
   svg.removeAttribute('id');
   svg
@@ -57,55 +57,14 @@ function reportPlan(r, lines) {
   // Numéros d'angles : utiles pour saisir les diagonales, pas dans un rapport (0.22.1).
   svg.querySelectorAll('.plan-corner').forEach((n) => n.remove());
   const spread = spreadWallLabels(svg);
-  const outline = svg.querySelector('polygon.outline'),
-    g = C.geometry({ ...r, h: 1 }),
-    action = {};
-  for (const l of lines)
-    for (const k of l.surfaces || [])
-      if (/^wall/.test(k))
-        // 0.45.0 (audit du PDF) : une dépose à 0 m² (« une partie » sans portion saisie) ne
-        // colore pas le mur en orange : le plan suit les mêmes quantités que les tableaux.
-        // 0.55.0 : mur en partie déposé (dépose + décontamination) = « mixed », dessiné moitié
-        // orange, moitié bleu (l'emplacement exact de la dépose n'est pas relevé).
-        action[k] = (() => {
-          const now = l.categorie === 'À déposer' && l.quantite !== 0 ? 'remove' : 'clean';
-          return !action[k] || action[k] === now ? now : 'mixed';
-        })();
-  const circle = svg.querySelector('circle.outline');
-  if (circle && action.wallA) circle.classList.add('rp-wall', 'is-' + action.wallA);
-  let pts = outline?.points ? Array.from(outline.points, (p) => [p.x, p.y]) : [];
-  // Le plan en L répète le premier angle pour fermer le contour.
-  if (pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1])
-    pts = pts.slice(0, -1);
-  if (pts.length && !g.error && r.shape !== 'facade' && pts.length === g.lengths.length) {
-    outline.insertAdjacentHTML(
-      'afterend',
-      pts
-        .map((a, i) => {
-          const b = pts[(i + 1) % pts.length],
-            k = C.wallKey(i);
-          const seg = (cls, p1, p2) =>
-            '<line class="rp-wall is-' +
-            cls +
-            '" x1="' +
-            p1[0] +
-            '" y1="' +
-            p1[1] +
-            '" x2="' +
-            p2[0] +
-            '" y2="' +
-            p2[1] +
-            '"/>';
-          if (action[k] !== 'mixed') return action[k] ? seg(action[k], a, b) : '';
-          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-          return seg('remove', a, mid) + seg('clean', mid, b);
-        })
-        .join(''),
-    );
-  }
+  // 0.75.0 (AvG) : murs gris et fond de la couleur de l'enfumage, comme le plan de la synthèse ;
+  // ce qui est à faire se lit dans les tableaux, pas sur le plan.
+  for (const t of svg.querySelectorAll('text'))
+    if (/^Plan (selon vos|défini par les) mesures$/.test(t.textContent)) t.remove();
   return (
     svg.outerHTML +
-    (spread.length
+    // Pièce mesurée : les longueurs sont dans le détail des murs.
+    (m.error && spread.length
       ? '<p class="rp-lengths">' +
         spread.map(([k, v]) => '<b>' + esc(k) + '</b> ' + esc(v)).join(' · ') +
         '</p>'
@@ -382,342 +341,6 @@ function reportHtml(p, audience = 'expert') {
         '</p>'
       : '<p class="rp-muted">Aucune pièce.</p>') +
     '</section>';
-  const extras = (x) => {
-    const of = (test) => x.lines.filter((l) => test(l.categorie)),
-      item = (l) =>
-        esc(l.libelle) +
-        (encastreText(l) ? ' ' + encastreText(l) : '') +
-        (l.quantite === null || l.quantite === undefined
-          ? ''
-          : l.unite === 'u'
-            ? ' ×' + esc(Number.isInteger(l.quantite) ? l.quantite : fmt(l.quantite))
-            : ' <b>' + rpQty(l) + '</b>') +
-        (l.note && l.note !== 'À compléter'
-          ? ' <small class="rp-muted">(' + esc(l.note) + ')</small>'
-          : ''),
-      rowsOf = [
-        ['Menuiseries', of((c) => c === 'Menuiserie')],
-        ['Éléments', of((c) => c === 'Élément')],
-        ['Mobilier fixe', of((c) => c === 'Meuble rattaché')],
-        ['Mobilier libre', of((c) => c === 'Meuble libre')],
-        // 0.55.0 : les déblais sont déjà dans le résumé chiffré en haut de la fiche.
-        [
-          'Quantités',
-          of((c) => c === 'Quantité').filter(
-            (l) => !(l.unite === 'm³' && /^d[ée]blais$/i.test((l.libelle || '').trim())),
-          ),
-        ],
-      ].filter(([, ls]) => ls.length);
-    return rowsOf.length
-      ? '<div class="rp-extras">' +
-          rowsOf
-            .map(([k, ls]) => '<span>' + k + '</span><div>' + ls.map(item).join(' · ') + '</div>')
-            .join('') +
-          '</div>'
-      : '';
-  };
-  const humTable = (x) => {
-    const ls = x.lines.filter((l) => l.categorie === 'Humidité');
-    return ls.length
-      ? '<table class="rp-table rp-hum"><thead><tr><th>N°</th><th>Relevé d’humidité</th><th class="rp-num">Valeur</th></tr></thead><tbody>' +
-          ls
-            .map(
-              (l, i) =>
-                '<tr><td><span class="rp-hum-num">' +
-                (i + 1) +
-                '</span></td><td>' +
-                esc(l.libelle) +
-                '</td><td class="rp-num"><b>' +
-                rpQty(l) +
-                '</b></td></tr>',
-            )
-            .join('') +
-          '</tbody></table>'
-      : '';
-  };
-  // 0.26.0 : suspicions plomb / amiante de la pièce.
-  // 0.55.0 : les suspicions et résultats positifs sont déjà dans l'alerte en haut de la fiche ;
-  // le tableau ne garde que les résultats négatifs.
-  const suspTable = (x) => {
-    const ls = (x.r.suspicions || []).filter((y) => /n[ée]gatif/i.test(y.resultat || ''));
-    return ls.length
-      ? '<table class="rp-table rp-susp"><thead><tr><th>Suspicion</th><th>Où</th><th>Matériau</th><th>Suite / résultat</th></tr></thead><tbody>' +
-          ls
-            .map(
-              (y) =>
-                '<tr><td><b>' +
-                esc(y.polluant) +
-                '</b></td><td>' +
-                esc(C.suspicionOuLabel(y.ou)) +
-                '</td><td>' +
-                esc(y.materiau) +
-                '</td><td>' +
-                esc(
-                  [y.suite, [y.resultat, suspValeur(y)].filter(Boolean).join(' ')]
-                    .filter(Boolean)
-                    .join(' · '),
-                ) +
-                '</td></tr>',
-            )
-            .join('') +
-          '</tbody></table>'
-      : '';
-  };
-  // 0.55.0 (AvG 20/12, maquette « B + C ») : fiche pièce plus agréable à lire. En-tête façon
-  // dossier (titre en sérif, filet), alerte de la pièce en haut si elle existe, résumé chiffré
-  // sol / murs / plafond (jamais additionnés entre eux), grand plan + photo clé, « Ce qui est à
-  // faire » en cartes, détail des murs. Les autres photos vont au dossier photographique.
-  const smokeGauge = (r) => {
-    const s = r.shape === 'stair' ? stairSmoke(r) : r.enfumage;
-    if (!Number.isInteger(s)) return '';
-    return (
-      '<div class="rp-gauge s' +
-      s +
-      '"><span>Enfumage' +
-      (r.shape === 'stair' ? ' jusqu’à' : '') +
-      '</span>' +
-      [1, 2, 3, 4].map((i) => '<i' + (i <= s ? ' class="on"' : '') + '></i>').join('') +
-      '<b>' +
-      esc(C.ENFUMAGE[s]) +
-      '</b></div>'
-    );
-  };
-  const roomAlerts = (x) => {
-    const out = [];
-    for (const y of x.r.suspicions || []) {
-      const res = String(y.resultat || '').toLowerCase(),
-        status = /positif/.test(res) ? 'confirmé' : /n[ée]gatif/.test(res) ? '' : 'suspicion';
-      if (!status) continue;
-      out.push([
-        y.polluant + ' : ' + status + '.',
-        [
-          C.suspicionOuLabel(y.ou),
-          y.materiau,
-          [y.suite, [y.resultat, suspValeur(y)].filter(Boolean).join(' ')]
-            .filter(Boolean)
-            .join(' · '),
-        ]
-          .filter(Boolean)
-          .join(' — '),
-      ]);
-    }
-    for (const [, phrase] of RP_WATCH)
-      if (noteHas(rpNotes(x.r), phrase)) out.push([phrase + '.', '']);
-    if (!x.complete) out.push(['Relevé à compléter.', x.reason || '']);
-    return out.length
-      ? '<div class="rp-alert"><span class="rp-alert-ic" aria-hidden="true">⚠</span><div>' +
-          out
-            .map(
-              ([b, t]) =>
-                '<p><b>' + esc(b) + '</b>' + (t ? ' ' + esc(t.replace(/\.?$/, '.')) : '') + '</p>',
-            )
-            .join('') +
-          '</div></div>'
-      : '';
-  };
-  const FIG_LABEL = { floor: 'Sol', walls: 'Murs', ceiling: 'Plafond' };
-  const roomFigs = (x, surfaces) => {
-    const figs = [];
-    for (const fam of ['floor', 'walls', 'ceiling']) {
-      const ls = surfaces.filter((l) => rpFamily(l) === fam);
-      if (!ls.length) continue;
-      const parts = [];
-      for (const cat of ['À déposer', 'À nettoyer']) {
-        const c = ls.filter((l) => l.categorie === cat);
-        if (!c.length) continue;
-        parts.push({
-          cat,
-          q: c.some((l) => l.quantite === null)
-            ? null
-            : Math.round(c.reduce((s, l) => s + l.quantite, 0) * 100) / 100,
-        });
-      }
-      const word = (cat) => (cat === 'À nettoyer' ? 'à décontaminer' : 'à déposer'),
-        cls = (cat) => (cat === 'À nettoyer' ? 'rp-c' : 'rp-r');
-      let body;
-      if (parts.length === 1)
-        body =
-          '<b class="rp-fig-n">' +
-          rpQty({ quantite: parts[0].q, unite: 'm²', categorie: parts[0].cat }) +
-          '</b><em class="' +
-          cls(parts[0].cat) +
-          '">' +
-          word(parts[0].cat) +
-          '</em>';
-      else {
-        const tot = parts.every((y) => y.q > 0) ? parts[0].q + parts[1].q : 0;
-        body =
-          '<b class="rp-fig-mix">' +
-          parts
-            .map(
-              (y) =>
-                '<span class="' +
-                cls(y.cat) +
-                '">' +
-                rpQty({ quantite: y.q, unite: 'm²', categorie: y.cat }) +
-                ' ' +
-                word(y.cat) +
-                '</span>',
-            )
-            .join('') +
-          '</b>' +
-          (tot
-            ? '<span class="rp-fig-bar"><i class="is-remove" style="width:' +
-              Math.round((parts[0].q / tot) * 100) +
-              '%"></i><i class="is-clean"></i></span>'
-            : '');
-      }
-      figs.push([
-        parts.length > 1 ? 1.5 : 1,
-        '<div><small>' + FIG_LABEL[fam] + '</small>' + body + '</div>',
-      ]);
-    }
-    const deb = rpDeblais(x.r).reduce((a, d) => a + d.qty, 0);
-    if (deb > 0)
-      figs.push([
-        0.8,
-        '<div><small>Déblais</small><b class="rp-fig-n">' +
-          esc(fmt(Math.round(deb * 100) / 100)) +
-          ' m³</b><em>recensés</em></div>',
-      ]);
-    return figs.length
-      ? '<div class="rp-figs" style="grid-template-columns:' +
-          figs.map(([w]) => w + 'fr').join(' ') +
-          '">' +
-          figs.map(([, h]) => h).join('') +
-          '</div>'
-      : '';
-  };
-  const roomPage = (x, idx) => {
-    const ref = x.lines.filter((l) => l.categorie === 'Mesure' && l.quantite !== null),
-      surfaces = surfaceLines(x)
-        .map((l, i) => [l, i])
-        .sort(
-          // Déposes d'abord (ce qui change le chantier), puis sol, murs, plafond.
-          (a, c) =>
-            (a[0].categorie === 'À déposer' ? 0 : 1) - (c[0].categorie === 'À déposer' ? 0 : 1) ||
-            ['floor', 'walls', 'ceiling', ''].indexOf(rpFamily(a[0])) -
-              ['floor', 'walls', 'ceiling', ''].indexOf(rpFamily(c[0])) ||
-            a[1] - c[1],
-        )
-        .map(([l]) => l),
-      note = x.lines.find((l) => l.categorie === 'Note' && l.libelle === 'Note de la pièce'),
-      stair = x.r.shape === 'stair',
-      photos = x.r.photos || [],
-      keyPh = photos.find((ph) => ph.key) || photos[0];
-    const todo = surfaces.length
-      ? '<h2 class="rp-h">Ce qui est à faire</h2><div class="rp-todo-list">' +
-        surfaces
-          .map((l) => {
-            const clean = l.categorie === 'À nettoyer';
-            return (
-              '<div class="rp-todo-card"><span class="rp-tag ' +
-              (clean ? 'is-clean' : 'is-remove') +
-              '">' +
-              (clean ? cleanVerb(l) : 'Déposer') +
-              '</span><span class="rp-todo-what">' +
-              esc(l.libelle) +
-              (l.note && l.note !== 'À confirmer' ? '<small>' + esc(l.note) + '</small>' : '') +
-              '</span><b class="rp-todo-q ' +
-              (clean ? 'rp-c' : 'rp-r') +
-              '">' +
-              rpQty(l) +
-              '</b></div>'
-            );
-          })
-          .join('') +
-        '</div>'
-      : x.complete
-        ? '<p class="rp-muted">Aucune surface à décontaminer ni à déposer.</p>'
-        : '';
-    const refLine =
-      x.complete && ref.length
-        ? '<p class="rp-refline"><b>Mesures</b> ' +
-          ref
-            .map((l) => esc(l.libelle) + ' ' + rpQty(l))
-            .concat(
-              x.r.h > 0 && x.r.shape !== 'facade' && !stair
-                ? ['Hauteur ' + esc(fmt(x.r.h)) + ' m']
-                : [],
-            )
-            .join(' · ') +
-          '</p>' +
-          // 0.73.1 : le plan d'une pièce en L (ou de travers) ne porte que les lettres des murs.
-          (x.r.shape === 'l' || (C.quadMode(x.r) && x.r.quadWalls.every((v) => v > 0))
-            ? '<p class="rp-refline"><b>Longueurs</b> ' +
-              (x.r.shape === 'l' ? C.lWallValues(x.r) : x.r.quadWalls)
-                .map((v, i) => String.fromCharCode(65 + i) + ' ' + esc(fmt(v)) + ' m')
-                .join(' · ') +
-              '</p>'
-            : '')
-        : '';
-    const planBox = stair
-      ? '<div class="rp-plan rp-plan-big rp-stair-sketch">' + stairSketchSvg(x.r) + '</div>'
-      : '<div class="rp-plan rp-plan-big">' +
-        (x.complete || x.r.free?.points?.length
-          ? reportPlan(x.r, surfaces)
-          : '<p class="rp-muted">Plan en attente de mesures.</p>') +
-        '<div class="rp-legend"><span><i class="is-clean"></i>Décontaminer</span><span><i class="is-remove"></i>Déposer (tout ou partie)</span></div></div>';
-    const photoBox = keyPh
-      ? '<figure class="rp-keyph"><div class="rp-img">' +
-        photoPdfImg(keyPh) +
-        '</div><figcaption>' +
-        (keyPh.key ? '★ ' : '') +
-        esc(keyPh.note || (keyPh.tag ? photoTagLabel(x.r, keyPh.tag) : 'Photo de la pièce')) +
-        (photos.length > 1
-          ? '<small>' +
-            (photos.length - 1) +
-            ' autre' +
-            (photos.length > 2 ? 's' : '') +
-            ' photo' +
-            (photos.length > 2 ? 's' : '') +
-            ' dans le dossier photographique</small>'
-          : '') +
-        '</figcaption></figure>'
-      : '';
-    return (
-      '<section class="rp-page rp-room">' +
-      '<header class="rp-rh"><div class="rp-rh-meta"><span>' +
-      esc(heading) +
-      '</span><span>Pièce ' +
-      (idx + 1) +
-      ' / ' +
-      rooms.length +
-      (appel.rdv ? ' · visite du ' + esc(rpDate(appel.rdv).replace(/ à .*/, '')) : '') +
-      '</span></div><div class="rp-rh-main"><div><h1>' +
-      esc(x.r.name || 'Pièce') +
-      '</h1>' +
-      (x.place || x.r.type
-        ? '<div class="rp-rh-sub">' +
-          esc(
-            [x.place, x.r.type && x.r.type !== x.r.name ? x.r.type : '']
-              .filter(Boolean)
-              .join(' · '),
-          ) +
-          '</div>'
-        : '') +
-      '</div>' +
-      smokeGauge(x.r) +
-      '</div></header>' +
-      roomAlerts(x) +
-      roomFigs(x, surfaces) +
-      '<div class="rp-vis' +
-      (photoBox ? '' : ' is-solo') +
-      '">' +
-      planBox +
-      photoBox +
-      '</div>' +
-      refLine +
-      (stair ? stairLevelTable(x.r) : '') +
-      todo +
-      (stair ? '' : wallDeductions(x)) +
-      humTable(x) +
-      suspTable(x) +
-      extras(x) +
-      (note ? '<p class="rp-note"><b>Notes :</b> ' + esc(note.note) + '</p>' : '') +
-      '</section>'
-    );
-  };
   return {
     title,
     html:
@@ -726,7 +349,7 @@ function reportHtml(p, audience = 'expert') {
       synthesisPage(p, rooms, surfaceLines, audience) +
       (audience === 'expert' ? '' : cover) +
       sitePlanReportPages(p) +
-      rooms.map((x, i) => roomPage(x, i)).join('') +
+      rooms.map((x, i) => fichePage(x, i, rooms.length, { mission, appel })).join('') +
       summaryPage({ mission, appel }, rooms, surfaceLines, file && file + RP_HOW + '.</p>'),
   };
 }
@@ -839,60 +462,6 @@ function attentionBox(p, rooms, mission) {
     '</tbody></table></div>'
   );
 }
-// Fiche pièce : murs bruts − ouvertures = murs nets, mur par mur, avec les cotes de chaque
-// ouverture. Seulement s'il y a des ouvertures (sinon brut = net, déjà dans les mesures).
-function wallDeductions(x) {
-  const r = x.r;
-  if (!(r.openings || []).length || !x.complete) return '';
-  const m = C.measure(r);
-  if (m.error) return '';
-  const walls = m.rows.filter((w) => w.wall);
-  const ops = (key) =>
-    (r.openings || [])
-      .filter((o) => o.wall === key)
-      .map(
-        (o) =>
-          esc(o.type || 'Ouverture') +
-          ' ' +
-          esc(fmt(o.width)) +
-          ' × ' +
-          esc(fmt(o.height)) +
-          ' m' +
-          (o.qty > 1 ? ' ×' + o.qty : ''),
-      )
-      .join('<br>');
-  return (
-    '<table class="rp-table rp-deduct"><thead><tr><th>Mur</th><th class="rp-num">Brut</th><th>Ouvertures</th><th class="rp-num">Déduit</th><th class="rp-num">Net</th></tr></thead><tbody>' +
-    walls
-      .map(
-        (w) =>
-          '<tr><td><b>' +
-          esc(w.label.replace(/^Mur /, '')) +
-          '</b>' +
-          (w.length ? ' <span class="rp-muted">' + esc(fmt(w.length)) + ' m</span>' : '') +
-          '</td><td class="rp-num">' +
-          rpM2(w.gross) +
-          '</td><td>' +
-          (ops(w.key) || '<span class="rp-muted">—</span>') +
-          '</td><td class="rp-num">' +
-          (w.deduction > 0 ? '− ' + rpM2(w.deduction) : '<span class="rp-muted">—</span>') +
-          '</td><td class="rp-num"><b>' +
-          (w.net === null ? '<span class="rp-todo">à confirmer</span>' : rpM2(w.net)) +
-          '</b></td></tr>',
-      )
-      .join('') +
-    '<tr class="rp-fam"><td>Total</td><td class="rp-num">' +
-    rpM2(m.wallGross) +
-    '</td><td></td><td class="rp-num">− ' +
-    rpM2(m.wallGross - m.wallNet) +
-    '</td><td class="rp-num"><b>' +
-    rpM2(m.wallNet) +
-    '</b></td></tr></tbody></table>' +
-    (r.deduct === false
-      ? '<p class="rp-fine">Ouvertures non déduites pour cette pièce (choix du relevé).</p>'
-      : '')
-  );
-}
 // Bilan final : toutes les pièces additionnées, par action et par surface (sol, murs, plafond
 // jamais mélangés), par étage ; déblais en m³. Les quantités « à
 // confirmer » ne sont pas comptées : les pièces concernées sont citées.
@@ -981,71 +550,6 @@ function summaryPage(head, rooms, surfaceLines, file) {
       : '') +
     file +
     '</section>'
-  );
-}
-// 0.38.0 : cage d'escalier, un tableau par niveau (marches de la volée vers le niveau du dessus,
-// palier, murs, garde-corps, main courante, enfumage, note).
-function stairLevelTable(r) {
-  const s = r.stair,
-    n = (v, unit) => (v === null || v === undefined ? '—' : esc(fmt(v) + ' ' + unit));
-  return (
-    '<table class="rp-table rp-stair"><thead><tr><th>Niveau</th><th class="rp-num">Marches</th><th class="rp-num">Palier</th><th class="rp-num">Murs</th><th class="rp-num">Garde-corps</th><th class="rp-num">Main courante</th><th>Enfumage</th><th>Note</th></tr></thead><tbody>' +
-    [...s.levels]
-      .reverse()
-      .map((lv) => {
-        const x = C.stairLevelSums(s, lv);
-        return (
-          '<tr><td><b>' +
-          esc(lv.name) +
-          '</b></td><td class="rp-num">' +
-          (x.steps === null ? '—' : x.steps + ' · ' + n(x.stepArea, 'm²')) +
-          '</td><td class="rp-num">' +
-          n(x.landingArea, 'm²') +
-          '</td><td class="rp-num">' +
-          (x.walls.length
-            ? n(x.wallArea, 'm²') +
-              '<br><small class="rp-muted">' +
-              esc(x.walls.map((w) => w.letter + ' ' + fmt(w.l) + ' × ' + fmt(w.h)).join(' · ')) +
-              (x.openings.length
-                ? '<br>' +
-                  esc(
-                    'Ouvertures déduites : ' +
-                      x.openings
-                        .map(
-                          (o) =>
-                            (o.n > 1 ? o.n + ' × ' : '') +
-                            o.type.toLowerCase() +
-                            ' (' +
-                            o.letter +
-                            ') ' +
-                            fmt(o.w) +
-                            ' × ' +
-                            fmt(o.h),
-                        )
-                        .join(' · '),
-                  )
-                : '') +
-              '</small>'
-            : '—') +
-          '</td><td class="rp-num">' +
-          n(x.guard, 'ml') +
-          '</td><td class="rp-num">' +
-          n(x.rail, 'ml') +
-          '</td><td>' +
-          (Number.isInteger(lv.smoke)
-            ? '<span class="rp-smoke s' + lv.smoke + '">' + esc(C.ENFUMAGE[lv.smoke]) + '</span>'
-            : '—') +
-          '</td><td>' +
-          esc(lv.note || '') +
-          '</td></tr>'
-        );
-      })
-      .join('') +
-    '</tbody></table><p class="rp-fine">Marches comptées ' +
-    esc(fmt(s.perStep)) +
-    ' m² chacune' +
-    (s.ceilingSame ? ', même surface en sous-face' : '') +
-    ' ; murs = longueur × hauteur prise au milieu du mur.</p>'
   );
 }
 // ── 0.28.0 (AvG) : « Dossier photographique » ──────────────────────────────────────────
@@ -1154,23 +658,6 @@ function fitSynthesisPage() {
     if (!fits(big ? 90 : 52)) syn.querySelector('.rp-syn-photos').remove();
   }
   if (tooTall()) fits(big ? 60 : 52);
-  if (old === null) reportBox.removeAttribute('style');
-  else reportBox.setAttribute('style', old);
-}
-// 0.73.5 : une fiche de pièce qui dépasse de quelques lignes laissait une page presque vide. Le
-// plan rapetisse (jusqu'à la moitié) pour que tout tienne sur une page.
-function fitRoomPages() {
-  const old = reportBox.getAttribute('style');
-  reportBox.style.cssText =
-    'display:block;position:absolute;left:-10000px;top:0;width:184mm;visibility:hidden';
-  for (const room of reportBox.querySelectorAll('.rp-room')) {
-    const svg = room.querySelector('.rp-plan-big svg');
-    if (!svg) continue;
-    const mm = room.getBoundingClientRect().width / 184,
-      over = room.getBoundingClientRect().height / mm - 268,
-      tall = svg.getBoundingClientRect().height / mm;
-    if (over > 0 && over <= tall / 2) svg.style.maxHeight = tall - over - 0.5 + 'mm';
-  }
   if (old === null) reportBox.removeAttribute('style');
   else reportBox.setAttribute('style', old);
 }
