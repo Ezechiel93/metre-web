@@ -28,6 +28,29 @@
   width: min(640px, calc(100vw - 24px));
 }
 /* 0.73.0 : « Moyens à prévoir » (fin de visite et Bureau). */
+/* 0.78.0 : à décider sur place (mesures conservatoires, manutention). */
+#metre-workbench .leave-check.leave-decide {
+  border-color: var(--warn);
+}
+#metre-workbench .leave-decide [role='group'] + [role='group'] {
+  margin-top: 14px;
+}
+#metre-workbench .leave-decide small {
+  display: block;
+  color: var(--sub);
+}
+#metre-workbench .leave-decide .fold-chips {
+  margin-top: 8px;
+}
+#metre-workbench .leave-decide .fold-chips button:disabled:not([aria-pressed='true']) {
+  opacity: 0.45;
+}
+#metre-workbench .leave-decide .fold-chips button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+  opacity: 1;
+}
 #metre-workbench .moyens-fold {
   margin: 14px 0 10px;
   padding: 0 12px;

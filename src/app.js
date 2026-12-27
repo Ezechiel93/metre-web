@@ -23,6 +23,7 @@ const openAbout = () => {
   setupChecks();
   setupDiagnostics();
   setupMoyens();
+  setupDecisions();
   setupVisit();
   setupRoom();
   setupStair();
