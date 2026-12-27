@@ -118,6 +118,11 @@ function undoDeletion() {
           );
         r.ceiling.panels.splice(Math.min(d.item.index, r.ceiling.panels.length), 0, pan);
         r.surfaces[pan.key] = d.item.surface;
+        if (d.item.windows?.length)
+          r.ceiling.windows = [
+            ...(r.ceiling.windows || []),
+            ...d.item.windows.map((x) => ({ ...x, pan: pan.key })),
+          ];
         ceilingKey = pan.key;
         active = projects.indexOf(p);
         selectedB = b.id;

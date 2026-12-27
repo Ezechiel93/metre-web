@@ -183,6 +183,7 @@ const ficheOpening = (o, deduct) =>
   '</small>';
 // Mur à plusieurs ouvertures : une ligne par type, « moins 3 fenêtres : 1,20 × 1,25 (× 2) · … ».
 const FICHE_PLURALS = {
+  'fenêtre de toit': 'fenêtres de toit',
   fenêtre: 'fenêtres',
   porte: 'portes',
   'porte-fenêtre': 'portes-fenêtres',
@@ -216,24 +217,41 @@ function ficheOpenings(list, deduct) {
 // Une ligne par mur (et par revêtement quand un mur en a plusieurs), puis les rampants.
 function ficheWalls(r, m, support) {
   const ceilings = m.rows.filter((x) => x.key.startsWith('ceiling')),
-    list = m.rows.filter((x) => x.wall).concat(ceilings.length > 1 ? ceilings : []),
+    roofs = C.roofWindows(r),
+    withCeiling = ceilings.length > 1 || roofs.length > 0 || !!C.roofOf(r),
+    list = m.rows.filter((x) => x.wall).concat(withCeiling ? ceilings : []),
     rows = list.flatMap((w) =>
       ficheZones(r, w).map((z) => {
         const p = w.profile,
+          // Pan calculé ou percé d'une fenêtre : cotes et support dans la colonne de détail.
+          full = w.wall || !!C.roofOf(r) || roofs.length > 0,
           size = !w.wall
-            ? ''
+            ? full && w.panel
+              ? ficheSize(w.panel.length, w.panel.width)
+              : ''
             : z.n
               ? ficheSize(w.length, z.height)
-              : p.sloped
-                ? esc(fmt(w.length)) + ' × ' + esc(fmt(p.start)) + ' à ' + esc(fmt(p.end)) + ' m'
-                : ficheSize(w.length, p.max);
+              : p.points
+                ? esc(fmt(w.length)) +
+                  ' × ' +
+                  esc(fmt(Math.min(...p.points.map((x) => x[1])))) +
+                  ' à ' +
+                  esc(fmt(p.max)) +
+                  ' m'
+                : p.sloped
+                  ? esc(fmt(w.length)) + ' × ' + esc(fmt(p.start)) + ' à ' + esc(fmt(p.end)) + ' m'
+                  : ficheSize(w.length, p.max);
         // Mur à plusieurs revêtements : la part d'ouvertures retirée de chacun, en m².
         const ops = z.n
           ? z.deduction > 0
             ? ['<small>moins ' + rpM2(z.deduction) + ' d’ouvertures</small>']
             : []
           : ficheOpenings(
-              (r.openings || []).filter((o) => o.wall === w.key),
+              w.wall
+                ? (r.openings || []).filter((o) => o.wall === w.key)
+                : roofs
+                    .filter((o) => o.pan === w.key && C.windowReady(o))
+                    .map((o) => ({ ...o, type: 'Fenêtre de toit' })),
               r.deduct,
             );
         const many = ops.some((t) => t.includes('rp-room-op'));
@@ -241,13 +259,13 @@ function ficheWalls(r, m, support) {
           esc(w.label) +
             (z.n ? ' <small>· zone ' + z.n + '</small>' : '') +
             // Rampants : pas de cotes, le support se lit à la suite du nom.
-            (w.wall || support || !z.support ? '' : ' <small>· ' + esc(z.support) + '</small>'),
+            (full || support || !z.support ? '' : ' <small>· ' + esc(z.support) + '</small>'),
           [
             [size, ...ops]
               .filter(Boolean)
               .map((t) => (t.includes('rp-room-op') ? t : '<span>' + t + '</span>'))
               .join(' '),
-            ...[ficheParts(z.parts), support || !w.wall ? '' : z.support]
+            ...[ficheParts(z.parts), support || !full ? '' : z.support]
               .filter(Boolean)
               .map(
                 (t) => '<small' + (many ? ' class="rp-room-op"' : '') + '>' + esc(t) + '</small>',
@@ -262,11 +280,11 @@ function ficheWalls(r, m, support) {
     );
   return (
     ficheTable(
-      ceilings.length > 1 ? 'Le détail des murs et du plafond' : 'Le détail des murs',
+      withCeiling ? 'Le détail des murs et du plafond' : 'Le détail des murs',
       'm²',
       rows,
     ) +
-    (r.deduct === false && (r.openings || []).length
+    (r.deduct === false && ((r.openings || []).length || roofs.length)
       ? '<p class="rp-fine">Ouvertures non déduites pour cette pièce (choix du relevé).</p>'
       : '')
   );
@@ -548,7 +566,17 @@ function fichePage(x, idx, count, head) {
     ['Enfumage', ficheSmoke(r)],
     ...(x.complete && !stair
       ? [
-          ['Hauteur', r.h > 0 && r.shape !== 'facade' ? fmt(r.h) + ' m' : ''],
+          [
+            'Hauteur',
+            r.h > 0 && r.shape !== 'facade'
+              ? (C.roofOf(r)
+                  ? fmt(Math.min(...m.rows.filter((w) => w.wall).map((w) => w.profile.start))) +
+                    ' à '
+                  : '') +
+                fmt(r.h) +
+                ' m'
+              : '',
+          ],
           ...ref
             .filter((l) => !/^(Sol|Plafond|Murs)/.test(l.libelle))
             .map((l) => [l.libelle, fmt(l.quantite) + ' ' + l.unite]),
@@ -558,7 +586,10 @@ function fichePage(x, idx, count, head) {
   ].filter(([, v]) => v);
   const plan = stair
     ? stairSketchSvg(r)
-    : x.complete || r.free?.points?.length
+    : x.complete ||
+        r.free?.points?.length ||
+        // Seul le plafond attend une mesure : le plan au sol est déjà juste.
+        (C.ceilingIssues(r).length && !C.geometry(r).error)
       ? reportPlan(r)
       : '<p class="rp-muted">Plan en attente de mesures.</p>';
   const smoke = synthSmoke(r);

@@ -179,6 +179,23 @@ const CONSTATS = {
   Plomb: ['Peinture écaillée', 'Peintures anciennes', 'Enfants dans le logement'],
   Amiante: ['Matériau suspect', 'Repérage à demander', 'Prélèvement fait'],
 };
+// 0.80.0 (AvG 27/12) : toit et combles, proposés seulement dans une pièce sous le toit (ou si un
+// de ces constats est déjà noté).
+const CONSTATS_TOIT = [
+  'Toit percé',
+  'Charpente atteinte',
+  'Isolant à déposer',
+  'Plancher fragile',
+  'Plaques fibres-ciment',
+  'Accès par trappe',
+];
+const underRoof = (r, f) =>
+  r.shape !== 'facade' &&
+  (!!r.ceiling?.enabled ||
+    /comble|grenier|mansard|sous[ -](le |les )?(toit|pente)|souspente/i.test(
+      [r.name, r.type, f?.name].join(' '),
+    ) ||
+    CONSTATS_TOIT.some((c) => noteHas(r.notes, c)));
 const noteHas = (notes, phrase) =>
   new RegExp('(^|[\\n.] ?)' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.', 'i').test(
     notes || '',
@@ -196,7 +213,7 @@ function renderConstats(r) {
       ? CONSTATS_CHANTIER
       : [...CONSTATS_CHANTIER, ASSECHEMENT],
     groups = (chosen.length ? chosen : Object.keys(CONSTATS)).filter((k) => CONSTATS[k]),
-    lists = { Chantier: chantier, ...CONSTATS },
+    lists = { Chantier: chantier, 'Toit et combles': CONSTATS_TOIT, ...CONSTATS },
     chip = (c) =>
       '<button type="button" class="cursor-interaction" data-constat="' +
       esc(c) +
@@ -206,6 +223,7 @@ function renderConstats(r) {
       esc(c) +
       '</button>';
   groups.unshift('Chantier');
+  if (underRoof(r, ctx().f)) groups.unshift('Toit et combles');
   // Mode note (clavier ouvert) : bandes à faire défiler, comme avant.
   if (compactTop() && !root.classList.contains('note-mode')) {
     box.innerHTML =
