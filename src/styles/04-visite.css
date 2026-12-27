@@ -2812,7 +2812,7 @@
   justify-self: start;
   margin: 6px 0 10px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--chip);
   color: var(--ink);
   font-size: var(--fs-13);

@@ -257,23 +257,17 @@ function attentionItems(p, rooms, mission) {
           .join(' — '),
       );
     }
-  // Amiante : bâtiment d'avant juillet 1997 (ou date inconnue) avec des déposes, sans
-  // résultat amiante saisi : repérage avant travaux à vérifier (information, pas un diagnostic).
-  const deposes = rooms.some((x) =>
-      x.lines.some((l) => l.categorie === 'À déposer' && l.quantite !== 0),
-    ),
-    amianteKnown = rooms.some((x) =>
-      (x.r.suspicions || []).some((y) => /amiante/i.test(y.polluant) && y.resultat),
-    );
-  if (deposes && !amianteKnown && mission.construction && !/après/i.test(mission.construction))
-    add(
-      'Amiante',
-      'À vérifier',
-      (/sais pas/i.test(mission.construction)
-        ? 'Date de construction inconnue'
-        : 'Construction ' + lowerFirst(mission.construction)) +
-        ' et déposes prévues : repérage amiante avant travaux à demander si aucun n’est fourni.',
-    );
+  // 0.79.0 : repérage amiante ou plomb à demander, même sans dépose, tant que chaque pièce à
+  // traiter n'a pas son rapport ou son résultat (information, pas un diagnostic).
+  const treated = rooms
+    .filter((x) =>
+      x.lines.some((l) => /^À (nettoyer|déposer)$/.test(l.categorie) && l.quantite !== 0),
+    )
+    .map((x) => x.r);
+  for (const polluant of ['Amiante', 'Plomb']) {
+    const text = C.pollutionAlert(polluant, mission.construction, treated);
+    if (text) add(polluant, 'À vérifier', text);
+  }
   // 0.72.0 : mesures conservatoires demandées à l'appel.
   const urgent = C.conservatoiresPrevues(C.appelOf(p));
   if (urgent.length) add('Mesures conservatoires', 'Demandées', urgent.join(', ') + '.');

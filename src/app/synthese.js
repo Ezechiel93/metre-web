@@ -618,7 +618,7 @@ function synthSteps(d) {
     if (it.kind === 'Amiante' && it.status !== 'Négatif')
       steps.push('Repérage amiante avant travaux (à fournir ou à commander).');
     else if (it.kind === 'Plomb' && it.status !== 'Négatif')
-      steps.push('Diagnostic plomb (à fournir ou à commander).');
+      steps.push('Repérage plomb avant travaux (à fournir ou à commander).');
     else if (it.kind === 'Structure')
       steps.push('Vérification de la solidité : ' + it.text.replace(/^[^:]*:\s*/, ''));
   }
@@ -639,9 +639,15 @@ function synthToDo(d) {
   else if (names)
     out.push('Libérer l’accès aux pièces concernées le jour de l’intervention : ' + names + '.');
   if (a.eau === 'Coupée')
-    out.push('L’eau est coupée : la faire rétablir avant l’intervention si possible.');
+    out.push(
+      'L’eau est coupée : ne la rétablir qu’une fois ' +
+        (d.mission.sinistres.includes('Dégât des eaux')
+          ? 'la fuite réparée.'
+          : 'l’installation vérifiée.'),
+    );
   if (a.electricite === 'Coupée')
-    out.push('L’électricité est coupée : la faire rétablir avant l’intervention si possible.');
+    // 0.79.0 : jamais demander de remettre le courant (installation mouillée ou brûlée).
+    out.push('L’électricité est coupée : ne pas la remettre avant le contrôle d’un électricien.');
   if (a.acces === 'Difficile' || a.acces === 'Étage sans ascenseur')
     out.push('Prévoir l’accès le jour de l’intervention (clés, badge, gardien).');
   if (a.stationnement === 'Difficile' || a.stationnement === 'Impossible')
