@@ -12,8 +12,10 @@ const bureau = document.createElement('div');
 const bureauMore = document.createElement('details');
 function roomState(r) {
   const m = C.measure(r);
+  // Cage d'escalier encore vide : à saisir, comme une pièce sans mesures.
+  const empty = r.shape === 'stair' && !m.rows.length && !m.stair.guard && !m.stair.rail;
   return {
-    complete: !m.error && m.valid,
+    complete: !m.error && m.valid && !empty,
     reason:
       !(r.l > 0) && !(r.w > 0) && !(r.h > 0) && !r.free?.points?.length
         ? 'mesures à saisir'
@@ -247,6 +249,20 @@ function renderBureau(p) {
         .map((l, i) => [l, i])
         .sort((a, b) => family(a[0]) - family(b[0]) || a[1] - b[1])
         .map(([l]) => l),
+      // Garde-corps et main courante d'une cage, avec leur action : en ml, après les surfaces.
+      rails = of((c) => c === 'Élément').filter((l) => l.cible?.rail),
+      railLine = (l) =>
+        '<div class="room-line ' +
+        (l.cible.action === 'Déposer' ? 'is-remove' : 'is-clean') +
+        '"><span class="tag">' +
+        esc(l.cible.action) +
+        '</span><b>' +
+        esc(l.cible.label + ' · ' + l.cible.niveaux.join(', ')) +
+        '</b><strong' +
+        copyAttr(l) +
+        '>' +
+        qtyText(l) +
+        '</strong></div>',
       wallLines = surfaces.filter((l) => family(l) === 1).length,
       wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
       wallTotal =
@@ -257,15 +273,17 @@ function renderBureau(p) {
             qtyText(wallRef) +
             '</strong></div>'
           : '',
-      smoke = Number.isInteger(x.r.enfumage)
+      // Cage d'escalier : « moyen à fort », dans la couleur du niveau le plus enfumé.
+      strongest = synthSmoke(x.r),
+      ask = smokeMissing(p, x.r) ? fix(x, 'Enfumage ?', SMOKE_CIBLE, ' smoke is-todo') : '',
+      smoke = Number.isInteger(strongest)
         ? '<span class="smoke ' +
-          SMOKE_CLASS[x.r.enfumage] +
+          SMOKE_CLASS[strongest] +
           '">Enfumage ' +
-          esc(lowerFirst(C.ENFUMAGE[x.r.enfumage])) +
-          '</span>'
-        : smokeMissing(p, x.r)
-          ? fix(x, 'Enfumage ?', SMOKE_CIBLE, ' smoke is-todo')
-          : '';
+          esc(lowerFirst(x.r.shape === 'stair' ? stairSmokeRange(x.r) : C.ENFUMAGE[strongest])) +
+          '</span>' +
+          ask
+        : ask;
     const title =
       '<header><span class="dot' +
       (x.complete ? ' is-ok' : ' is-todo') +
@@ -298,7 +316,7 @@ function renderBureau(p) {
             .join('<span aria-hidden="true"> · </span>') +
           '</p>'
         : '') +
-      (surfaces.length
+      (surfaces.length || rails.length
         ? '<div class="room-lines">' +
           surfaces
             .map((l, i) => {
@@ -341,6 +359,7 @@ function renderBureau(p) {
               );
             })
             .join('') +
+          rails.map(railLine).join('') +
           '</div>'
         : '<p class="muted room-none">Aucune surface à décontaminer ni à déposer.</p>') +
       list(
@@ -351,7 +370,7 @@ function renderBureau(p) {
       list(
         x,
         'Éléments',
-        of((c) => c === 'Élément'),
+        of((c) => c === 'Élément').filter((l) => !l.cible?.rail),
       ) +
       list(
         x,
@@ -378,7 +397,7 @@ function renderBureau(p) {
                   .replace(/^<span/, '<i')
                   .replace(/<\/span>$/, '</i>') +
                 ' ' +
-                fix(x, esc(C.suspicionOuLabel(y.ou)), { list: 'suspicions', id: y.id }) +
+                fix(x, esc(C.suspicionOuLabel(y.ou, x.r)), { list: 'suspicions', id: y.id }) +
                 (suspText(y) ? ' <small>(' + suspText(y) + ')</small>' : ''),
             )
             .join(' · ') +
@@ -423,7 +442,7 @@ function renderBureau(p) {
         '<b>' +
           esc(r.name) +
           '</b> · ' +
-          esc(C.suspicionOuLabel(x.ou)) +
+          esc(C.suspicionOuLabel(x.ou, r)) +
           (x.materiau ? ' · ' + esc(x.materiau) : ''),
         { list: 'suspicions', id: x.id },
       ) +

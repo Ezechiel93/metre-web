@@ -512,13 +512,32 @@ function synthTables(d) {
     if (k === 'c')
       return (
         (has(x.parts.steps, k)
-          ? line('<b>Marches et sous-face</b> <small>' + esc(smoke) + '</small>', x.parts.steps, k)
+          ? line(
+              '<b>' +
+                (x.parts.steps.floor.cn || x.parts.steps.ceiling.cn
+                  ? 'Marches et sous-face'
+                  : 'Murs') +
+                '</b> <small>' +
+                esc(smoke) +
+                '</small>',
+              x.parts.steps,
+              k,
+            )
           : '') + (has(x.parts.landings, k) ? line('<b>Paliers</b>', x.parts.landings, k) : '')
       );
+    // Le nom dit ce que contient la ligne (les murs de la cage y sont aussi).
     const { steps, landings } = x.parts,
-      both = has(steps, k);
+      both = has(steps, k),
+      what = [
+        ['floor', 'marches'],
+        ['walls', 'murs'],
+        ['ceiling', 'sous-face'],
+      ]
+        .filter(([f]) => steps[f][k + 'n'])
+        .map(([, t]) => t)
+        .join(', ');
     return (
-      (both ? line(label('marches, sous-face'), steps, k) : '') +
+      (both ? line(label(what), steps, k) : '') +
       (has(landings, k)
         ? line(both ? '<small class="rp-st-sub">paliers</small>' : label('paliers'), landings, k)
         : '')

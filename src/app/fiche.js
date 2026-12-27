@@ -336,8 +336,29 @@ function ficheStair(r, m, support) {
       ficheDo(g.z),
     ];
   });
+  // Ouvertures notées qui ne sont dans aucune ligne de mur : sans dimensions, ou mur non mesuré.
+  const others = s.levels.flatMap((lv) => {
+    const sums = C.stairLevelSums(s, lv),
+      measured = new Set(sums.walls.map((w) => w.letter));
+    return sums.listed
+      .filter((o) => !o.sized || !measured.has(o.letter))
+      .map(
+        (o) =>
+          (o.n > 1 ? o.n + ' × ' : '') +
+          lowerFirst(o.type) +
+          ' (' +
+          lv.name +
+          ', mur ' +
+          o.letter +
+          (o.sized ? '' : ', dimensions non relevées') +
+          ')',
+      );
+  });
   return rows.length
     ? ficheTable('Le détail', 'm²', rows) +
+        (others.length
+          ? '<p class="rp-fine">Ouvertures non déduites : ' + esc(others.join(' · ')) + '.</p>'
+          : '') +
         '<p class="rp-fine">Marches comptées ' +
         esc(fmt(s.perStep)) +
         ' m² chacune' +
@@ -434,9 +455,9 @@ function ficheHumidity(x) {
       )
     : '';
 }
-const ficheSuspicion = (y) =>
+const ficheSuspicion = (y, r) =>
   [
-    C.suspicionOuLabel(y.ou),
+    C.suspicionOuLabel(y.ou, r),
     y.materiau,
     [y.suite, [y.resultat, suspValeur(y)].filter(Boolean).join(' ')].filter(Boolean).join(' · '),
   ]
@@ -450,7 +471,7 @@ function ficheAlerts(x) {
     if (/n[ée]gatif/.test(res)) continue;
     out.push([
       y.polluant + ' : ' + (/positif/.test(res) ? 'confirmé' : 'suspicion') + '.',
-      ficheSuspicion(y),
+      ficheSuspicion(y, x.r),
     ]);
   }
   for (const [, phrase] of RP_WATCH)
@@ -474,12 +495,10 @@ function ficheAlerts(x) {
 // Enfumage écrit en mots ; dans une cage d'escalier, niveau par niveau s'ils diffèrent.
 function ficheSmoke(r) {
   if (r.shape !== 'stair') return Number.isInteger(r.enfumage) ? C.ENFUMAGE[r.enfumage] : '';
-  const lv = r.stair.levels.filter((l) => Number.isInteger(l.smoke)),
-    seen = [...new Set(lv.map((l) => l.smoke))].sort();
-  if (seen.length < 2) return seen.length ? C.ENFUMAGE[seen[0]] : '';
-  return lv.length < 4
+  const lv = r.stair.levels.filter((l) => Number.isInteger(l.smoke));
+  return lv.length < 4 && new Set(lv.map((l) => l.smoke)).size > 1
     ? lv.map((l) => l.name + ' ' + lowerFirst(C.ENFUMAGE[l.smoke])).join(', ')
-    : C.ENFUMAGE[seen[0]] + ' à ' + lowerFirst(C.ENFUMAGE[seen.at(-1)]);
+    : stairSmokeRange(r);
 }
 function fichePhoto(r) {
   const photos = r.photos || [],
@@ -586,7 +605,7 @@ function fichePage(x, idx, count, head) {
       negative.length
         ? '<div class="rp-room-warn">' +
             negative
-              .map((y) => '<p><b>' + esc(y.polluant) + '</b> ' + esc(ficheSuspicion(y)) + '</p>')
+              .map((y) => '<p><b>' + esc(y.polluant) + '</b> ' + esc(ficheSuspicion(y, r)) + '</p>')
               .join('') +
             '</div>'
         : '',

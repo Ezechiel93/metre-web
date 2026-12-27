@@ -247,7 +247,7 @@ function attentionItems(p, rooms, mission) {
         y.polluant,
         /positif/.test(res) ? 'Confirmé' : /n[ée]gatif/.test(res) ? 'Négatif' : 'Suspicion',
         [
-          x.r.name + ' · ' + C.suspicionOuLabel(y.ou),
+          x.r.name + ' · ' + C.suspicionOuLabel(y.ou, x.r),
           y.materiau,
           [y.suite, [y.resultat, suspValeur(y)].filter(Boolean).join(' ')]
             .filter(Boolean)

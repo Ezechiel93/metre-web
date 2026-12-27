@@ -913,6 +913,7 @@ const MetreCore = (() => {
     MAX_STAIR_LANDINGS = 4,
     MAX_STAIR_OPENINGS = 12,
     STAIR_OPENING_TYPES = ['Porte palière', 'Porte', 'Fenêtre', 'Trappe / gaine', 'Autre'],
+    RAIL_ACTIONS = ['Décontaminer', 'Déposer'],
     MAX_SKETCH = 200;
   const stairLid = () => 'n' + Math.random().toString(36).slice(2, 9);
   function stairLevel(name) {
@@ -929,24 +930,29 @@ const MetreCore = (() => {
       openings: [],
       guard: null,
       rail: null,
+      // 0.77.0 : à faire sur le garde-corps et la main courante ('' = rien de noté).
+      guardAction: '',
+      railAction: '',
       smoke: null,
       note: '',
     };
   }
-  // Nom du niveau au-dessus (RDC → R+1, R+3 → R+4, Sous-sol → RDC).
-  function stairNextName(name, count) {
-    const n = /^R\+(\d{1,2})$/.exec(name || '');
-    if (n) return 'R+' + (+n[1] + 1);
-    if (name === 'RDC') return 'R+1';
-    if (/^sous-sol$/i.test(name || '')) return 'RDC';
-    return 'Niveau ' + (count + 1);
+  // Nom du niveau au-dessus (RDC → R+1, R+3 → R+4, Sous-sol → RDC) ou en dessous, dans la même
+  // écriture (« 3e étage » → « 4e étage », « Sous-sol » → « Sous-sol 2 »). null si le nom ne
+  // dit pas l'étage.
+  function stairNameStep(name, step) {
+    const s = String(name || '').trim(),
+      rank = levelRank(s);
+    if (rank === null) return null;
+    const to = rank + step,
+      words = /[eé]tage|chauss/i.test(s);
+    if (/^r ?-/i.test(s) && to < 0) return 'R-' + -to;
+    if (to < 0) return to === -1 ? 'Sous-sol' : 'Sous-sol ' + -to;
+    if (to === 0) return words ? 'Rez-de-chaussée' : 'RDC';
+    return words ? (to === 1 ? '1er étage' : to + 'e étage') : 'R+' + to;
   }
-  function stairBelowName(name) {
-    const n = /^R\+(\d{1,2})$/.exec(name || '');
-    if (n) return +n[1] === 1 ? 'RDC' : 'R+' + (+n[1] - 1);
-    if (name === 'RDC') return 'Sous-sol';
-    return 'Niveau inférieur';
-  }
+  const stairNextName = (name, count) => stairNameStep(name, 1) || 'Niveau ' + (count + 1);
+  const stairBelowName = (name) => stairNameStep(name, -1) || 'Niveau inférieur';
   function stairRoom(name = 'Cage d’escalier') {
     const r = room(name);
     const levels = [stairLevel('RDC'), stairLevel('R+1')];
@@ -977,10 +983,9 @@ const MetreCore = (() => {
     const openings = (lv.openings || []).filter(
       (o) => okNum(o.w) && okNum(o.h) && Number.isInteger(o.wall) && o.wall >= 0,
     );
-    const cut = (i) =>
-      openings
-        .filter((o) => o.wall === i)
-        .reduce((a, o) => a + (Number.isInteger(o.n) && o.n > 0 ? o.n : 1) * o.w * o.h, 0);
+    const count = (o) => (Number.isInteger(o.n) && o.n > 0 ? o.n : 1),
+      cut = (i) =>
+        openings.filter((o) => o.wall === i).reduce((a, o) => a + count(o) * o.w * o.h, 0);
     const walls = (lv.walls || [])
       .map((w, i) => ({ ...w, letter: stairLetter(i), cut: cut(i) }))
       .filter((w) => okNum(w.l) && okNum(w.h));
@@ -990,28 +995,41 @@ const MetreCore = (() => {
       landingArea: landing.length ? landing.reduce((a, x) => a + x.l * x.w, 0) : null,
       walls: walls.map((w) => ({ ...w, area: Math.max(0, w.l * w.h - w.cut) })),
       wallArea: walls.length ? walls.reduce((a, w) => a + Math.max(0, w.l * w.h - w.cut), 0) : null,
-      openings: openings.map((o) => ({
+      openings: openings.map((o) => ({ ...o, n: count(o), letter: stairLetter(o.wall) })),
+      // Toutes les ouvertures notées, même sans dimensions (elles comptent au devis).
+      listed: (lv.openings || []).map((o) => ({
         ...o,
-        n: Number.isInteger(o.n) && o.n > 0 ? o.n : 1,
+        n: count(o),
         letter: stairLetter(o.wall),
+        sized: okNum(o.w) && okNum(o.h),
       })),
       guard: okNum(lv.guard) ? lv.guard : null,
       rail: okNum(lv.rail) ? lv.rail : null,
     };
   }
+  // Volée relevée depuis un niveau : vers le niveau suivant dans le sens du relevé. Les marches
+  // sont toujours rangées sur le niveau du bas de la volée (holder).
+  function stairFlight(s, lv) {
+    const i = s.levels.indexOf(lv);
+    if (s.dir === 'down')
+      return i > 0 ? { holder: s.levels[i - 1], from: lv, to: s.levels[i - 1] } : null;
+    return i >= 0 && i < s.levels.length - 1 ? { holder: lv, from: lv, to: s.levels[i + 1] } : null;
+  }
   // Ce qui reste à relever sur un niveau (jamais bloquant : simple repère « à relever »).
+  // Un niveau sans palier (ligne supprimée) ou sans mur n'en attend pas.
   function stairLevelState(r, lv) {
     const s = r.stair,
-      i = s.levels.indexOf(lv),
-      top = i === s.levels.length - 1,
-      x = stairLevelSums(s, lv);
-    const filled = [x.steps !== null, x.landingArea !== null, x.wallArea !== null].filter(
-      Boolean,
-    ).length;
-    const expected = top ? 2 : 3;
+      x = stairLevelSums(s, lv),
+      flight = stairFlight(s, lv);
+    const parts = [
+      ...(flight ? [stairLevelSums(s, flight.holder).steps] : []),
+      ...((lv.landings || []).length ? [x.landingArea] : []),
+      ...((lv.walls || []).length ? [x.wallArea] : []),
+    ];
+    const filled = parts.filter((v) => v !== null).length;
     if (!filled && x.guard === null && x.rail === null && !Number.isInteger(lv.smoke))
       return 'vide';
-    return filled >= expected ? 'fait' : 'en partie';
+    return filled >= parts.length ? 'fait' : 'en partie';
   }
   function stairRows(r) {
     const s = r.stair,
@@ -1154,6 +1172,8 @@ const MetreCore = (() => {
     const per = r.stair.levels.map((lv) => ({
       lid: lv.lid,
       name: lv.name,
+      guardAction: lv.guardAction || '',
+      railAction: lv.railAction || '',
       ...stairLevelSums(r.stair, lv),
     }));
     const steps = per.reduce((a, x) => a + (x.steps || 0), 0);
@@ -1223,6 +1243,8 @@ const MetreCore = (() => {
         })),
         guard: n(lv.guard),
         rail: n(lv.rail),
+        guardAction: RAIL_ACTIONS.includes(lv.guardAction) ? lv.guardAction : '',
+        railAction: RAIL_ACTIONS.includes(lv.railAction) ? lv.railAction : '',
         smoke: Number.isInteger(lv.smoke) && lv.smoke >= 0 && lv.smoke <= 4 ? lv.smoke : null,
         note: typeof lv.note === 'string' ? noteText(lv.note) : '',
       };
@@ -1542,7 +1564,7 @@ const MetreCore = (() => {
     let m = /^r ?\+ ?(\d{1,2})$/.exec(s) || /^(\d{1,2}) ?(er|re|e|eme|ieme)?( etage)?$/.exec(s);
     if (m) return +m[1];
     if (/^(sous[ -]?sol|r ?- ?1)$/.test(s)) return -1;
-    m = /^r ?- ?(\d)$/.exec(s);
+    m = /^r ?- ?(\d)$/.exec(s) || /^sous[ -]?sol ?(\d)$/.exec(s);
     return m ? -m[1] : null;
   }
   // Même niveau : même rang, sinon même nom (« Combles » = « combles »).
@@ -2195,9 +2217,29 @@ const MetreCore = (() => {
   // Relevés d'humidité d'une pièce (0.23.0) : un point = une surface (mur, sol, plafond) et la
   // valeur en % lue sur l'humidimètre. Pas de seuil, rien d'obligatoire.
   const MAX_HUMIDITE = 100;
-  const humiditeSurface = (k) => typeof k === 'string' && /^(wall[A-Z]|floor|ceiling)$/.test(k);
-  const humiditeLabel = (k) =>
-    k === 'floor' ? 'Sol' : k === 'ceiling' ? 'Plafond' : 'Mur ' + String(k).slice(4);
+  const humiditeSurface = (k) =>
+    typeof k === 'string' &&
+    (/^(wall[A-Z]|floor|ceiling|niv_[a-z0-9]{2,12})$/.test(k) || STAIR_KEY.test(k));
+  const humiditeLabel = (k, r) =>
+    stairPlaceLabel(k, r) ||
+    (k === 'floor' ? 'Sol' : k === 'ceiling' ? 'Plafond' : 'Mur ' + String(k).slice(4));
+  // 0.77.0 : lieu dans une cage d'escalier (« R+1 · Mur A ») : clé d'une surface de niveau,
+  // walls_<n> (tous les murs du niveau) ou niv_<n> (le niveau entier). '' pour les autres clés.
+  const STAIR_PART_LABEL = {
+    niv: '',
+    floorS: 'Marches',
+    floorP: 'Palier',
+    ceilingS: 'Sous-face des marches',
+    ceilingP: 'Plafond du palier',
+    walls: 'Murs',
+  };
+  function stairPlaceLabel(k, r, short = false) {
+    const m = /^([a-zA-Z]+)_([a-z0-9]+)$/.exec(k || '');
+    if (!m) return '';
+    const level = short ? '' : r?.stair?.levels.find((x) => x.lid === m[2])?.name || '',
+      part = STAIR_PART_LABEL[m[1]] ?? 'Mur ' + m[1].slice(4);
+    return [level, part].filter(Boolean).join(' · ') || 'Tout le niveau';
+  }
   function parseHumidite(v) {
     if (!Array.isArray(v) || v.length > MAX_HUMIDITE) throw Error('Relevés d’humidité invalides.');
     return v.map((x) => {
@@ -2224,9 +2266,12 @@ const MetreCore = (() => {
   const SUSPICION_RESULTATS = ['Positif', 'Négatif'];
   const MAX_SUSPICIONS = 50;
   const suspicionOu = (k) =>
-    typeof k === 'string' && /^(piece|walls|wall[A-Z]|floor|ceiling)$/.test(k);
-  const suspicionOuLabel = (k) =>
-    k === 'piece'
+    typeof k === 'string' &&
+    (/^(piece|walls|wall[A-Z]|floor|ceiling|(?:walls|niv)_[a-z0-9]{2,12})$/.test(k) ||
+      STAIR_KEY.test(k));
+  const suspicionOuLabel = (k, r) =>
+    stairPlaceLabel(k, r) ||
+    (k === 'piece'
       ? 'Toute la pièce'
       : k === 'walls'
         ? 'Murs'
@@ -2234,7 +2279,7 @@ const MetreCore = (() => {
           ? 'Sol'
           : k === 'ceiling'
             ? 'Plafond'
-            : 'Mur ' + String(k).slice(4);
+            : 'Mur ' + String(k).slice(4));
   const pick = (list, v) => (list.includes(v) ? v : '');
   function parseSuspicions(v) {
     if (!Array.isArray(v) || v.length > MAX_SUSPICIONS) throw Error('Suspicions invalides.');
@@ -2491,9 +2536,9 @@ const MetreCore = (() => {
           if (st) {
             // Cage d'escalier : repères de la cage entière ; le détail par niveau suit dans les
             // lignes de surfaces (« R+1 · Marches », « R+1 · Mur A »…).
-            const lv = (k, unit) =>
+            const lv = (k, unit, keep = () => true) =>
               st.levels
-                .filter((x) => x[k] !== null)
+                .filter((x) => x[k] !== null && keep(x))
                 .map(
                   (x) =>
                     x.name + ' ' + String(Math.round(x[k] * 100) / 100).replace('.', ',') + unit,
@@ -2505,8 +2550,24 @@ const MetreCore = (() => {
             add('Mesure', 'Sous-face des marches', st.underArea || null, 'm²', '');
             add('Mesure', 'Plafond des paliers', st.landingCeilArea || null, 'm²', '');
             add('Mesure', 'Murs nets', st.wallArea || null, 'm²', '');
-            add('Quantité', 'Garde-corps', st.guard || null, 'ml', lv('guard', ' ml'));
-            add('Quantité', 'Main courante', st.rail || null, 'ml', lv('rail', ' ml'));
+            // Garde-corps et main courante : une ligne par action ; rien si rien n'est relevé.
+            for (const [k, label] of [
+              ['guard', 'Garde-corps'],
+              ['rail', 'Main courante'],
+            ])
+              for (const action of [...RAIL_ACTIONS, '']) {
+                const keep = (x) => (x[k + 'Action'] || '') === action,
+                  list = st.levels.filter((x) => x[k] !== null && keep(x));
+                if (!list.length) continue;
+                add(
+                  action ? 'Élément' : 'Quantité',
+                  label + (action ? ' — ' + action : ''),
+                  Math.round(list.reduce((a, x) => a + x[k], 0) * 100) / 100,
+                  'ml',
+                  lv(k, ' ml', keep),
+                  { rail: k, label, action, niveaux: list.map((x) => x.name) },
+                );
+              }
             for (const x of r.stair.levels)
               if (Number.isInteger(x.smoke))
                 add('Constat', 'Niveau d’enfumage · ' + x.name, null, '', ENFUMAGE[x.smoke], {
@@ -2655,7 +2716,7 @@ const MetreCore = (() => {
               id: x.id,
             });
           (r.humidite || []).forEach((x, i) =>
-            add('Humidité', humiditeLabel(x.surface), x.valeur, '%', 'Relevé n° ' + (i + 1), {
+            add('Humidité', humiditeLabel(x.surface, r), x.valeur, '%', 'Relevé n° ' + (i + 1), {
               list: 'humidite',
               id: x.id,
             }),
@@ -2663,7 +2724,7 @@ const MetreCore = (() => {
           for (const x of r.suspicions || [])
             add(
               'Suspicion',
-              x.polluant + ' · ' + suspicionOuLabel(x.ou),
+              x.polluant + ' · ' + suspicionOuLabel(x.ou, r),
               x.valeur,
               x.valeur === null ? '' : x.polluant === 'Plomb' ? 'µg/m²' : '',
               suspicionNote(x),
@@ -2786,7 +2847,7 @@ const MetreCore = (() => {
     // Cage d'escalier : ouvertures par niveau, une ligne par niveau et par type.
     if (r.shape === 'stair')
       for (const lv of r.stair.levels)
-        for (const o of stairLevelSums(r.stair, lv).openings) {
+        for (const o of stairLevelSums(r.stair, lv).listed) {
           const t = o.type + ' · ' + lv.name;
           menuiseries.set(t, (menuiseries.get(t) || 0) + o.n);
         }
@@ -3060,6 +3121,9 @@ const MetreCore = (() => {
     stairBelowName,
     stairLevelSums,
     stairLevelState,
+    stairFlight,
+    stairPlaceLabel,
+    RAIL_ACTIONS,
     parseStair,
     STAIR_MODELS,
     MAX_STAIR_LEVELS,

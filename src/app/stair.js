@@ -129,22 +129,18 @@ const stM2 = (v) => (v === null ? '—' : fmt(v) + ' m²');
 const stMl = (v) => (v === null ? '—' : fmt(v) + ' ml');
 // Niveaux dans l'ordre de la visite (du bas vers le haut, ou l'inverse).
 const stOrder = (s) => (s.dir === 'down' ? [...s.levels].reverse() : s.levels);
-// Volée affichée sur la carte du niveau : vers le niveau suivant dans le sens du relevé. Les
-// marches sont toujours rangées sur le niveau du bas de la volée.
-function stFlight(s, lv) {
-  const i = s.levels.indexOf(lv);
-  if (s.dir === 'down')
-    return i > 0 ? { holder: s.levels[i - 1], from: lv, to: s.levels[i - 1] } : null;
-  return i < s.levels.length - 1 ? { holder: lv, from: lv, to: s.levels[i + 1] } : null;
-}
 function stairPhotos(r, lv) {
   return (r.photos || []).filter(
     (ph) => ph.tag === 'niv_' + lv.lid || String(ph.tag || '').endsWith('_' + lv.lid),
   );
 }
-function stairLevelFilled(lv) {
+// Déjà relevé ? Les marches comptées sont celles de la volée du niveau : en descendant, celles
+// saisies au niveau du dessus sont rangées ici mais ne remplissent pas ce niveau.
+function stairLevelFilled(s, lv) {
+  const holder = C.stairFlight(s, lv)?.holder;
   return (
-    lv.steps !== null ||
+    (!!holder && holder.steps !== null) ||
+    (lv.openings || []).length > 0 ||
     lv.guard !== null ||
     lv.rail !== null ||
     (lv.landings || []).some((x) => x.l !== null || x.w !== null) ||
@@ -163,7 +159,7 @@ function renderStair(r) {
     pos = order.indexOf(lv),
     prev = order[pos - 1],
     next = order[pos + 1],
-    flight = stFlight(s, lv),
+    flight = C.stairFlight(s, lv),
     fx = flight ? C.stairLevelSums(s, flight.holder) : null,
     smokeOn = smokeShown(ctx().p, { enfumage: lv.smoke }),
     photos = stairPhotos(r, lv),
@@ -218,39 +214,11 @@ function renderStair(r) {
     '">' +
     (touch ? '<span class="unit" aria-hidden="true">m</span></span>' : '') +
     '</td>';
-  const state = (y) => C.stairLevelState(r, y);
-  const chip = (y) => {
-    const st = state(y);
-    return (
-      '<button type="button" class="st-chip cursor-interaction' +
-      (y === lv ? ' is-on' : '') +
-      (Number.isInteger(y.smoke) ? ' has-smoke ' + SMOKE_CLASS[y.smoke] : '') +
-      '" data-st-go="' +
-      y.lid +
-      '" data-state="' +
-      (st === 'fait' ? 'ok' : st === 'vide' ? 'empty' : 'warn') +
-      '" aria-pressed="' +
-      (y === lv) +
-      '"><b>' +
-      esc(y.name) +
-      '</b><small class="is-' +
-      (st === 'fait' ? 'ok' : st === 'vide' ? 'todo' : 'part') +
-      '">' +
-      (y === lv
-        ? 'en cours'
-        : st === 'fait'
-          ? '✓' + (Number.isInteger(y.smoke) ? ' ' + esc(C.ENFUMAGE[y.smoke].toLowerCase()) : '')
-          : st === 'vide'
-            ? 'à relever'
-            : 'en partie') +
-      '</small></button>'
-    );
-  };
   const same =
-    !stairLevelFilled(lv) && prev && stairLevelFilled(prev) && !stairDismissed.has(lv.lid)
+    !stairLevelFilled(s, lv) && prev && stairLevelFilled(s, prev) && !stairDismissed.has(lv.lid)
       ? '<div class="st-same"><span>Niveau vide. <b>Comme ' +
         esc(prev.name) +
-        ' ?</b></span><button type="button" class="primary cursor-interaction" data-st-copy="' +
+        ' ?</b><small>Mesures, actions et supports. Pas l’enfumage ni les notes.</small></span><button type="button" class="primary cursor-interaction" data-st-copy="' +
         prev.lid +
         '">Oui, recopier</button><button type="button" class="quiet cursor-interaction" data-st-nocopy>Non</button></div>'
       : '';
@@ -295,6 +263,19 @@ function renderStair(r) {
           '.</p>',
       )
     : '';
+  // Marches restées au niveau du haut (relevé d'avant 0.77.0) : comptées, donc montrées.
+  const top = s.levels.at(-1),
+    strayAcc =
+      lv === top && lv.steps !== null
+        ? acc(
+            'stray',
+            '↗',
+            'Marches au-dessus du ' + esc(lv.name),
+            lv.steps + ' marches · <b>' + stM2(x.stepArea) + '</b>',
+            input('steps', lv.steps, '', 'Nombre de marches', ' data-lid="' + lv.lid + '"') +
+              '<p class="field-help">Aucun niveau au-dessus. Videz le champ si ces marches ne sont pas à compter.</p>',
+          )
+        : '';
   const landings = lv.landings || [];
   const landingAcc = acc(
     'landing',
@@ -390,7 +371,8 @@ function renderStair(r) {
       )
       .join('') +
     '</select></td>';
-  const openCut = x.openings.reduce((a, o) => a + o.n * o.w * o.h, 0);
+  // Ce qui est vraiment retiré : rien pour un mur pas encore mesuré.
+  const openCut = x.walls.reduce((a, w) => a + Math.min(w.cut, w.l * w.h), 0);
   const openAcc = acc(
     'openings',
     '▢',
@@ -591,7 +573,7 @@ function renderStair(r) {
     (s.dir === 'down') +
     '">↓ Je descends</button></div>' +
     '<div class="st-floors" role="group" aria-label="Niveaux de la cage">' +
-    order.map(chip).join('') +
+    order.map((y) => stairChip(r, y)).join('') +
     '<button type="button" class="st-chip is-add cursor-interaction" data-st-level-add="' +
     (s.dir === 'down' ? 'below' : 'above') +
     '">+ Niveau</button></div>' +
@@ -600,6 +582,7 @@ function renderStair(r) {
     same +
     (narrow.matches ? '' : smoke) +
     stepsAcc +
+    strayAcc +
     landingAcc +
     wallAcc +
     openAcc +
@@ -658,16 +641,32 @@ function setStairSmoke(v) {
   });
 }
 // Recopie d'un niveau vers un autre (« Comme R+4 ? ») : palier, murs, garde-corps, main
-// courante, et les marches de la volée affichée si elle est vide. Pas l'enfumage ni la note.
-function copyStairLevel(s, from, to) {
+// courante, leurs actions et supports, et les marches de la volée affichée si elle est vide. Pas
+// l'enfumage ni la note.
+function copyStairLevel(r, from, to) {
+  const s = r.stair;
   to.landings = from.landings.map((y) => ({ ...y }));
   to.walls = from.walls.map((y) => ({ ...y }));
   to.openings = (from.openings || []).map((y) => ({ ...y }));
   to.guard = from.guard;
   to.rail = from.rail;
-  const a = stFlight(s, from),
-    b = stFlight(s, to);
-  if (a && b && b.holder.steps === null && a.holder.steps !== null) b.holder.steps = a.holder.steps;
+  to.guardAction = from.guardAction;
+  to.railAction = from.railAction;
+  const a = C.stairFlight(s, from),
+    b = C.stairFlight(s, to),
+    moves = [
+      ['floorP_', from, to],
+      ['ceilingP_', from, to],
+      ...from.walls.map((_, i) => ['wall' + String.fromCharCode(65 + i) + '_', from, to]),
+    ];
+  if (a && b && b.holder.steps === null && a.holder.steps !== null) {
+    b.holder.steps = a.holder.steps;
+    moves.push(['floorS_', a.holder, b.holder], ['ceilingS_', a.holder, b.holder]);
+  }
+  // 0.77.0 : les actions et les supports suivent les mesures.
+  for (const [part, x, y] of moves)
+    if (r.surfaces[part + x.lid])
+      r.surfaces[part + y.lid] = copySurface(r.surfaces[part + x.lid], true);
 }
 function stairPoint(e) {
   // Coordonnées du schéma via la matrice de l'écran : justes même quand le cadre est
@@ -755,9 +754,7 @@ function setupStair() {
     if (!b || !stairBox.contains(b)) return;
     const d = b.dataset;
     if (d.stGo) {
-      // Nouveau niveau : on repart des marches, dans l'ordre de la visite.
-      stairOpen = 'steps';
-      mutate(() => (r0().stair.current = d.stGo));
+      goStairLevel(d.stGo);
       stairBox.querySelector('.st-card')?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
@@ -773,7 +770,7 @@ function setupStair() {
       return mutate(() => {
         const r = r0(),
           from = r.stair.levels.find((y) => y.lid === d.stCopy);
-        if (from) copyStairLevel(r.stair, from, stLevel(r));
+        if (from) copyStairLevel(r, from, stLevel(r));
       });
     if (d.stNocopy !== undefined) {
       stairDismissed.add(r0().stair.current);
@@ -798,22 +795,9 @@ function setupStair() {
       return mutate(() => {
         const r = r0(),
           lv = stLevel(r),
-          list = d.stDel === 'wall' ? lv.walls : d.stDel === 'opening' ? lv.openings : lv.landings,
+          list = d.stDel === 'opening' ? lv.openings : lv.landings,
           i = +d.i;
-        if (d.stDel === 'wall') {
-          // Les murs suivants changent de lettre : on décale leurs revêtements avec eux.
-          for (let k = i; k < list.length; k++) {
-            const from = 'wall' + String.fromCharCode(66 + k) + '_' + lv.lid,
-              to = 'wall' + String.fromCharCode(65 + k) + '_' + lv.lid;
-            if (r.surfaces[from]) r.surfaces[to] = r.surfaces[from];
-            else delete r.surfaces[to];
-          }
-          delete r.surfaces['wall' + String.fromCharCode(65 + list.length - 1) + '_' + lv.lid];
-          // Ouvertures du mur retiré : retirées aussi ; celles des murs suivants suivent leur mur.
-          lv.openings = (lv.openings || [])
-            .filter((o) => o.wall !== i)
-            .map((o) => (o.wall > i ? { ...o, wall: o.wall - 1 } : o));
-        }
+        if (d.stDel === 'wall') return removeStairWall(r, lv, i);
         list.splice(i, 1);
       });
     if (d.stLevelAdd)
@@ -832,15 +816,12 @@ function setupStair() {
     if (d.stLevelDel !== undefined) {
       const r = r0(),
         lv = stLevel(r);
-      if (stairLevelFilled(lv) && !confirmInline(b, 'Supprimer ' + lv.name + ' et ses mesures ?'))
+      if (
+        stairLevelFilled(r.stair, lv) &&
+        !confirmInline(b, 'Supprimer ' + lv.name + ' et ses mesures ?')
+      )
         return;
-      return mutate(() => {
-        const s = r.stair,
-          i = s.levels.indexOf(lv);
-        s.levels.splice(i, 1);
-        for (const k of Object.keys(r.surfaces)) if (k.endsWith('_' + lv.lid)) delete r.surfaces[k];
-        s.current = (s.levels[i] || s.levels[i - 1]).lid;
-      });
+      return mutate(() => removeStairLevel(lv));
     }
     if (d.stDraw !== undefined) {
       stairDrawing = !stairDrawing;
