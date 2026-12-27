@@ -379,7 +379,9 @@ function renderJourney() {
     q('#mw-plus2ans').innerHTML = chipButtons('plus2ans', C.OUI_NON, a.plus2ans);
     const tva = C.tvaHint(a);
     q('#mw-tva-hint').hidden = !tva;
-    q('#mw-tva-hint').textContent = tva ? tva + ' · simple indication pour le devis' : '';
+    q('#mw-tva-hint').textContent = tva
+      ? tva + '. ' + [C.tvaReason(a), 'À valider avec la comptabilité.'].filter(Boolean).join(' ')
+      : '';
     qa('[data-appel]').forEach((n) => fillField(n, a[n.dataset.appel]));
     // 0.47.0 (audit du PDF) : conditions d'intervention, une ligne de puces par question.
     q('#mw-conditions').innerHTML = C.CONDITIONS.map(

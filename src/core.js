@@ -2433,10 +2433,46 @@ const MetreCore = (() => {
   const conditionsMissing = (a) =>
     CONDITIONS.filter(([k]) => !a[k] || a[k] === 'À confirmer').map(([, label]) => label);
   function tvaHint(a) {
-    if (a.habitation === 'Non' || (a.habitation === 'Oui' && a.plus2ans === 'Non'))
-      return 'TVA 20 %';
-    if (a.habitation === 'Oui' && a.plus2ans === 'Oui') return 'TVA 10 % probable';
+    if (a.habitation === 'Non') return 'TVA 20 %';
+    if (a.habitation === 'Oui' && (a.plus2ans === 'Oui' || a.plus2ans === 'Non'))
+      return 'TVA à confirmer (10 ou 20 %)';
     return '';
+  }
+  // Pourquoi c'est à confirmer (BOFiP TVA-LIQ-30-20-90-30, § 220 à 310) : une phrase.
+  function tvaReason(a) {
+    if (a.habitation !== 'Oui') return '';
+    if (a.plus2ans === 'Oui')
+      return 'Décontamination seule : plutôt 20 %. Avec des travaux de rénovation : 10 % possible.';
+    if (a.plus2ans === 'Non')
+      return 'En principe 20 %. Travaux d’urgence après sinistre : 10 % possible.';
+    return '';
+  }
+  // 0.79.0 : repérage avant travaux à demander, pour les pièces à traiter ({ name, suspicions }).
+  // Une pièce est couverte si un rapport ou un résultat y est noté pour « Toute la pièce » :
+  // un résultat sur une seule surface, ou dans une autre pièce, ne suffit pas.
+  // Amiante : bâtiment d'avant juillet 1997 ou d'âge inconnu. Plomb : avant 1949. '' = rien à dire.
+  function pollutionAlert(polluant, construction, rooms) {
+    const unknown = constructionText(construction) === 'Non renseignée';
+    if (
+      polluant === 'Amiante' ? construction === 'Après juillet 1997' : construction !== 'Avant 1949'
+    )
+      return '';
+    const received = (r) =>
+        (r.suspicions || []).filter(
+          (x) => x.polluant === polluant && (x.resultat || x.suite === 'Rapport déjà reçu'),
+        ),
+      open = rooms.filter((r) => !received(r).some((x) => x.ou === 'piece'));
+    if (!open.length) return '';
+    return (
+      (unknown
+        ? 'Date de construction inconnue'
+        : 'Construction ' + construction[0].toLowerCase() + construction.slice(1)) +
+      (rooms.some((r) => received(r).length)
+        ? ' : vérifier que le rapport reçu couvre aussi ' + open.map((r) => r.name).join(', ') + '.'
+        : ' : repérage ' +
+          polluant.toLowerCase() +
+          ' avant travaux à demander si aucun n’est fourni.')
+    );
   }
   const tvaMissing = (a) =>
     a.habitation !== 'Oui' && a.habitation !== 'Non'
@@ -3232,6 +3268,8 @@ const MetreCore = (() => {
     missionOf,
     appelOf,
     tvaHint,
+    tvaReason,
+    pollutionAlert,
     tvaMissing,
     MATERIELS,
     addMateriel,
