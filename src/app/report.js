@@ -255,8 +255,7 @@ function reportHtml(p, audience = 'expert') {
     ceilingP: 'Paliers',
   };
   const stairSub = (l) => STAIR_SUB[(l.surfaces?.[0] || '').split('_')[0]] || '';
-  // short (0.54.0, page Synthèse) : « Déc. » / « Dép. » au lieu des verbes entiers.
-  const cell = (x, fam, short = false) => {
+  const cell = (x, fam) => {
     if (!x.complete) return '<td class="rp-muted">—</td>';
     const out = [];
     const subs =
@@ -276,7 +275,7 @@ function reportHtml(p, audience = 'expert') {
             '">' +
             // 0.73.5 : « Décontaminer sous-face » élargissait le tableau au-delà de la page, et tout
             // le PDF était alors imprimé plus petit.
-            (short || sub
+            (sub
               ? cat === 'À nettoyer'
                 ? 'Déc.'
                 : 'Dép.'
@@ -295,18 +294,7 @@ function reportHtml(p, audience = 'expert') {
   // Titre de la page de garde : l'adresse du chantier (retour terrain 0.22.1).
   const heading = mission.adresse || mission.client || p.name || 'Rapport de visite',
     withPhotos = rooms.some((x) => (x.r.photos || []).length);
-  const cover =
-    '<section class="rp-page rp-cover">' +
-    '<header class="rp-top"><div><h1>' +
-    esc(heading) +
-    '</h1><div class="rp-sub">Détail du dossier · relevé de surfaces, document sans prix</div></div><div class="rp-ref">' +
-    (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
-    (appel.rdv ? 'Visite le ' + esc(rpDate(appel.rdv)) + '<br>' : '') +
-    'Établi le ' +
-    esc(today) +
-    '</div></header>' +
-    '<div class="rp-grid2"><div class="rp-box"><h3>Mission</h3>' +
-    dl([
+  const missionRows = [
       ['Client', mission.client],
       ['Adresse', mission.adresse],
       ['Sinistre', mission.sinistres.join(', ')],
@@ -322,9 +310,8 @@ function reportHtml(p, audience = 'expert') {
             ['Humidimètre', mission.humidimetre],
           ]
         : []),
-    ]) +
-    '</div><div class="rp-box"><h3>Appel client</h3>' +
-    dl([
+    ],
+    callRows = [
       ['Occupant', appel.occupant],
       ['Embellissements', appel.embellissements],
       ['Dégâts', appel.degats],
@@ -334,16 +321,29 @@ function reportHtml(p, audience = 'expert') {
       ['TVA (indication)', C.tvaHint(appel)],
       // 0.47.0 : conditions d'intervention saisies à l'appel ou sur place.
       ...C.CONDITIONS.map(([k, label]) => [label, appel[k]]),
-    ]) +
-    '</div></div>' +
+    ];
+  const boxes =
+    '<div class="rp-grid2"><div class="rp-box"><h3>Mission</h3>' +
+    dl(missionRows) +
+    '</div><div class="rp-box"><h3>Appel client</h3>' +
+    dl(callRows) +
+    '</div></div>';
+  // 0.73.1 : notes internes (clés, digicode…), réservées à la version Expert.
+  const file =
+    audience === 'expert' ? synthFile([...missionRows, ...callRows], appel.notes.trim()) : '';
+  const cover =
+    '<section class="rp-page rp-cover">' +
+    '<header class="rp-top"><div><h1>' +
+    esc(heading) +
+    '</h1><div class="rp-sub">Détail du dossier · relevé de surfaces, document sans prix</div></div><div class="rp-ref">' +
+    (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
+    (appel.rdv ? 'Visite le ' + esc(rpDate(appel.rdv)) + '<br>' : '') +
+    'Établi le ' +
+    esc(today) +
+    '</div></header>' +
+    boxes +
     // 0.54.0 : les points d'attention sont en page 1 « Synthèse » (Expert, Bailleur).
     (audience === 'assure' ? attentionBox(p, rooms, mission) : '') +
-    // 0.45.0 (audit du PDF) : notes de l'appel avant le tableau, pour qu'elles ne partent pas
-    // seules sur une page 2 presque vide.
-    // 0.73.1 : notes internes (clés, digicode…), réservées à la version Expert.
-    (audience === 'expert' && appel.notes.trim()
-      ? '<h2>Notes de l’appel</h2><p class="rp-note">' + esc(appel.notes.trim()) + '</p>'
-      : '') +
     '<h2>Pièces visitées · ce qui est à faire</h2>' +
     (rooms.length
       ? '<table class="rp-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th>' +
@@ -721,11 +721,13 @@ function reportHtml(p, audience = 'expert') {
   return {
     title,
     html:
-      synthesisPage(p, rooms, surfaceLines, audience, cell) +
-      cover +
+      // 0.74.0 (Expert) : le tableau « Surfaces par pièce » remplace celui de la page « Détail du
+      // dossier » ; le dossier (mission, appel, notes) est à la fin, avec le bilan.
+      synthesisPage(p, rooms, surfaceLines, audience) +
+      (audience === 'expert' ? '' : cover) +
       sitePlanReportPages(p) +
       rooms.map((x, i) => roomPage(x, i)).join('') +
-      summaryPage(rooms, surfaceLines),
+      summaryPage({ mission, appel }, rooms, surfaceLines, file && file + RP_HOW + '.</p>'),
   };
 }
 
@@ -802,10 +804,12 @@ function attentionItems(p, rooms, mission) {
     add(
       'Déblais',
       'Recensés',
-      fmt(Math.round(deb.reduce((a, [, v]) => a + v, 0) * 100) / 100) +
-        ' m³ au total (' +
-        deb.map(([n, v]) => n + ' ' + fmt(v) + ' m³').join(', ') +
-        ').',
+      deb.length === 1
+        ? deb[0][0] + ' : ' + fmt(deb[0][1]) + ' m³.'
+        : fmt(Math.round(deb.reduce((a, [, v]) => a + v, 0) * 100) / 100) +
+            ' m³ au total (' +
+            deb.map(([n, v]) => n + ' ' + fmt(v) + ' m³').join(', ') +
+            ').',
     );
   const todo = rooms.filter((x) => !x.complete).map((x) => x.r.name);
   if (todo.length) add('Relevé', 'À compléter', todo.join(', ') + '.');
@@ -890,108 +894,92 @@ function wallDeductions(x) {
   );
 }
 // Bilan final : toutes les pièces additionnées, par action et par surface (sol, murs, plafond
-// jamais mélangés), détaillé par revêtement · support ; déblais en m³. Les quantités « à
+// jamais mélangés), par étage ; déblais en m³. Les quantités « à
 // confirmer » ne sont pas comptées : les pièces concernées sont citées.
-function summaryPage(rooms, surfaceLines) {
-  const GROUPS = [
-    ['floor', 'Sols'],
-    ['marches', 'Marches d’escalier'],
-    ['paliers', 'Paliers'],
-    ['walls', 'Murs'],
-    ['ceiling', 'Plafonds'],
-    ['sousface', 'Sous-face d’escalier'],
-    ['plafondPaliers', 'Plafonds des paliers'],
-  ];
-  const group = (l) => {
-    const k = (l.surfaces?.[0] || '').split('_')[0];
-    return k === 'floorS'
-      ? 'marches'
-      : k === 'floorP'
-        ? 'paliers'
-        : k === 'ceilingS'
-          ? 'sousface'
-          : k === 'ceilingP'
-            ? 'plafondPaliers'
-            : rpFamily(l);
-  };
-  const kind = (l) =>
-    (l.note || '')
-      .split(' · ')
-      .filter((v) => v && v !== 'reste' && !/après dépose$/.test(v) && !/^portions /.test(v))
-      .join(' · ') || 'Revêtement non précisé';
-  const sums = {},
-    unknown = new Set();
-  for (const x of rooms)
+function summaryPage(head, rooms, surfaceLines, file) {
+  // Même modèle que la page « Surfaces par pièce », une ligne par étage ; l'escalier, qui
+  // traverse les étages, a la sienne. Les supports et revêtements sont dans les fiches pièce.
+  const boxes = { r: new Map(), c: new Map() },
+    tot = synthSums([]),
+    unknown = new Set(),
+    ordered = [...rooms].sort((a, b) => (a.r.shape === 'stair') - (b.r.shape === 'stair'));
+  for (const x of ordered)
     for (const l of surfaceLines(x)) {
-      const g = group(l);
-      if (!g) continue;
+      const f = rpFamily(l);
+      if (!f) continue;
       if (l.quantite === null || l.quantite === undefined) {
         unknown.add(x.r.name);
         continue;
       }
       if (!l.quantite) continue;
-      const a = l.categorie === 'À déposer' ? 'remove' : 'clean';
-      const box = ((sums[g] ||= { clean: new Map(), remove: new Map() })[a] ||= new Map());
-      box.set(kind(l), (box.get(kind(l)) || 0) + l.quantite);
+      const k = l.categorie === 'À déposer' ? 'r' : 'c',
+        stair = x.r.shape === 'stair',
+        key = stair ? x : x.f,
+        row = boxes[k].get(key) || {
+          name: (stair ? x.r.name || 'Escalier' : x.place) || 'Pièces',
+          floor: 0,
+          walls: 0,
+          ceiling: 0,
+        };
+      row[f] += l.quantite;
+      tot[f][k] += l.quantite;
+      boxes[k].set(key, row);
     }
-  const total = (m) => [...m.values()].reduce((a, v) => a + v, 0);
-  const cellOf = (m) =>
-    m.size
-      ? '<div class="rp-sum-total">' +
-        rpM2(total(m)) +
-        '</div>' +
-        (m.size > 1 || ![...m.keys()].includes('Revêtement non précisé')
-          ? [...m]
-              .sort((a, b) => b[1] - a[1])
-              .map(
-                ([k, v]) =>
-                  '<div class="rp-cell-line"><span>' +
-                  esc(k) +
-                  '</span><span>' +
-                  rpM2(v) +
-                  '</span></div>',
-              )
-              .join('')
-          : '')
-      : '<span class="rp-muted">—</span>';
-  const rows = GROUPS.filter(([g]) => sums[g]);
+  const rowsOf = (k) =>
+    [...boxes[k].values()]
+      .map(
+        (row) =>
+          '<tr><td><b>' +
+          esc(row.name) +
+          '</b></td>' +
+          SYNTH_FAMS.map(
+            (f) =>
+              '<td class="is-' +
+              k +
+              '">' +
+              (row[f] > 0 ? synthNum(row[f]) : '<small>–</small>') +
+              '</td>',
+          ).join('') +
+          '</tr>',
+      )
+      .join('');
+  const any = (k) => SYNTH_FAMS.some((f) => tot[f][k] > 0),
+    // Un seul étage : les totaux répéteraient ses lignes.
+    several = new Set([...boxes.r.keys(), ...boxes.c.keys()]).size > 1;
   const deb = rooms
     .map((x) => [x.r.name, rpDeblais(x.r).reduce((a, d) => a + d.qty, 0)])
     .filter(([, v]) => v > 0);
-  if (!rows.length && !deb.length) return '';
+  if (!any('c') && !any('r') && !deb.length)
+    return file ? '<section class="rp-page rp-summary">' + file + '</section>' : '';
   return (
-    '<section class="rp-page rp-summary"><header class="rp-room-head"><h1>Bilan des quantités</h1><span class="rp-muted">toutes pièces additionnées</span></header>' +
-    (rows.length
-      ? '<table class="rp-table rp-sum"><thead><tr><th>Surface</th><th>À décontaminer</th><th>À déposer</th></tr></thead><tbody>' +
-        rows
-          .map(
-            ([g, label]) =>
-              '<tr><td><b>' +
-              esc(label) +
-              '</b></td><td class="rp-sum-c">' +
-              cellOf(sums[g].clean) +
-              '</td><td class="rp-sum-r">' +
-              cellOf(sums[g].remove) +
-              '</td></tr>',
-          )
-          .join('') +
-        '</tbody></table>'
+    '<section class="rp-page rp-summary">' +
+    synthHead('Bilan des quantités', head, 'm² nets, toutes pièces additionnées') +
+    (boxes.r.size ? synthTable('r', '', rowsOf('r')) : '') +
+    (boxes.c.size ? synthTable('c', null, rowsOf('c')) : '') +
+    (several ? synthTotalRows(tot, any) : '') +
+    (unknown.size
+      ? '<p class="rp-syn-key">Non comptées car à confirmer : ' +
+        esc([...unknown].join(', ')) +
+        '.</p>'
       : '') +
-    '<p class="rp-fine">Sols, murs et plafonds ne sont jamais additionnés entre eux. Détail par revêtement · support ; détail pièce par pièce en page 1.' +
-    (unknown.size ? ' Non comptées car à confirmer : ' + esc([...unknown].join(', ')) + '.' : '') +
-    '</p>' +
     (deb.length
-      ? '<h2>Déblais</h2><table class="rp-table rp-deb"><tbody>' +
-        deb
-          .map(
-            ([n, v]) =>
-              '<tr><td>' + esc(n) + '</td><td class="rp-num">' + esc(fmt(v)) + ' m³</td></tr>',
-          )
-          .join('') +
-        '<tr class="rp-fam"><td>Total recensé</td><td class="rp-num"><b>' +
-        esc(fmt(Math.round(deb.reduce((a, [, v]) => a + v, 0) * 100) / 100)) +
-        ' m³</b></td></tr></tbody></table>'
+      ? synthFrame(
+          'is-file',
+          'Déblais',
+          synthCells([
+            ...deb.map(([n, v]) => [n, fmt(v) + ' m³']),
+            ...(deb.length > 1
+              ? [
+                  [
+                    'Total recensé',
+                    fmt(Math.round(deb.reduce((a, [, v]) => a + v, 0) * 100) / 100) + ' m³',
+                  ],
+                ]
+              : []),
+          ]),
+        )
       : '') +
+    file +
     '</section>'
   );
 }
@@ -1148,9 +1136,24 @@ function fitSynthesisPage() {
   const mm = syn.getBoundingClientRect().width / 184,
     tooTall = () => syn.getBoundingClientRect().height > 268 * mm,
     imgs = [...syn.querySelectorAll('.rp-syn-img')];
-  for (let h = 30; h >= 20 && tooTall() && imgs.length; h -= 2)
-    for (const el of imgs) el.style.maxHeight = h + 'mm';
-  if (tooTall()) syn.querySelector('.rp-syn-photos')?.remove();
+  // 0.74.0 : le plan est aussi grand que la page le permet. Expert : il prend toute la largeur,
+  // seule la hauteur change. Autres versions : colonne de droite, 80 mm de haut au plus.
+  const box = syn.querySelector('.rp-syn-plan svg')?.viewBox.baseVal,
+    ratio = box ? box.width / box.height : 1,
+    big = syn.classList.contains('is-plan'),
+    most = big ? Math.min(150, 177 / ratio) : Math.max(52, Math.min(86, 80 * ratio + 5)),
+    fits = (least) => {
+      for (let v = most; ; v = Math.max(v - 4, Math.min(least, most))) {
+        syn.style.setProperty(big ? '--rp-plan-h' : '--rp-plan', v + 'mm');
+        if (!tooTall()) return true;
+        if (v <= least) return false;
+      }
+    };
+  if (!fits(big ? 110 : 66) && imgs.length) {
+    for (const el of imgs) el.style.maxHeight = '20mm';
+    if (!fits(big ? 90 : 52)) syn.querySelector('.rp-syn-photos').remove();
+  }
+  if (tooTall()) fits(big ? 60 : 52);
   if (old === null) reportBox.removeAttribute('style');
   else reportBox.setAttribute('style', old);
 }
