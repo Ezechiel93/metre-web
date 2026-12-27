@@ -52,21 +52,45 @@ function synthSmoke(r) {
   return Number.isInteger(r.enfumage) ? r.enfumage : null;
 }
 
+// Somme d'une liste de lignes par famille : c = à décontaminer, r = à déposer (cu / ru : une
+// quantité est à confirmer ; cn / rn : nombre de lignes).
+function synthSums(lines) {
+  const sums = {};
+  for (const fam of ['floor', 'walls', 'ceiling'])
+    sums[fam] = { c: 0, r: 0, cu: false, ru: false, cn: 0, rn: 0 };
+  for (const l of lines) {
+    const fam = rpFamily(l);
+    if (!fam) continue;
+    const k = l.categorie === 'À déposer' ? 'r' : 'c';
+    sums[fam][k + 'n']++;
+    if (l.quantite === null || l.quantite === undefined) sums[fam][k + 'u'] = true;
+    else sums[fam][k] += l.quantite;
+  }
+  return sums;
+}
+// « Déposer + décontaminer » : surface à décontaminer une fois le revêtement déposé. Elle est
+// comptée dans les deux tableaux, avec la mention « après dépose ».
+function synthAfter(r, sums, keep) {
+  const m = C.measure(r);
+  for (const fam of SYNTH_FAMS) sums[fam].after = 0;
+  if (m.error) return sums;
+  for (const row of m.rows) {
+    if (keep && !keep(row.key)) continue;
+    const fam = /^floor/.test(row.key) ? 'floor' : /^wall/.test(row.key) ? 'walls' : 'ceiling';
+    for (const z of row.zones)
+      if (z.treat && z.action === 'depnet' && z.valid) sums[fam].after += z.net;
+  }
+  return sums;
+}
 // Données de la synthèse, calculées une fois pour les trois versions.
 function synthData(p, rooms, surfaceLines) {
   const mission = C.missionOf(p),
     appel = C.appelOf(p);
   const rows = rooms.map((x) => {
-    const sums = {};
-    for (const fam of ['floor', 'walls', 'ceiling'])
-      sums[fam] = { c: 0, r: 0, cu: false, ru: false };
-    for (const l of surfaceLines(x)) {
-      const fam = rpFamily(l);
-      if (!fam) continue;
-      const k = l.categorie === 'À déposer' ? 'r' : 'c';
-      if (l.quantite === null || l.quantite === undefined) sums[fam][k + 'u'] = true;
-      else sums[fam][k] += l.quantite;
-    }
+    const lines = surfaceLines(x),
+      sums = synthAfter(x.r, synthSums(lines)),
+      isLanding = (key) => /^(floor|ceiling)P/.test(key || ''),
+      landing = (l) => isLanding(l.surfaces?.[0]);
     const fams = (k) =>
       ['floor', 'walls', 'ceiling'].filter((f) => sums[f][k] > 0 || sums[f][k + 'u']);
     const smoke = synthSmoke(x.r),
@@ -76,6 +100,18 @@ function synthData(p, rooms, surfaceLines) {
       ...x,
       smoke,
       sums,
+      // Cage d'escalier : marches et sous-face d'un côté, paliers de l'autre, jamais additionnés.
+      parts:
+        x.r.shape === 'stair'
+          ? {
+              steps: synthAfter(
+                x.r,
+                synthSums(lines.filter((l) => !landing(l))),
+                (key) => !isLanding(key),
+              ),
+              landings: synthAfter(x.r, synthSums(lines.filter(landing)), isLanding),
+            }
+          : null,
       clean,
       remove,
       touched: clean.length > 0 || remove.length > 0 || smoke > 0,
@@ -121,8 +157,7 @@ function synthBrief(d, plain = false) {
   else if (smoked.length)
     lines.push(['Origine', 'pièce la plus touchée : ' + b(smoked[0].r.name) + ' (à confirmer)']);
   if (touched.length) {
-    let t =
-      b(rpPlural(touched.length, 'pièce touchée', 'pièces touchées')) + ' sur ' + d.rows.length;
+    let t = b(rpPlural(touched.length, 'pièce touchée', 'pièces touchées'));
     if (smoked.length > 1 && smoked[0].smoke !== smoked.at(-1).smoke)
       t +=
         ', enfumage de ' +
@@ -164,7 +199,7 @@ function synthBrief(d, plain = false) {
   if (cleans.length)
     lines.push([
       'À décontaminer',
-      cleans.length === touched.length && removes.length
+      cleans.length === touched.length && (removes.length || cleans.length > 3)
         ? 'toutes les pièces touchées' + (plain ? '.' : ', détail ci-dessous.')
         : esc(rpList(cleans.map((x) => x.r.name))) + '.',
     ]);
@@ -246,7 +281,7 @@ function synthPhotosHtml(rows, n = 3) {
 
 // Plan d'ensemble en miniature : l'étage du départ du sinistre, sinon celui où le plus de
 // pièces touchées sont placées. Absent si le plan n'a pas été fait (il reste facultatif).
-function synthPlan(p, d) {
+function synthPlanFloor(p, d) {
   let best = null,
     score = -1;
   for (const b of p.buildings)
@@ -257,8 +292,14 @@ function synthPlan(p, d) {
         f.rooms.filter((r) => r.plan && d.touched.some((x) => x.r === r)).length;
       if (s > score) ((best = f), (score = s));
     }
+  return best;
+}
+function synthPlan(p, d) {
+  const best = synthPlanFloor(p, d);
   if (!best) return '';
-  const { svg, items } = sitePlanContent(best, { print: true }),
+  const here = best.rooms.filter((x) => x.plan),
+    levels = new Set(here.map(synthSmoke)),
+    { svg, items } = sitePlanContent(best, { print: true }),
     bb = spBounds(items, best.marks),
     pad = 0.3,
     kinds = [...new Set((best.marks || []).map((m) => m.kind))];
@@ -268,13 +309,16 @@ function synthPlan(p, d) {
     '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan d’ensemble">' +
     svg +
     '</svg><div class="rp-syn-legend">' +
-    C.ENFUMAGE.map(
-      (l, i) =>
-        '<span><i style="background:' +
-        SP_PRINT_SMOKE[i] +
-        ';opacity:.55"></i>' +
-        esc(l) +
-        '</span>',
+    // Seulement les niveaux présents sur ce plan.
+    (C.ENFUMAGE.some((l, i) => levels.has(i)) ? '<span>Enfumage :</span>' : '') +
+    C.ENFUMAGE.map((l, i) =>
+      levels.has(i)
+        ? '<span><i style="background:' +
+          SP_PRINT_SMOKE[i] +
+          ';opacity:.55"></i>' +
+          esc(l) +
+          '</span>'
+        : '',
     ).join('') +
     kinds
       .map((k) => '<span>' + SP_MARK[k].icon + ' ' + esc(SP_MARK[k].label) + '</span>')
@@ -284,76 +328,280 @@ function synthPlan(p, d) {
   );
 }
 
-const synthSmokeTag = (s) =>
-  Number.isInteger(s)
-    ? '<span class="rp-smoke s' + s + '">' + esc(C.ENFUMAGE[s]) + '</span>'
-    : '<span class="rp-muted">—</span>';
-
-// Tableau court (Expert) : une ligne par pièce touchée, m² nets à décontaminer / à déposer,
-// sol, murs et plafond séparés ; ligne « Total par surface » comme le bilan final (jamais sol,
-// murs et plafond mélangés). Les quantités à confirmer ne sont pas comptées.
-function synthTable(d, cell) {
-  if (!d.touched.length) return '';
-  const several = new Set(d.touched.map((x) => x.place)).size > 1;
-  const tot = {},
-    unknown = new Set(),
-    stairs = d.touched.some((x) => x.r.shape === 'stair');
-  for (const x of d.touched) {
-    if (x.r.shape === 'stair' || !x.complete) continue;
-    for (const f of ['floor', 'walls', 'ceiling']) {
-      const s = x.sums[f],
-        t = (tot[f] ||= { c: 0, r: 0 });
-      t.c += s.c;
-      t.r += s.r;
+// Version Expert, 0.74.0 (choix d'AvG) : page 1 = points d'attention en bandeau, grand plan et
+// totaux ; page 2 = surfaces par pièce, « À déposer » puis « À décontaminer » par étage, en m²
+// nets. L'enfumage est écrit sans couleur (le plan a les siennes). Sol, murs et plafond ne sont
+// jamais mélangés ; les quantités à confirmer ne sont pas comptées dans les totaux.
+const SYNTH_FAMS = ['floor', 'walls', 'ceiling'];
+const synthNum = (v) => esc(fmt(Math.round(v * 100) / 100)) + ' m²';
+function synthTotals(d, list = d.touched) {
+  const tot = synthSums([]),
+    unknown = new Set();
+  for (const x of list) {
+    if (!x.complete) continue;
+    for (const f of SYNTH_FAMS) {
+      const s = x.sums[f];
+      tot[f].c += s.c;
+      tot[f].r += s.r;
       if (s.cu || s.ru) unknown.add(x.r.name);
     }
   }
-  const totCell = (f) => {
-    const t = tot[f];
-    if (!t || (!(t.c > 0) && !(t.r > 0))) return '<td class="rp-muted">—</td>';
+  const any = (k) => SYNTH_FAMS.some((f) => tot[f][k] > 0);
+  return {
+    tot,
+    any,
+    unknown: [...unknown],
+  };
+}
+// Points d'attention en bandeau, sur toute la largeur.
+function synthBand(items) {
+  if (!items.length) return '';
+  return synthFrame(
+    'is-warn',
+    'Points d’attention',
+    '<div class="rp-syn-band" style="--rp-cols:' +
+      // Trois par ligne au plus ; le texte le plus long prend la colonne la plus large.
+      (items.length > 3
+        ? 'repeat(3, 1fr)'
+        : items.map((it) => Math.round(Math.sqrt(it.text.length + 10)) + 'fr').join(' ')) +
+      '">' +
+      items
+        .map(
+          (it) =>
+            '<div><b>' +
+            esc(it.kind + (it.status === 'Recensés' ? '' : ' · ' + lowerFirst(it.status))) +
+            '</b>' +
+            esc(it.text) +
+            '</div>',
+        )
+        .join('') +
+      '</div>',
+  );
+}
+// Un cadre par partie de la page 1, avec son titre.
+const synthFrame = (cls, title, body) =>
+  body ? '<div class="rp-frame ' + cls + '"><h2>' + esc(title) + '</h2>' + body + '</div>' : '';
+function synthContext(p, d, sinistre) {
+  // « En bref » saisi à la main garde sa place.
+  if (synthCustom(p)) return synthBriefHtml(p, d, false);
+  const { smoked, touched, mission } = d,
+    rooms = [...new Set(d.origins.map((o) => o.room).filter(Boolean))],
+    low = smoked.at(-1)?.smoke,
+    high = smoked[0]?.smoke;
+  return synthIds(d, [
+    ['Type', sinistre],
+    [
+      'Départ',
+      rooms.length
+        ? rpList(rooms)
+        : mission.sinistres.includes('Dégât des eaux') && mission.fuiteOrigine,
+    ],
+    ['Pièces touchées', touched.length ? String(touched.length) : ''],
+    [
+      'Enfumage',
+      smoked.length
+        ? low === high
+          ? C.ENFUMAGE[high]
+          : C.ENFUMAGE[low] + ' à ' + lowerFirst(C.ENFUMAGE[high])
+        : '',
+    ],
+    ['Occupant', d.appel.occupant],
+    ['Construction', C.constructionText(mission.construction)],
+  ]);
+}
+function synthTotalsHtml(d) {
+  const { tot, any } = synthTotals(d),
+    row = (k, label) =>
+      any(k)
+        ? '<tr class="is-' +
+          k +
+          '"><th>' +
+          label +
+          '</th>' +
+          SYNTH_FAMS.map(
+            (f) => '<td>' + (tot[f][k] > 0 ? synthNum(tot[f][k]) : '—') + '</td>',
+          ).join('') +
+          '</tr>'
+        : '';
+  if (!any('c') && !any('r')) return '';
+  return (
+    '<table class="rp-syn-sum"><thead><tr><th></th><th>Sol</th><th>Murs</th><th>Plafond</th></tr></thead><tbody>' +
+    row('c', 'À décontaminer') +
+    row('r', 'À déposer') +
+    '</tbody></table>'
+  );
+}
+// Un cadre de la page « Surfaces par pièce », repris par le bilan : même modèle, mêmes colonnes.
+function synthTable(k, title, body, stair) {
+  return (
+    '<table class="rp-syn-table is-' +
+    k +
+    (stair ? ' is-stair' : '') +
+    '"><colgroup><col><col><col><col></colgroup><thead><tr><th>' +
+    (k === 'r'
+      ? 'À déposer' + (title ? ' <small>· ' + esc(title) + '</small>' : '')
+      : title === null
+        ? 'À décontaminer'
+        : esc(title || 'Pièces') + ' <small>· À décontaminer</small>') +
+    '</th><th>Sol</th><th>Murs</th><th>Plafond</th></tr></thead><tbody>' +
+    body +
+    '</tbody></table>'
+  );
+}
+function synthTotalRows(tot, any) {
+  const row = (k, label) =>
+    any(k)
+      ? '<tr class="rp-syn-total is-' +
+        k +
+        '"><td>' +
+        label +
+        '</td>' +
+        SYNTH_FAMS.map(
+          (f) =>
+            '<td class="is-' + k + '">' + (tot[f][k] > 0 ? synthNum(tot[f][k]) : '–') + '</td>',
+        ).join('') +
+        '</tr>'
+      : '';
+  const rows = row('c', 'Total à décontaminer') + row('r', 'Total à déposer');
+  return rows
+    ? '<table class="rp-syn-table is-t"><colgroup><col><col><col><col></colgroup><tbody>' +
+        rows +
+        '</tbody></table>'
+    : '';
+}
+function synthTables(d) {
+  const { tot, any, unknown } = synthTotals(d),
+    removed = d.touched.filter((x) => SYNTH_FAMS.some((f) => x.sums[f].rn)),
+    // Le nom de l'étage : dans le titre s'il n'y en a qu'un, sinon à côté de chaque pièce.
+    places = new Set(removed.map((x) => x.place)),
+    several = new Set(d.rows.map((x) => x.place)).size > 1;
+  const value = (s, k) => {
+    if (!s[k + 'n']) return '<small>' + (k === 'c' && s.rn ? 'déposé' : '–') + '</small>';
+    if (s[k + 'u']) return '<small>à confirmer</small>';
+    if (!(s[k] > 0)) return k === 'r' ? '<small>à préciser</small>' : '';
+    if (k === 'r' || !(s.after > 0)) return synthNum(s[k]);
     return (
-      '<td>' +
-      (t.c > 0 ? '<div><span class="rp-c">Déc.</span> ' + rpM2(t.c) + '</div>' : '') +
-      (t.r > 0 ? '<div><span class="rp-r">Dép.</span> ' + rpM2(t.r) + '</div>' : '') +
-      '</td>'
+      synthNum(s[k]) +
+      '<small class="rp-st-after">' +
+      (s.after < s.c - 0.005 ? 'dont ' + synthNum(s.after) + ' ' : '') +
+      'après dépose</small>'
     );
   };
+  const has = (sums, k) => SYNTH_FAMS.some((f) => sums[f][k + 'n']);
+  const line = (name, sums, k) =>
+    '<tr><td>' +
+    name +
+    '</td>' +
+    SYNTH_FAMS.map((f) => '<td class="is-' + k + '">' + value(sums[f], k) + '</td>').join('') +
+    '</tr>';
+  // Une pièce, pour une action (k : c à décontaminer, r à déposer).
+  const roomRows = (x, k) => {
+    const word = Number.isInteger(x.smoke) ? lowerFirst(C.ENFUMAGE[x.smoke]) : '',
+      smoke =
+        word && (k === 'c' || !has(x.sums, 'c'))
+          ? 'enfumage ' + (x.r.shape === 'stair' ? 'jusqu’à ' : '') + word
+          : '',
+      label = (part) =>
+        '<b>' +
+        esc(x.r.name) +
+        '</b> <small>' +
+        esc(
+          [part, k === 'r' && places.size > 1 ? x.place : '', smoke].filter(Boolean).join(' · '),
+        ) +
+        '</small>';
+    if (!x.complete)
+      return k === 'c'
+        ? '<tr><td>' +
+            label('') +
+            '</td><td colspan="3"><small class="rp-todo">' +
+            esc(x.reason) +
+            '</small></td></tr>'
+        : '';
+    if (!x.parts) return has(x.sums, k) ? line(label(''), x.sums, k) : '';
+    if (k === 'c')
+      return (
+        (has(x.parts.steps, k)
+          ? line('<b>Marches et sous-face</b> <small>' + esc(smoke) + '</small>', x.parts.steps, k)
+          : '') + (has(x.parts.landings, k) ? line('<b>Paliers</b>', x.parts.landings, k) : '')
+      );
+    const { steps, landings } = x.parts,
+      both = has(steps, k);
+    return (
+      (both ? line(label('marches, sous-face'), steps, k) : '') +
+      (has(landings, k)
+        ? line(both ? '<small class="rp-st-sub">paliers</small>' : label('paliers'), landings, k)
+        : '')
+    );
+  };
+  const removes = d.touched.map((x) => roomRows(x, 'r')).join('');
+  // Un bloc par étage (et par bâtiment), dans l'ordre du dossier.
+  const groups = new Map();
+  for (const x of d.touched) {
+    const rows = roomRows(x, 'c');
+    if (!rows) continue;
+    // La cage d'escalier traverse les étages : elle a son propre cadre.
+    const stair = !!x.parts && x.complete,
+      at = stair ? x : x.f,
+      g = groups.get(at) || { place: stair ? x.r.name : x.place, rows: '', list: [], stair };
+    g.rows += rows;
+    g.list.push(x);
+    groups.set(at, g);
+  }
+  // Total de l'étage : seulement s'il apprend quelque chose (plusieurs étages, plusieurs pièces).
+  const part = (g) => {
+    const counted = g.list.filter((x) => x.complete);
+    const parts = counted[0]?.parts;
+    if (g.stair ? !has(parts.steps, 'c') || !has(parts.landings, 'c') : counted.length < 2)
+      return '';
+    if (groups.size < 2) return '';
+    const { tot: sum } = synthTotals(d, counted);
+    return (
+      '<tr class="rp-syn-part"><td>Total de l’' +
+      (g.stair ? 'escalier' : 'étage') +
+      '</td>' +
+      SYNTH_FAMS.map(
+        (f) => '<td class="is-c">' + (sum[f].c > 0 ? synthNum(sum[f].c) : '–') + '</td>',
+      ).join('') +
+      '</tr>'
+    );
+  };
+  const others = d.rows.filter((x) => !x.touched),
+    names = (l) => esc(rpList(l.map((x) => x.r.name)));
+  const idle = others.filter((x) => x.complete),
+    todo = others.filter((x) => !x.complete);
   return (
-    '<table class="rp-table rp-syn-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th></tr></thead><tbody>' +
-    d.touched
-      .map(
-        (x) =>
-          '<tr><td><b>' +
-          esc(x.r.name) +
-          '</b>' +
-          (several && x.place ? '<br><small class="rp-muted">' + esc(x.place) + '</small>' : '') +
-          (x.complete ? '' : '<br><small class="rp-todo">' + esc(x.reason) + '</small>') +
-          '</td><td>' +
-          synthSmokeTag(x.smoke) +
-          '</td>' +
-          cell(x, 'floor', true) +
-          cell(x, 'walls', true) +
-          cell(x, 'ceiling', true) +
-          '</tr>',
-      )
-      .join('') +
-    (Object.keys(tot).length
-      ? '<tr class="rp-syn-total"><td colspan="2">Total par surface' +
-        (stairs ? ' <small>(hors escalier)</small>' : '') +
-        '</td>' +
-        totCell('floor') +
-        totCell('walls') +
-        totCell('ceiling') +
-        '</tr>'
+    (removes ? synthTable('r', several && places.size === 1 ? [...places][0] : '', removes) : '') +
+    (groups.size
+      ? [...groups.values()]
+          .sort((a, b) => a.stair - b.stair)
+          .map((g) => synthTable('c', g.place || '', g.rows + part(g), g.stair))
+          .join('')
       : '') +
-    '</tbody></table><p class="rp-syn-key"><span class="rp-c">Déc.</span> à décontaminer · <span class="rp-r">Dép.</span> à déposer · m² nets, ouvertures déduites · sol, murs et plafond jamais additionnés entre eux' +
-    (unknown.size ? ' · non comptées car à confirmer : ' + esc([...unknown].join(', ')) : '') +
-    '.</p>'
+    synthTotalRows(tot, any) +
+    '<p class="rp-syn-key">' +
+    [
+      d.touched.length && !removes ? 'Rien à déposer.' : '',
+      d.touched.some((x) => SYNTH_FAMS.some((f) => x.sums[f].after > 0))
+        ? '« Après dépose » : la même surface est à déposer, puis à décontaminer dessous. Elle est dans les deux tableaux.'
+        : '',
+      unknown.length
+        ? 'Non comptées dans les totaux car à confirmer : ' +
+          names(d.touched.filter((x) => unknown.includes(x.r.name))) +
+          '.'
+        : '',
+      idle.length ? 'Rien à faire : ' + names(idle) + '.' : '',
+      todo.length ? 'Mesures à compléter : ' + names(todo) + '.' : '',
+    ]
+      .filter(Boolean)
+      .join(' ') +
+    '</p>'
   );
 }
 
-const RP_METHOD =
-  '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · murs nets = longueur × hauteur − ouvertures (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort · <b>plan, fiches pièce et bilan des quantités dans les pages suivantes.</b></p>';
+const RP_HOW =
+    '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · murs nets = longueur × hauteur − ouvertures (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort',
+  RP_METHOD =
+    RP_HOW + ' · <b>plan, fiches pièce et bilan des quantités dans les pages suivantes.</b></p>';
 
 // Prochaines étapes (Bailleur) : déduites des points d'attention, sans prix ni délai.
 function synthSteps(d) {
@@ -436,17 +684,33 @@ function synthIds(d, cells) {
         '</div>'
     : '';
 }
-const synthIcon = (m) =>
-  (m.sinistres.some((s) => /incendie/i.test(s)) ? '🔥 ' : '') +
-  (m.sinistres.includes('Dégât des eaux') ? '💧 ' : '');
+// Intitulé au-dessus, valeur dessous, quatre par ligne.
+const synthCells = (cells) =>
+  cells.length
+    ? '<div class="rp-syn-file">' +
+      cells
+        .map(([k, v]) => '<div><small>' + esc(k) + '</small><b>' + esc(v) + '</b></div>')
+        .join('') +
+      '</div>'
+    : '';
+// Mission, appel client et notes (Expert) : un seul cadre, en fin de rapport.
+const synthFile = (rows, notes) =>
+  synthFrame(
+    'is-file',
+    'Le dossier',
+    synthCells(rows.filter(([, v]) => v)) +
+      (notes
+        ? '<div class="rp-syn-notes"><small>Notes de l’appel</small><p>' + esc(notes) + '</p></div>'
+        : ''),
+  );
 
 // Page 1 du rapport, selon le destinataire.
-function synthesisPage(p, rooms, surfaceLines, audience, cell) {
+function synthesisPage(p, rooms, surfaceLines, audience) {
   const d = synthData(p, rooms, surfaceLines),
     m = d.mission,
     plan = synthPlan(p, d),
-    touchedTxt = d.rows.length ? d.touched.length + ' sur ' + d.rows.length : '';
-  const sinistre = (synthIcon(m) + m.sinistres.join(', ')).trim();
+    touchedTxt = d.touched.length ? String(d.touched.length) : '';
+  const sinistre = m.sinistres.join(', ');
   const lead = (title, body) =>
     '<div class="rp-syn-lead' +
     (plan ? '' : ' is-alone') +
@@ -575,24 +839,28 @@ function synthesisPage(p, rooms, surfaceLines, audience, cell) {
       '</section>'
     );
   }
+  const floor = synthPlanFloor(p, d)?.name,
+    top =
+      synthHead('Synthèse de la visite', d, 'document sans prix') +
+      synthBand(d.items) +
+      synthFrame('is-info', 'Le sinistre', synthContext(p, d, sinistre)),
+    foot = synthPhotosHtml(d.rows, 3),
+    detail = synthTables(d);
+  // Le plan est facultatif : sans lui, les surfaces suivent sur la même page.
+  if (!plan)
+    return '<section class="rp-page rp-syn rp-surf rp-cover">' + top + foot + detail + '</section>';
   return (
-    '<section class="rp-page rp-syn">' +
-    synthHead('Synthèse de la visite', d, 'document sans prix') +
-    synthIds(d, [
-      ['Sinistre', sinistre],
-      ['Occupant', d.appel.occupant],
-      ['Construction', C.constructionText(m.construction)],
-      ['Pièces touchées', touchedTxt],
-    ]) +
-    lead('En bref', synthBriefHtml(p, d, false)) +
-    synthTable(d, cell) +
-    attentionBox(p, rooms, m) +
-    synthPhotosHtml(d.rows, 3) +
-    RP_METHOD +
+    '<section class="rp-page rp-syn is-plan">' +
+    top +
+    synthFrame('is-plan', 'Le plan' + (floor ? ' · ' + floor : ''), plan) +
+    synthFrame('is-total', 'Les surfaces en tout', synthTotalsHtml(d)) +
+    foot +
+    '</section><section class="rp-page rp-surf rp-cover">' +
+    synthHead('Surfaces par pièce', d, 'm² nets, ouvertures déduites') +
+    detail +
     '</section>'
   );
 }
-
 // ── Fenêtre « Pour qui ? » : s'ouvre depuis Exporter → Rapport de visite (PDF) ─────────────
 function rpForBriefAuto(p) {
   const rooms = reportRooms(p);

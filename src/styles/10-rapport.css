@@ -17,10 +17,10 @@
   --rp-ink: #1d2430;
   --rp-muted: #5d6878;
   --rp-line: #d9dee6;
-  --rp-clean: #1f5fbf;
-  --rp-clean-soft: #e8f0fb;
-  --rp-remove: #c2410c;
-  --rp-remove-soft: #fff1e6;
+  --rp-clean: #1f3f6e;
+  --rp-clean-soft: #e9edf3;
+  --rp-remove: #94401f;
+  --rp-remove-soft: #f7ece6;
   color-scheme: light;
   color: var(--rp-ink);
   background: #fff;
@@ -543,7 +543,7 @@
 
 /* ── 0.46.0 (audit du PDF) : points d'attention, déductions, bilan des quantités ── */
 #mw-report .rp-attention {
-  border: 1.5px solid #c2410c;
+  border: 1.5px solid var(--rp-remove);
   border-left-width: 5px;
   border-radius: 2mm;
   background: #fff7ed;
@@ -553,7 +553,7 @@
 }
 #mw-report .rp-attention h2 {
   margin: 0 0 1.5mm;
-  color: #9a3412;
+  color: var(--rp-remove);
 }
 #mw-report .rp-attention table {
   width: 100%;
@@ -596,31 +596,6 @@
 #mw-report .rp-deduct {
   margin: 0 0 4mm;
   font-size: 9pt;
-}
-#mw-report .rp-sum td {
-  vertical-align: top;
-}
-#mw-report .rp-sum td:first-child {
-  width: 22%;
-}
-#mw-report .rp-sum-total {
-  font-size: 11pt;
-  font-weight: 700;
-  margin-bottom: 1mm;
-}
-#mw-report .rp-sum-c .rp-sum-total {
-  color: var(--rp-clean);
-}
-#mw-report .rp-sum-r .rp-sum-total {
-  color: var(--rp-remove);
-}
-#mw-report .rp-sum .rp-cell-line {
-  font-size: 8.5pt;
-  color: var(--rp-muted);
-  white-space: normal;
-}
-#mw-report .rp-deb {
-  width: 60%;
 }
 #mw-report .rp-site-svg {
   padding: 3mm;
@@ -710,7 +685,7 @@
 }
 #mw-report .rp-syn-lead {
   display: grid;
-  grid-template-columns: 1fr 66mm;
+  grid-template-columns: 1fr var(--rp-plan, 66mm);
   gap: 4mm;
   margin-bottom: 3.5mm;
   break-inside: avoid;
@@ -763,28 +738,276 @@
   margin-left: auto;
   font-weight: 700;
 }
-#mw-report .rp-syn-table td {
-  padding: 1mm 2mm;
+/* 0.74.0 (Expert), page 1 : bandeau d'attention, contexte, grand plan, totaux. */
+#mw-report .rp-frame {
+  margin: 0 0 3.5mm;
+  border: 0.25mm solid #c5ccd6;
+  overflow: hidden;
+  break-inside: avoid;
 }
-#mw-report .rp-syn-table .rp-cell-line {
-  justify-content: flex-start;
-  gap: 1.5mm;
+#mw-report .rp-frame > h2 {
+  margin: 0;
+  padding: 1.1mm 3.5mm;
+  background: #eef1f5;
+  color: var(--rp-clean);
+  font-size: 10.5pt;
 }
-#mw-report .rp-syn-total td {
-  border-top: 1.5px solid var(--rp-ink);
+#mw-report .rp-frame.is-warn > h2 {
+  background: var(--rp-remove);
+  color: #fff;
+}
+#mw-report .rp-frame .rp-syn-ids div {
+  flex: 1 1 auto;
+}
+#mw-report .rp-frame .rp-syn-ids {
+  display: flex;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+#mw-report .rp-frame ul {
+  margin: 2mm 3.5mm;
+  padding-left: 4mm;
+}
+#mw-report .rp-syn-band {
+  display: grid;
+  grid-template-columns: var(--rp-cols, repeat(3, 1fr));
+  gap: 2mm 0;
+  padding: 2mm 0;
+  font-size: 9.6pt;
+  line-height: 1.35;
+}
+#mw-report .rp-syn-band > div {
+  padding: 0 3.5mm;
+}
+#mw-report .rp-syn-band > div + div {
+  border-left: 0.2mm solid var(--rp-line);
+}
+#mw-report .rp-syn-band b {
+  display: block;
+  color: var(--rp-remove);
+}
+#mw-report .is-plan .rp-syn-plan {
+  padding: 3mm 3.5mm 2.5mm;
+  border: 0;
+}
+#mw-report .rp-syn.is-plan .rp-syn-plan svg {
+  height: var(--rp-plan-h, 120mm);
+  max-height: none;
+}
+#mw-report .is-plan .rp-syn-legend {
+  gap: 1mm 5mm;
+  margin-top: 2.5mm;
+  font-size: 9pt;
+}
+/* L'étage est déjà dans le titre du cadre. */
+#mw-report .is-plan .rp-syn-floor {
+  display: none;
+}
+#mw-report .is-plan .rp-syn-legend i {
+  width: 3.2mm;
+  height: 3.2mm;
+}
+#mw-report .rp-syn-sum {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  break-inside: avoid;
+}
+#mw-report .rp-syn-sum :is(th, td) {
+  padding: 1.5mm 3.5mm;
+  border-bottom: 0.2mm solid #d9dee6;
+  text-align: right;
+}
+#mw-report .rp-syn-sum th:first-child {
+  text-align: left;
+}
+#mw-report .rp-syn-sum thead th {
+  padding: 1.2mm 3.5mm;
+  color: #2f3a4a;
+  font-size: 10.8pt;
+}
+#mw-report .rp-syn-sum thead th:first-child {
+  color: var(--rp-muted);
+  font-size: 9.2pt;
+  font-weight: 400;
+}
+#mw-report .rp-syn-sum tbody th {
+  font-size: 10.8pt;
+}
+#mw-report .rp-syn-sum tr:last-child :is(th, td) {
   border-bottom: 0;
-  background: #f5f7fa;
+}
+#mw-report .rp-syn-sum td {
+  font-size: 13pt;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#mw-report .rp-syn-sum .is-c :is(th, td) {
+  color: var(--rp-clean);
+}
+#mw-report .rp-syn-sum .is-r :is(th, td) {
+  color: var(--rp-remove);
+}
+/* Page 2 : un cadre orange « À déposer », puis un cadre bleu par étage à décontaminer. */
+#mw-report .rp-syn-table {
+  width: 100%;
+  margin: 4mm 0 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 10.6pt;
+  line-height: 1.3;
+}
+#mw-report .rp-syn-table col {
+  width: 32mm;
+}
+#mw-report .rp-syn-table col:first-child {
+  width: auto;
+}
+#mw-report .rp-syn-table tr {
+  break-inside: avoid;
+}
+/* Un étage n'est coupé entre deux pages que s'il est long, et jamais après une seule ligne. */
+#mw-report .rp-syn-table:not(:has(tbody tr:nth-child(15))) {
+  break-inside: avoid;
+}
+#mw-report .rp-syn-table tbody tr:first-child {
+  break-after: avoid;
+}
+#mw-report .rp-syn-table tbody tr:last-child {
+  break-before: avoid;
+}
+#mw-report .rp-syn-table.is-r {
+  --rp-tone: var(--rp-remove);
+}
+#mw-report .rp-syn-table.is-c {
+  --rp-tone: var(--rp-clean);
+}
+#mw-report .rp-syn-table:is(.is-r, .is-c) {
+  border: 0.25mm solid var(--rp-tone);
+}
+#mw-report .rp-syn-table :is(th, td) {
+  padding: 1.4mm 2.5mm;
+  text-align: right;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+#mw-report .rp-syn-table :is(th, td):first-child {
+  text-align: left;
+}
+#mw-report .rp-syn-table th {
+  background: var(--rp-tone);
+  color: #fff;
+  font-size: 10.6pt;
   font-weight: 700;
 }
-#mw-report .rp-syn-total small {
+#mw-report .rp-syn-table th:first-child {
+  font-size: 12pt;
+}
+#mw-report .rp-syn-table tbody td {
+  border-top: 0.2mm solid #d5dbe4;
+}
+#mw-report .rp-syn-table small {
   font-weight: 400;
+  display: inline-block;
   color: var(--rp-muted);
+  font-size: 9pt;
+}
+#mw-report .rp-syn-table td b {
+  font-weight: 600;
+}
+/* L'action, à côté du nom de l'étage. */
+#mw-report .rp-syn-table th small {
+  color: inherit;
+  font-size: 10pt;
+}
+#mw-report .rp-syn-table small.rp-st-after {
+  display: block;
+  color: var(--rp-remove);
+  font-size: 8pt;
+  line-height: 1.2;
+}
+#mw-report .rp-syn-table small.rp-todo {
+  color: var(--rp-remove);
+}
+#mw-report .rp-syn-table .rp-st-sub {
+  padding-left: 4mm;
+}
+#mw-report .rp-syn-table td:is(.is-c, .is-r) {
+  font-size: 11pt;
+  font-weight: 400;
+  border-left: 0.2mm solid #e1e5eb;
+}
+#mw-report .rp-syn-table td.is-r {
+  color: var(--rp-remove);
+  font-weight: 600;
+}
+#mw-report .rp-syn-table .rp-syn-part td:is(td, .is-c) {
+  border-top: 0.3mm solid #8c98a8;
+  background: #e9edf3;
+  color: var(--rp-ink);
+  font-weight: 700;
+}
+#mw-report .rp-syn-table .rp-syn-part small {
+  color: inherit;
+  font-weight: 400;
+}
+/* Totaux : une ligne pleine par action, dans sa couleur. */
+#mw-report .rp-syn-table.is-t td:is(td, .is-c, .is-r) {
+  padding-block: 2mm;
+  border: 0;
+  background: var(--rp-tone);
+  color: #fff;
+  font-size: 12pt;
+  font-weight: 700;
+}
+#mw-report .rp-syn-total.is-c {
+  --rp-tone: var(--rp-clean);
+}
+#mw-report .rp-syn-total.is-r {
+  --rp-tone: var(--rp-remove);
+}
+#mw-report .rp-syn-total small {
+  color: #fff;
+  font-weight: 400;
+}
+/* Fin du rapport : le dossier (mission, appel, notes) en un seul cadre. */
+#mw-report .rp-frame.is-file {
+  margin-top: 6mm;
+}
+#mw-report .rp-syn-file {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2mm 0;
+  padding: 2mm 0;
+}
+#mw-report .rp-syn-file > div,
+#mw-report .rp-syn-notes {
+  padding: 0 3.5mm;
+}
+#mw-report :is(.rp-syn-file, .rp-syn-notes) small {
+  display: block;
+  color: var(--rp-muted);
+  font-size: 8.5pt;
+}
+#mw-report .rp-syn-file b {
+  font-size: 10pt;
+  font-weight: 600;
+}
+#mw-report .rp-syn-notes {
+  padding-block: 2mm;
+  border-top: 0.2mm solid var(--rp-line);
+}
+#mw-report .rp-syn-notes p {
+  margin: 0;
+  white-space: pre-wrap;
 }
 #mw-report .rp-syn-key,
 #mw-report .rp-syn-method {
   font-size: 8pt;
   color: var(--rp-muted);
-  margin: 1mm 0 3mm;
+  margin: 2mm 0 3mm;
 }
 #mw-report .rp-syn-method {
   border-top: 1px solid var(--rp-line);
@@ -1309,7 +1532,7 @@
 #mw-report .rp-syn-plan svg {
   display: block;
   width: 100%;
-  max-height: 56mm;
+  max-height: 80mm;
 }
 #mw-report .rp-syn-img img,
 #mw-report .rp-syn-img svg {
