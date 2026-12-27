@@ -138,8 +138,8 @@ function synthData(p, rooms, surfaceLines) {
   return { mission, appel, rows, touched, spared, origins, smoked, items, meubles, deb };
 }
 
-// Phrases « En bref », en HTML (gras sur l'essentiel). plain = version sans chiffres (Assuré).
-function synthBrief(d, plain = false) {
+// Phrases « En bref », en HTML (gras sur l'essentiel).
+function synthBrief(d) {
   const { mission, touched, spared, origins, smoked } = d,
     b = (t) => '<b>' + esc(t) + '</b>',
     lines = [];
@@ -187,9 +187,8 @@ function synthBrief(d, plain = false) {
               .map(
                 (f) =>
                   RP_FAM_WORD[f] +
-                  (plain
-                    ? ''
-                    : ' ' + (x.sums[f].ru ? 'à confirmer' : '<b>' + rpM2(x.sums[f].r) + '</b>')),
+                  ' ' +
+                  (x.sums[f].ru ? 'à confirmer' : '<b>' + rpM2(x.sums[f].r) + '</b>'),
               )
               .join(', '),
         )
@@ -200,7 +199,7 @@ function synthBrief(d, plain = false) {
     lines.push([
       'À décontaminer',
       cleans.length === touched.length && (removes.length || cleans.length > 3)
-        ? 'toutes les pièces touchées' + (plain ? '.' : ', détail ci-dessous.')
+        ? 'toutes les pièces touchées, détail ci-dessous.'
         : esc(rpList(cleans.map((x) => x.r.name))) + '.',
     ]);
   return lines;
@@ -217,24 +216,16 @@ function synthBriefText(lines) {
 }
 // « En bref » saisi à la main : remplace le texte automatique dans les trois versions.
 const synthCustom = (p) => (typeof p.synthese?.bref === 'string' ? p.synthese.bref.trim() : '');
-function synthBriefHtml(p, d, plain) {
-  const own = synthCustom(p);
-  if (own)
-    return (
-      '<ul>' +
-      own
-        .split(/\n+/)
-        .filter((l) => l.trim())
-        .map((l) => '<li>' + esc(l.trim()) + '</li>')
-        .join('') +
-      '</ul>'
-    );
-  const lines = synthBrief(d, plain);
-  return lines.length
-    ? '<ul>' +
-        lines.map(([k, h]) => '<li><b>' + esc(k) + ' :</b> ' + h + '</li>').join('') +
-        '</ul>'
-    : '<p class="rp-muted">Rien de relevé pour l’instant.</p>';
+function synthBriefHtml(p) {
+  return (
+    '<ul>' +
+    synthCustom(p)
+      .split(/\n+/)
+      .filter((l) => l.trim())
+      .map((l) => '<li>' + esc(l.trim()) + '</li>')
+      .join('') +
+    '</ul>'
+  );
 }
 
 // Photos clés : celles marquées ★, dans l'ordre des pièces ; sans étoile, les premières photos
@@ -383,7 +374,7 @@ const synthFrame = (cls, title, body) =>
   body ? '<div class="rp-frame ' + cls + '"><h2>' + esc(title) + '</h2>' + body + '</div>' : '';
 function synthContext(p, d, sinistre) {
   // « En bref » saisi à la main garde sa place.
-  if (synthCustom(p)) return synthBriefHtml(p, d, false);
+  if (synthCustom(p)) return synthBriefHtml(p);
   const { smoked, touched, mission } = d,
     rooms = [...new Set(d.origins.map((o) => o.room).filter(Boolean))],
     low = smoked.at(-1)?.smoke,
@@ -599,9 +590,7 @@ function synthTables(d) {
 }
 
 const RP_HOW =
-    '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · murs nets = longueur × hauteur − ouvertures (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort',
-  RP_METHOD =
-    RP_HOW + ' · <b>plan, fiches pièce et bilan des quantités dans les pages suivantes.</b></p>';
+  '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · murs nets = longueur × hauteur − ouvertures (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort.</p>';
 
 // Prochaines étapes (Bailleur) : déduites des points d'attention, sans prix ni délai.
 function synthSteps(d) {
@@ -704,159 +693,123 @@ const synthFile = (rows, notes) =>
         : ''),
   );
 
-// Page 1 du rapport, selon le destinataire.
+// Bailleur : conditions d'intervention et prochaines étapes, côte à côte.
+function synthNext(d) {
+  const conds = C.CONDITIONS.filter(([k]) => d.appel[k]).map(([k, label]) => [label, d.appel[k]]);
+  return (
+    '<div class="rp-syn-next' +
+    (conds.length ? '' : ' is-solo') +
+    '">' +
+    synthFrame('is-conds', 'Conditions d’intervention', synthCells(conds)) +
+    synthFrame(
+      'is-steps',
+      'Prochaines étapes',
+      '<ol>' +
+        synthSteps(d)
+          .map((t) => '<li>' + esc(t) + '</li>')
+          .join('') +
+        '</ol>',
+    ) +
+    '</div>'
+  );
+}
+// Assuré : ce qui est prévu dans chaque pièce, en mots simples, un cadre par étage.
+function synthPlanned(d) {
+  const groups = new Map();
+  for (const x of d.rows) {
+    if (!x.touched && !d.spared.includes(x)) continue;
+    if (!groups.has(x.f)) groups.set(x.f, []);
+    groups.get(x.f).push(x);
+  }
+  return [...groups.values()]
+    .map(
+      (list) =>
+        '<table class="rp-syn-table is-c is-words"><colgroup><col><col></colgroup><thead><tr><th>' +
+        esc(list[0].place || 'Pièces') +
+        '</th><th>Ce qui est prévu</th></tr></thead><tbody>' +
+        list
+          .map(
+            (x) =>
+              '<tr><td><b>' +
+              esc(x.r.name) +
+              '</b></td><td' +
+              (x.remove.length ? ' class="rp-r"' : '') +
+              '>' +
+              (x.touched ? esc(synthRoomSentence(x)) : '<small>Rien à faire.</small>') +
+              '</td></tr>',
+          )
+          .join('') +
+        '</tbody></table>',
+    )
+    .join('');
+}
+// Début du rapport : même modèle pour les trois destinataires (0.76.0). Page 1 = points
+// d'attention, sinistre, grand plan, puis ce qui compte pour le lecteur ; ensuite les surfaces.
 function synthesisPage(p, rooms, surfaceLines, audience) {
   const d = synthData(p, rooms, surfaceLines),
-    m = d.mission,
     plan = synthPlan(p, d),
-    touchedTxt = d.touched.length ? String(d.touched.length) : '';
-  const sinistre = m.sinistres.join(', ');
-  const lead = (title, body) =>
-    '<div class="rp-syn-lead' +
-    (plan ? '' : ' is-alone') +
-    '"><div class="rp-syn-brief"><h3>' +
-    esc(title) +
-    '</h3>' +
-    body +
-    '</div>' +
-    plan +
-    '</div>';
-  if (audience === 'bailleur') {
-    const removes = d.touched.filter((x) => x.remove.length);
-    const bySmoke = [4, 3, 2, 1]
-      .map((s) => [s, d.touched.filter((x) => x.clean.length && x.smoke === s)])
-      .filter(([, l]) => l.length);
-    const otherClean = d.touched.filter((x) => x.clean.length && !(x.smoke > 0));
-    const conds = C.CONDITIONS.filter(([k]) => d.appel[k]);
-    return (
-      '<section class="rp-page rp-syn">' +
-      synthHead('Synthèse des dommages', d, 'document sans prix') +
-      synthIds(d, [
-        ['Sinistre', sinistre],
-        ['Occupant', d.appel.occupant],
-        ['Construction', C.constructionText(m.construction)],
-        ['Pièces touchées', touchedTxt],
-      ]) +
-      lead('Ce qui s’est passé', synthBriefHtml(p, d, false)) +
-      (removes.length || bySmoke.length || otherClean.length
-        ? '<div class="rp-syn-acts">' +
-          (removes.length
-            ? '<div class="rp-syn-act is-remove"><h3>À déposer (support abîmé)</h3><ul>' +
-              removes
-                .map((x) =>
-                  x.remove
-                    .map(
-                      (f) =>
-                        '<li>' +
-                        esc(x.r.name) +
-                        ' : ' +
-                        RP_FAM_WORD[f] +
-                        ' <b>' +
-                        (x.sums[f].ru ? 'à confirmer' : rpM2(x.sums[f].r)) +
-                        '</b></li>',
-                    )
-                    .join(''),
-                )
-                .join('') +
-              d.deb
-                .map(([n, v]) => '<li>Déblais ' + esc(n) + ' : <b>' + esc(fmt(v)) + ' m³</b></li>')
-                .join('') +
-              '</ul></div>'
-            : '') +
-          (bySmoke.length || otherClean.length
-            ? '<div class="rp-syn-act is-clean"><h3>À décontaminer</h3><ul>' +
-              bySmoke
-                .map(
-                  ([s, l]) =>
-                    '<li>' +
-                    esc(rpList(l.map((x) => x.r.name))) +
-                    ' : enfumage <b>' +
-                    esc(lowerFirst(C.ENFUMAGE[s])) +
-                    '</b></li>',
-                )
-                .join('') +
-              (otherClean.length
-                ? '<li>' + esc(rpList(otherClean.map((x) => x.r.name))) + '</li>'
-                : '') +
-              (d.spared.length
-                ? '<li class="rp-muted">Sans dégât : ' +
-                  esc(rpList(d.spared.map((x) => x.r.name))) +
-                  '</li>'
-                : '') +
-              '</ul></div>'
-            : '') +
-          '</div>'
-        : '') +
-      attentionBox(p, rooms, m) +
-      (conds.length
-        ? '<h3 class="rp-syn-h">Conditions d’intervention</h3><div class="rp-syn-conds">' +
-          conds
-            .map(
-              ([k, label]) => '<div><small>' + esc(label) + '</small>' + esc(d.appel[k]) + '</div>',
-            )
-            .join('') +
-          '</div>'
-        : '') +
-      '<h3 class="rp-syn-h">Prochaines étapes</h3><ol class="rp-syn-steps">' +
-      synthSteps(d)
-        .map((t) => '<li>' + esc(t) + '</li>')
-        .join('') +
-      '</ol>' +
-      synthPhotosHtml(d.rows, 2) +
-      RP_METHOD +
-      '</section>'
-    );
-  }
-  if (audience === 'assure') {
-    const todo = synthToDo(d);
-    return (
-      '<section class="rp-page rp-syn is-assure">' +
-      synthHead('Votre visite en résumé', d, '') +
-      lead('Ce que nous avons constaté', synthBriefHtml(p, d, true)) +
-      (d.touched.length || d.spared.length
-        ? '<h3 class="rp-syn-h">Ce qui est prévu, pièce par pièce</h3><table class="rp-syn-rooms"><tbody>' +
-          d.touched
-            .map(
-              (x) =>
-                '<tr><th>' + esc(x.r.name) + '</th><td>' + esc(synthRoomSentence(x)) + '</td></tr>',
-            )
-            .join('') +
-          d.spared
-            .map(
-              (x) =>
-                '<tr><th>' + esc(x.r.name) + '</th><td class="rp-muted">Rien à faire.</td></tr>',
-            )
-            .join('') +
-          '</tbody></table>'
-        : '') +
-      (todo.length
-        ? '<div class="rp-syn-you"><h3>✔ À prévoir de votre côté</h3><ul>' +
-          todo.map((t) => '<li>' + esc(t) + '</li>').join('') +
-          '</ul></div>'
-        : '') +
-      synthPhotosHtml(d.rows, 3) +
-      '<p class="rp-syn-method">Les surfaces mesurées pièce par pièce (en m²) et la photo principale de chaque pièce sont dans les pages suivantes. Ce document ne contient aucun prix : le devis est transmis séparément.</p>' +
-      '</section>'
-    );
-  }
-  const floor = synthPlanFloor(p, d)?.name,
+    floor = synthPlanFloor(p, d)?.name,
+    owner = audience === 'bailleur',
+    client = audience === 'assure',
+    todo = client ? synthToDo(d) : [],
     top =
-      synthHead('Synthèse de la visite', d, 'document sans prix') +
+      synthHead(
+        client
+          ? 'Votre visite en résumé'
+          : owner
+            ? 'Synthèse des dommages'
+            : 'Synthèse de la visite',
+        d,
+        'document sans prix',
+      ) +
       synthBand(d.items) +
-      synthFrame('is-info', 'Le sinistre', synthContext(p, d, sinistre)),
-    foot = synthPhotosHtml(d.rows, 3),
+      synthFrame(
+        'is-info',
+        client ? 'Ce que nous avons constaté' : 'Le sinistre',
+        synthContext(p, d, d.mission.sinistres.join(', ')),
+      ),
+    foot =
+      (owner ? synthNext(d) : '') +
+      synthFrame(
+        'is-you',
+        'À prévoir de votre côté',
+        todo.length ? '<ul>' + todo.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '',
+      ) +
+      synthPhotosHtml(d.rows, owner ? 2 : 3),
+    planned = client ? synthPlanned(d) : '',
+    short = d.touched.length < 6,
     detail = synthTables(d);
   // Le plan est facultatif : sans lui, les surfaces suivent sur la même page.
   if (!plan)
-    return '<section class="rp-page rp-syn rp-surf rp-cover">' + top + foot + detail + '</section>';
+    return (
+      '<section class="rp-page rp-syn rp-surf rp-cover">' +
+      top +
+      foot +
+      planned +
+      detail +
+      '</section>'
+    );
   return (
     '<section class="rp-page rp-syn is-plan">' +
     top +
     synthFrame('is-plan', 'Le plan' + (floor ? ' · ' + floor : ''), plan) +
-    synthFrame('is-total', 'Les surfaces en tout', synthTotalsHtml(d)) +
+    (client ? '' : synthFrame('is-total', 'Les surfaces en tout', synthTotalsHtml(d))) +
     foot +
-    '</section><section class="rp-page rp-surf rp-cover">' +
-    synthHead('Surfaces par pièce', d, 'm² nets, ouvertures déduites') +
+    '</section>' +
+    // Petit dossier : ce qui est prévu et les m² tiennent sur la même page.
+    (planned && !short
+      ? '<section class="rp-page rp-planned">' +
+        synthHead('Ce qui est prévu, pièce par pièce', d) +
+        planned +
+        '</section>'
+      : '') +
+    '<section class="rp-page rp-surf rp-cover">' +
+    synthHead(
+      planned && short ? 'Ce qui est prévu, pièce par pièce' : 'Surfaces par pièce',
+      d,
+      'm² nets, ouvertures déduites',
+    ) +
+    (short ? planned : '') +
     detail +
     '</section>'
   );
@@ -867,7 +820,7 @@ function rpForBriefAuto(p) {
   const d = synthData(p, rooms, (x) =>
     x.lines.filter((l) => l.categorie === 'À nettoyer' || l.categorie === 'À déposer'),
   );
-  return { d, text: synthBriefText(synthBrief(d, false)) };
+  return { d, text: synthBriefText(synthBrief(d)) };
 }
 function openReportFor() {
   const { p } = ctx();

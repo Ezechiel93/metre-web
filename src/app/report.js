@@ -166,93 +166,10 @@ function reportRooms(p) {
 function reportHtml(p, audience = 'expert') {
   const mission = C.missionOf(p),
     appel = C.appelOf(p),
-    today = new Date().toLocaleDateString('fr-FR'),
     rooms = reportRooms(p);
-  const dl = (pairs) =>
-    pairs.filter(([, v]) => v && String(v).trim()).length
-      ? '<dl>' +
-        pairs
-          .filter(([, v]) => v && String(v).trim())
-          .map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>')
-          .join('') +
-        '</dl>'
-      : '<p class="rp-muted">Non renseigné.</p>';
-  // Cage d'escalier : l'enfumage est par niveau ; en garde, le niveau le plus fort.
-  const stairSmoke = (r) =>
-    r.shape === 'stair'
-      ? r.stair.levels.reduce(
-          (a, lv) => (Number.isInteger(lv.smoke) && lv.smoke > (a ?? -1) ? lv.smoke : a),
-          null,
-        )
-      : null;
-  const smoke = (r, long) =>
-    r.shape === 'stair'
-      ? stairSmoke(r) === null
-        ? ''
-        : '<span class="rp-smoke s' +
-          stairSmoke(r) +
-          '">' +
-          esc((long ? 'Enfumage jusqu’à ' : 'jusqu’à ') + lowerFirst(C.ENFUMAGE[stairSmoke(r)])) +
-          '</span>'
-      : Number.isInteger(r.enfumage)
-        ? '<span class="rp-smoke s' +
-          r.enfumage +
-          '">' +
-          esc(long ? 'Enfumage ' + lowerFirst(C.ENFUMAGE[r.enfumage]) : C.ENFUMAGE[r.enfumage]) +
-          '</span>'
-        : '';
   const surfaceLines = (x) =>
     x.lines.filter((l) => l.categorie === 'À nettoyer' || l.categorie === 'À déposer');
-  // Tableau de garde : par pièce, par famille (sol, murs, plafond) et par action. Les murs
-  // d'une même action sont regroupés (total des murs de la pièce, comme au Bureau).
-  // Cage d'escalier : marches et paliers (ou sous-face et plafond des paliers) restent sur des
-  // lignes séparées dans la même case, jamais additionnés.
-  const STAIR_SUB = {
-    floorS: 'Marches',
-    floorP: 'Paliers',
-    ceilingS: 'Sous-face',
-    ceilingP: 'Paliers',
-  };
-  const stairSub = (l) => STAIR_SUB[(l.surfaces?.[0] || '').split('_')[0]] || '';
-  const cell = (x, fam) => {
-    if (!x.complete) return '<td class="rp-muted">—</td>';
-    const out = [];
-    const subs =
-      x.r.shape === 'stair' && fam !== 'walls' ? ['Marches', 'Sous-face', 'Paliers'] : [''];
-    for (const sub of subs)
-      for (const cat of ['À nettoyer', 'À déposer']) {
-        const ls = surfaceLines(x).filter(
-          (l) => rpFamily(l) === fam && l.categorie === cat && (!sub || stairSub(l) === sub),
-        );
-        if (!ls.length) continue;
-        const q0 = ls.some((l) => l.quantite === null)
-          ? null
-          : Math.round(ls.reduce((s, l) => s + l.quantite, 0) * 100) / 100;
-        out.push(
-          '<div class="rp-cell-line"><span class="' +
-            (cat === 'À nettoyer' ? 'rp-c' : 'rp-r') +
-            '">' +
-            // 0.73.5 : « Décontaminer sous-face » élargissait le tableau au-delà de la page, et tout
-            // le PDF était alors imprimé plus petit.
-            (sub
-              ? cat === 'À nettoyer'
-                ? 'Déc.'
-                : 'Dép.'
-              : cat === 'À nettoyer'
-                ? 'Décontaminer'
-                : 'Déposer') +
-            (sub ? ' ' + sub.toLowerCase() : '') +
-            '</span>' +
-            rpQty({ quantite: q0, unite: 'm²', categorie: cat }) +
-            '</div>',
-        );
-      }
-    return '<td>' + (out.join('') || '<span class="rp-muted">—</span>') + '</td>';
-  };
   const title = [mission.client, mission.adresse].filter(Boolean).join(', ') || p.name || 'Relevé';
-  // Titre de la page de garde : l'adresse du chantier (retour terrain 0.22.1).
-  const heading = mission.adresse || mission.client || p.name || 'Rapport de visite',
-    withPhotos = rooms.some((x) => (x.r.photos || []).length);
   const missionRows = [
       ['Client', mission.client],
       ['Adresse', mission.adresse],
@@ -281,76 +198,20 @@ function reportHtml(p, audience = 'expert') {
       // 0.47.0 : conditions d'intervention saisies à l'appel ou sur place.
       ...C.CONDITIONS.map(([k, label]) => [label, appel[k]]),
     ];
-  const boxes =
-    '<div class="rp-grid2"><div class="rp-box"><h3>Mission</h3>' +
-    dl(missionRows) +
-    '</div><div class="rp-box"><h3>Appel client</h3>' +
-    dl(callRows) +
-    '</div></div>';
   // 0.73.1 : notes internes (clés, digicode…), réservées à la version Expert.
-  const file =
-    audience === 'expert' ? synthFile([...missionRows, ...callRows], appel.notes.trim()) : '';
-  const cover =
-    '<section class="rp-page rp-cover">' +
-    '<header class="rp-top"><div><h1>' +
-    esc(heading) +
-    '</h1><div class="rp-sub">Détail du dossier · relevé de surfaces, document sans prix</div></div><div class="rp-ref">' +
-    (mission.ref ? 'Mission <b>' + esc(mission.ref) + '</b><br>' : '') +
-    (appel.rdv ? 'Visite le ' + esc(rpDate(appel.rdv)) + '<br>' : '') +
-    'Établi le ' +
-    esc(today) +
-    '</div></header>' +
-    boxes +
-    // 0.54.0 : les points d'attention sont en page 1 « Synthèse » (Expert, Bailleur).
-    (audience === 'assure' ? attentionBox(p, rooms, mission) : '') +
-    '<h2>Pièces visitées · ce qui est à faire</h2>' +
-    (rooms.length
-      ? '<table class="rp-table"><thead><tr><th>Pièce</th><th>Enfumage</th><th>Sol</th><th>Murs</th><th>Plafond</th>' +
-        (withPhotos ? '<th class="rp-num">Photos</th>' : '') +
-        '</tr></thead><tbody>' +
-        rooms
-          .map(
-            (x, i) =>
-              // 0.45.0 (audit du PDF) : une ligne d'en-tête par niveau au lieu de répéter le
-              // niveau sous chaque pièce : tableau plus court, moins de page presque vide.
-              (x.place && x.place !== rooms[i - 1]?.place
-                ? '<tr class="rp-group"><td colspan="' +
-                  (withPhotos ? 6 : 5) +
-                  '">' +
-                  esc(x.place) +
-                  '</td></tr>'
-                : '') +
-              '<tr><td><b>' +
-              esc(x.r.name) +
-              '</b>' +
-              (x.complete ? '' : '<br><small class="rp-todo">' + esc(x.reason) + '</small>') +
-              '</td><td>' +
-              (smoke(x.r) || '<span class="rp-muted">—</span>') +
-              '</td>' +
-              cell(x, 'floor') +
-              cell(x, 'walls') +
-              cell(x, 'ceiling') +
-              (withPhotos
-                ? '<td class="rp-num">' + ((x.r.photos || []).length || '') + '</td>'
-                : '') +
-              '</tr>',
-          )
-          .join('') +
-        '</tbody></table><p class="rp-fine">Quantités par pièce et par surface, jamais additionnées entre pièces ni entre sol, murs et plafond. Détail et plan de chaque pièce dans les pages suivantes' +
-        (withPhotos ? ', avec sa photo principale.' : '.') +
-        '</p>'
-      : '<p class="rp-muted">Aucune pièce.</p>') +
-    '</section>';
+  const file = synthFile(
+    [...missionRows, ...callRows],
+    audience === 'expert' ? appel.notes.trim() : '',
+  );
   return {
     title,
     html:
-      // 0.74.0 (Expert) : le tableau « Surfaces par pièce » remplace celui de la page « Détail du
-      // dossier » ; le dossier (mission, appel, notes) est à la fin, avec le bilan.
+      // 0.76.0 : même début pour les trois destinataires ; le dossier (mission, appel, et notes
+      // pour l'Expert) est à la fin, avec le bilan.
       synthesisPage(p, rooms, surfaceLines, audience) +
-      (audience === 'expert' ? '' : cover) +
       sitePlanReportPages(p) +
       rooms.map((x, i) => fichePage(x, i, rooms.length, { mission, appel })).join('') +
-      summaryPage({ mission, appel }, rooms, surfaceLines, file && file + RP_HOW + '.</p>'),
+      summaryPage({ mission, appel }, rooms, surfaceLines, file && file + RP_HOW),
   };
 }
 
@@ -437,30 +298,6 @@ function attentionItems(p, rooms, mission) {
   const todo = rooms.filter((x) => !x.complete).map((x) => x.r.name);
   if (todo.length) add('Relevé', 'À compléter', todo.join(', ') + '.');
   return items;
-}
-function attentionBox(p, rooms, mission) {
-  const items = attentionItems(p, rooms, mission);
-  if (!items.length) return '';
-  const tone = (s) =>
-    s === 'Confirmé' ? 'is-high' : s === 'Négatif' || s === 'Recensés' ? 'is-info' : 'is-warn';
-  return (
-    '<div class="rp-attention"><h2>⚠ Points d’attention</h2><table><tbody>' +
-    items
-      .map(
-        (it) =>
-          '<tr><th>' +
-          esc(it.kind) +
-          '</th><td><span class="rp-status ' +
-          tone(it.status) +
-          '">' +
-          esc(it.status) +
-          '</span></td><td>' +
-          esc(it.text) +
-          '</td></tr>',
-      )
-      .join('') +
-    '</tbody></table></div>'
-  );
 }
 // Bilan final : toutes les pièces additionnées, par action et par surface (sol, murs, plafond
 // jamais mélangés), par étage ; déblais en m³. Les quantités « à
@@ -640,24 +477,21 @@ function fitSynthesisPage() {
   const mm = syn.getBoundingClientRect().width / 184,
     tooTall = () => syn.getBoundingClientRect().height > 268 * mm,
     imgs = [...syn.querySelectorAll('.rp-syn-img')];
-  // 0.74.0 : le plan est aussi grand que la page le permet. Expert : il prend toute la largeur,
-  // seule la hauteur change. Autres versions : colonne de droite, 80 mm de haut au plus.
+  // 0.74.0 : le plan prend toute la largeur, aussi haut que la page le permet.
   const box = syn.querySelector('.rp-syn-plan svg')?.viewBox.baseVal,
-    ratio = box ? box.width / box.height : 1,
-    big = syn.classList.contains('is-plan'),
-    most = big ? Math.min(150, 177 / ratio) : Math.max(52, Math.min(86, 80 * ratio + 5)),
+    most = Math.min(150, 177 / (box ? box.width / box.height : 1)),
     fits = (least) => {
       for (let v = most; ; v = Math.max(v - 4, Math.min(least, most))) {
-        syn.style.setProperty(big ? '--rp-plan-h' : '--rp-plan', v + 'mm');
+        syn.style.setProperty('--rp-plan-h', v + 'mm');
         if (!tooTall()) return true;
         if (v <= least) return false;
       }
     };
-  if (!fits(big ? 110 : 66) && imgs.length) {
+  if (!fits(110) && imgs.length) {
     for (const el of imgs) el.style.maxHeight = '20mm';
-    if (!fits(big ? 90 : 52)) syn.querySelector('.rp-syn-photos').remove();
+    if (!fits(90)) syn.querySelector('.rp-syn-photos').remove();
   }
-  if (tooTall()) fits(big ? 60 : 52);
+  if (tooTall()) fits(60);
   if (old === null) reportBox.removeAttribute('style');
   else reportBox.setAttribute('style', old);
 }

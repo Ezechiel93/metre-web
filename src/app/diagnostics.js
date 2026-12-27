@@ -137,6 +137,14 @@ function humidityMarkup(r, svg) {
         if (gap > room) [room, base] = [gap, p];
       }
   }
+  // La surface écrite au milieu : dans un couloir, le numéro d'un mur tombait dessus (0.76.0).
+  const labels = [...svg.querySelectorAll('text')]
+      .filter((t) => /^[\d\s,]+m²$/.test(t.textContent.trim()))
+      .map((t) => [+t.getAttribute('x'), +t.getAttribute('y'), t.textContent.trim().length * 4.5]),
+    placed = [],
+    free = (p) =>
+      labels.every(([x, y, w]) => Math.abs(p[0] - x) > w + 11 || Math.abs(p[1] - y) > 20) &&
+      placed.every((o) => Math.hypot(p[0] - o[0], p[1] - o[1]) > 19);
   return list
     .map((x, i) => {
       const k = x.surface,
@@ -157,6 +165,21 @@ function humidityMarkup(r, svg) {
         if (!spInside([px + nx * 0.5, py + ny * 0.5], pts)) [nx, ny] = [-nx, -ny];
         px += nx * 13;
         py += ny * 13;
+        // Place prise : le numéro glisse le long de son mur, au plus près.
+        const from = [px, py];
+        for (let s = 0; s <= len && !free([px, py]); s += 4)
+          for (const way of [-1, 1]) {
+            const at = t + (way * s) / len,
+              q = [
+                from[0] + ((b[0] - a[0]) * way * s) / len,
+                from[1] + ((b[1] - a[1]) * way * s) / len,
+              ];
+            if (at * len > 12 && (1 - at) * len > 12 && free(q)) {
+              [px, py] = q;
+              break;
+            }
+          }
+        placed.push([px, py]);
       } else {
         px = base[0] + (centre++ - (mid - 1) / 2) * 24;
         py = base[1];
