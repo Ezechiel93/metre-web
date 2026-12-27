@@ -194,8 +194,7 @@ function renderCalculationDetails(r, m) {
       '<h4>Plafond et rampants — pans mesurés</h4>';
     for (const p of C.ceilingPanels(r))
       html += line(
-        (p.kind === 'sloped' ? 'Rampant · ' : 'Partie horizontale · ') +
-          p.name +
+        C.panelLabel(r, p.key) +
           ' : ' +
           number(p.length) +
           ' × ' +
@@ -203,8 +202,27 @@ function renderCalculationDetails(r, m) {
           ' = ' +
           square(C.panelArea(p)),
       );
+    for (const x of C.roofWindows(r))
+      html += line(
+        'Fenêtre de toit, ' +
+          C.panelLabel(r, x.pan) +
+          ' : ' +
+          (C.windowReady(x)
+            ? number(x.width) +
+              ' × ' +
+              number(x.height) +
+              ' × ' +
+              x.qty +
+              ' = ' +
+              square(C.windowArea(x)) +
+              (r.deduct ? ' (déduits).' : ' (non déduits).')
+            : 'à mesurer, rien de déduit.'),
+      );
     html += line(
-      'Total : somme des pans, sans ajouter la surface du sol = ' + square(m.ceilingArea),
+      'Total : somme des pans' +
+        (r.deduct && C.roofWindows(r).some(C.windowReady) ? ' − fenêtres de toit' : '') +
+        ', sans ajouter la surface du sol = ' +
+        square(m.ceilingArea),
     );
   }
   if (r.shape === 'facade')
@@ -233,8 +251,24 @@ function renderCalculationDetails(r, m) {
       esc(square(wall.net)) +
       ' nets</summary>';
     html += line(
-      wall.profile.sloped
-        ? 'Brut : ' +
+      wall.profile.points
+        ? 'Brut (pignon, somme des largeurs × hauteur moyenne) : ' +
+            wall.profile.points
+              .slice(1)
+              .map(
+                ([x, h], i) =>
+                  number(x - wall.profile.points[i][0]) +
+                  ' × (' +
+                  number(wall.profile.points[i][1]) +
+                  ' + ' +
+                  number(h) +
+                  ') ÷ 2',
+              )
+              .join(' + ') +
+            ' = ' +
+            square(wall.gross)
+        : wall.profile.sloped
+          ? 'Brut : ' +
             number(wall.length) +
             ' × (' +
             number(wall.profile.start) +
@@ -242,7 +276,7 @@ function renderCalculationDetails(r, m) {
             number(wall.profile.end) +
             ') ÷ 2 = ' +
             square(wall.gross)
-        : 'Brut : ' +
+          : 'Brut : ' +
             number(wall.length) +
             ' × ' +
             number(wall.profile.start) +
@@ -286,7 +320,7 @@ function renderCalculationDetails(r, m) {
             (index === wall.zones.length - 1 ? ' (hauteur restante du mur).' : '.'),
         );
         html += line(
-          wall.profile.sloped
+          wall.profile.sloped || wall.profile.points
             ? 'Brut de la zone : aire du profil comprise entre ' +
                 number(z.bottom) +
                 ' et ' +
@@ -491,6 +525,7 @@ function renderPlanShape(r, m) {
 function renderPlanBody(r, m) {
   renderWallHeights(r);
   renderCeiling(r);
+  renderRoof(r);
   renderCalculationDetails(r, m);
   q('#mw-pane-geometry .section-head h3').textContent =
     r.shape === 'facade' ? 'Façade ou mur isolé' : 'Forme et mesures';

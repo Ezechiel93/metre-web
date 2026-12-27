@@ -20,6 +20,7 @@ const openAbout = () => {
   setupNavigation();
   setupFreePlan();
   setupHeights();
+  setupRoof();
   setupChecks();
   setupDiagnostics();
   setupMoyens();

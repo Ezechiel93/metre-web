@@ -1775,7 +1775,7 @@
     gap: 0 12px;
     margin-bottom: 0;
   }
-  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry #mw-height-details {
+  #metre-workbench.is-tablet[data-step='visite'] #mw-pane-geometry #mw-roof-details {
     margin-top: 14px;
   }
   #metre-workbench.is-tablet[data-step='visite'] .measurement-fields .dimension-inputs {

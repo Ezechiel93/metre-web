@@ -737,6 +737,171 @@ const MetreCore = (() => {
       r.shape === 'circle' ? (Math.PI * l * l) / 4 : l * w - (r.shape === 'l' ? r.cx * r.cy : 0);
     return { l, w, h, points, lengths, area, perimeter: lengths.reduce((s, v) => s + v, 0) };
   }
+  // ── 0.80.0 (AvG 27/12) : pièce sous le toit ─────────────────────────────────────────────
+  // Pièce rectangulaire ou carrée : r.ceiling.roof = { type, side, low1, low2, flat, s1, s2 }.
+  //   type : 'une' (une pente), 'deux' (deux pentes), 'plat' (deux pentes et un plat au milieu) ;
+  //   side : mur d'où part la pente (0 = A … 3 = D), l'autre pente part du mur d'en face ;
+  //   low1 / low2 : hauteur de ces deux murs (0 = le toit touche le sol), r.h = au plus haut ;
+  //   flat : largeur du plat ; s1 / s2 : pentes mesurées au mètre (null = calculées).
+  // Tout en découle : rampants, murs bas et pignons. Les pans calculés sont recopiés dans
+  // r.ceiling.panels, dont les m² restent donc lisibles sans ces réglages.
+  const ROOF_TYPES = ['une', 'deux', 'plat'];
+  const wallLetter = (i) => String.fromCharCode(65 + (((i % 4) + 4) % 4));
+  function roofOf(r) {
+    return ['rect', 'square'].includes(r.shape) &&
+      !quadMode(r) &&
+      r.ceiling?.enabled &&
+      r.ceiling.roof
+      ? r.ceiling.roof
+      : null;
+  }
+  const isLength = (v, min = 0) => Number.isFinite(v) && v >= min && v <= 100000;
+  // Coupe de la pièce, du mur `side` au mur d'en face : points [distance, hauteur] du pignon,
+  // largeur de chaque pan, et ce qui manque ou ne va pas.
+  function roofShape(r) {
+    const k = roofOf(r);
+    if (!k) return null;
+    const l = r.l,
+      w = r.shape === 'square' ? r.l : r.w,
+      one = k.type === 'une',
+      names = [wallLetter(k.side), wallLetter(k.side + 2)],
+      span = k.side % 2 ? l : w,
+      depth = k.side % 2 ? w : l,
+      issues = [],
+      add = (key, message) => issues.push({ field: '#mw-roof-' + key, message }),
+      out = { names, span, depth, issues, points: null, widths: null };
+    if (!isLength(span, 1e-9) || !isLength(depth, 1e-9) || !isLength(r.h, 1e-9)) return out;
+    const lows = one ? [k.low1] : [k.low1, k.low2];
+    if (!one && !isLength(k.low1) && !isLength(k.low2))
+      add('low1', 'Pièce sous le toit : hauteur des murs bas ' + names.join(' et ') + ' ?');
+    else
+      lows.forEach((v, i) => {
+        const key = 'low' + (i + 1);
+        if (!isLength(v)) add(key, 'Pièce sous le toit : hauteur du mur bas ' + names[i] + ' ?');
+        else if (v >= r.h)
+          add(key, 'Le mur bas ' + names[i] + ' doit être moins haut que le point le plus haut.');
+      });
+    const flat = k.type === 'plat' ? k.flat : 0;
+    if (k.type === 'plat' && !isLength(flat, 1e-9))
+      add('flat', 'Pièce sous le toit : largeur du plat ?');
+    else if (flat >= span) add('flat', 'Le plat est plus large que la pièce.');
+    if (issues.length) return out;
+    const rises = lows.map((v) => r.h - v),
+      slopes = [k.s1, one ? null : k.s2].slice(0, lows.length),
+      room = span - flat;
+    slopes.forEach((v, i) => {
+      if (isLength(v, 1e-9) && v < rises[i] - 1e-8)
+        add('s' + (i + 1), 'La pente ' + names[i] + ' est plus courte que la hauteur à monter.');
+    });
+    if (issues.length) return out;
+    if (one) {
+      out.points = [
+        [0, lows[0]],
+        [span, r.h],
+      ];
+      out.widths = [isLength(slopes[0], 1e-9) ? slopes[0] : Math.hypot(span, rises[0])];
+      return out;
+    }
+    // Place du faîte : au milieu, sauf si une pente mesurée au mètre dit autre chose.
+    const run = slopes.map((v, i) =>
+      isLength(v, 1e-9) ? Math.sqrt(Math.max(0, v * v - rises[i] * rises[i])) : null,
+    );
+    let x1 = room / 2;
+    if (run[0] !== null && run[1] !== null) {
+      if (run[0] + run[1] > 0) x1 = (room * run[0]) / (run[0] + run[1]);
+    } else if (run[0] !== null) x1 = run[0];
+    else if (run[1] !== null) x1 = room - run[1];
+    if (x1 < -1e-8 || x1 > room + 1e-8) {
+      const i = run[0] !== null ? 0 : 1;
+      add('s' + (i + 1), 'La pente ' + names[i] + ' est trop longue pour la largeur de la pièce.');
+      return out;
+    }
+    x1 = Math.min(room, Math.max(0, x1));
+    const runs = [x1, room - x1];
+    out.points = [[0, lows[0]], [x1, r.h], ...(flat ? [[x1 + flat, r.h]] : []), [span, lows[1]]];
+    out.widths = [
+      ...runs.map((x, i) => (run[i] !== null ? slopes[i] : Math.hypot(x, rises[i]))),
+      ...(flat ? [flat] : []),
+    ];
+    return out;
+  }
+  // Pans à jour des trois hauteurs (0 = pas encore connu). Leurs réglages de surface restent.
+  function applyRoof(r) {
+    const s = roofShape(r);
+    if (!s) return;
+    const type = r.ceiling.roof.type,
+      want = [
+        { key: 'ceiling1', name: s.names[0], kind: 'sloped' },
+        ...(type === 'une' ? [] : [{ key: 'ceiling2', name: s.names[1], kind: 'sloped' }]),
+        ...(type === 'plat' ? [{ key: 'ceiling3', name: 'plat', kind: 'horizontal' }] : []),
+      ];
+    r.ceiling.panels = want.map((p, i) => ({
+      ...p,
+      length: s.widths ? s.depth : 0,
+      width: s.widths ? s.widths[i] : 0,
+    }));
+  }
+  function roofProfile(r, key) {
+    const s = roofShape(r);
+    if (!s?.points) return null;
+    const turn = (key.charCodeAt(4) - 65 - r.ceiling.roof.side + 4) % 4,
+      flat = (h) => ({ start: h, end: h, max: h, sloped: false });
+    if (turn === 0) return flat(s.points[0][1]);
+    if (turn === 2) return flat(s.points[s.points.length - 1][1]);
+    const points = turn === 1 ? s.points : [...s.points].reverse().map(([x, h]) => [s.span - x, h]);
+    return {
+      start: points[0][1],
+      end: points[points.length - 1][1],
+      max: Math.max(...points.map((p) => p[1])),
+      sloped: false,
+      points,
+    };
+  }
+  // Fenêtres de toit : { id, pan, width, height, qty }, déduites de leur pan (0.80.0).
+  const MAX_ROOF_WINDOWS = 50;
+  const roofWindows = (r) => {
+    const keys = ceilingPanels(r).map((p) => p.key);
+    return keys.length ? (r.ceiling.windows || []).filter((x) => keys.includes(x.pan)) : [];
+  };
+  const windowReady = (x) => x.width > 0 && x.height > 0 && Number.isInteger(x.qty) && x.qty > 0;
+  const windowArea = (x) => (windowReady(x) ? x.width * x.height * x.qty : 0);
+  // Nom d'un pan : « Rampant A » (sous le toit) ou « Rampant · Pente gauche » (pan libre).
+  function panelLabel(r, key) {
+    const p = (r?.ceiling?.panels || []).find((x) => x.key === key);
+    if (!p) return key === 'ceiling' ? 'Plafond' : 'Plafond · pan ' + String(key).slice(7);
+    if (p.kind !== 'sloped')
+      return p.name === 'plat' ? 'Plafond plat' : 'Plafond horizontal · ' + p.name;
+    return /^[A-D]$/.test(p.name) ? 'Rampant ' + p.name : 'Rampant · ' + p.name;
+  }
+  // « Rampant A + Rampant C » → « Rampants A, C ». Les pans nommés à la main gardent leur libellé
+  // d'avant (« Rampant · Pente gauche + … ») : le format des exports ne bouge pas.
+  function joinCeilingNames(names) {
+    const short = names.filter((n) => /^Rampant [A-D]$/.test(n)).map((n) => n.slice(8)),
+      rest = names.filter((n) => !/^Rampant [A-D]$/.test(n));
+    return [
+      ...(short.length ? [(short.length > 1 ? 'Rampants ' : 'Rampant ') + short.join(', ')] : []),
+      ...rest,
+    ].join(' + ');
+  }
+  // Rappel non bloquant quand le plafond et les murs ne vont pas ensemble ('' = rien à dire).
+  function ceilingWarning(r, m = measure(r)) {
+    if (m.error || ['facade', 'stair'].includes(r.shape) || roofOf(r)) return '';
+    if (!r.ceiling?.enabled)
+      return m.ceilingArea === null && m.area !== null
+        ? 'plafond à mesurer (murs de hauteurs différentes)'
+        : '';
+    if (m.ceilingArea === null) return '';
+    const whole = r.ceiling.panels.reduce((a, p) => a + panelArea(p), 0);
+    if (m.area !== null && whole < m.area * 0.98) return 'plafond plus petit que le sol';
+    return r.shape !== 'circle' &&
+      r.ceiling.panels.some((p) => p.kind === 'sloped') &&
+      m.lengths.every((_, i) => {
+        const p = wallProfile(r, wallKey(i));
+        return !p.sloped && Math.abs(p.start - r.h) < 1e-8;
+      })
+      ? 'murs comptés à pleine hauteur malgré la pente'
+      : '';
+  }
   function ceilingPanels(r) {
     return r.shape !== 'facade' && r.ceiling?.enabled ? r.ceiling.panels : [];
   }
@@ -745,11 +910,21 @@ const MetreCore = (() => {
       ? p.length * p.width
       : null;
   }
+  // Surface d'un pan, fenêtres de toit déduites.
+  function panelNet(r, p) {
+    const a = panelArea(p);
+    if (a === null || !r.deduct) return a;
+    return roofWindows(r)
+      .filter((x) => x.pan === p.key)
+      .reduce((sum, x) => sum - windowArea(x), a);
+  }
   function ceilingKeys(r) {
     return r.ceiling?.enabled ? ceilingPanels(r).map((p) => p.key) : ['ceiling'];
   }
   function ceilingIssues(r) {
     if (r.shape === 'facade' || !r.ceiling?.enabled) return [];
+    const roof = roofShape(r);
+    if (roof) return roof.issues.map((x) => ({ step: 'geometry', ...x }));
     if (!r.ceiling.panels.length)
       return [
         {
@@ -778,17 +953,28 @@ const MetreCore = (() => {
     }
     const g = geometry(r);
     if (g.error) return;
+    applyRoof(r);
     [
       ...(r.shape === 'facade' ? [] : ['floor', ...ceilingKeys(r)]),
       ...g.lengths.map((_, i) => wallKey(i)),
     ].forEach((k) => {
-      if (!r.surfaces[k]) r.surfaces[k] = { zones: [zone()] };
+      // Nouveau rampant : même revêtement et même action que le plafond déjà réglé.
+      if (!r.surfaces[k])
+        r.surfaces[k] =
+          roofOf(r) && k.startsWith('ceiling') && r.surfaces.ceiling
+            ? { zones: r.surfaces.ceiling.zones.map((z) => ({ ...z, id: uid() })) }
+            : { zones: [zone()] };
     });
   }
   function wallProfile(r, key) {
     if (r.shape === 'stair') {
       const h = stairWallHeight(r, key) || 0;
       return { start: h, end: h, max: h, sloped: false };
+    }
+    // Sous le toit, les hauteurs viennent de la pente ; à défaut (mesure manquante), r.h.
+    if (roofOf(r)) {
+      const h = r.h;
+      return roofProfile(r, key) || { start: h, end: h, max: h, sloped: false };
     }
     const heights = r.shape === 'circle' ? [r.h, r.h] : r.wallHeights?.[key] || [r.h, r.h];
     return {
@@ -798,7 +984,13 @@ const MetreCore = (() => {
       sloped: Math.abs(heights[0] - heights[1]) > 1e-8,
     };
   }
+  // Surface d'un mur entre deux hauteurs. Pignon : somme de ses morceaux (profile.points).
   function wallBandArea(length, profile, bottom, top) {
+    if (profile.points)
+      return profile.points.slice(1).reduce((sum, [x, h], i) => {
+        const [x0, h0] = profile.points[i];
+        return sum + wallBandArea(x - x0, { start: h0, end: h, max: Math.max(h0, h) }, bottom, top);
+      }, 0);
     const low = Math.min(profile.start, profile.end),
       high = profile.max;
     const below = (y) => {
@@ -809,9 +1001,25 @@ const MetreCore = (() => {
     };
     return below(top) - below(bottom);
   }
+  // Largeur d'un pignon encore disponible à une hauteur donnée.
+  function widthAt(points, y) {
+    return points.slice(1).reduce((sum, [x, h], i) => {
+      const [x0, h0] = points[i],
+        low = Math.min(h0, h),
+        high = Math.max(h0, h);
+      if (high < y - 1e-8) return sum;
+      return sum + (low >= y - 1e-8 ? x - x0 : ((x - x0) * (high - y)) / (high - low));
+    }, 0);
+  }
   function openingFits(r, o, length) {
     const p = wallProfile(r, o.wall);
     if (!length || o.width > length || o.bottom < 0) return false;
+    // Pignon sous le toit : il suffit que l'ouverture tienne quelque part (rien à mesurer en plus).
+    if (p.points)
+      return (
+        o.bottom + o.height <= p.max + 1e-8 &&
+        widthAt(p.points, o.bottom + o.height) >= o.width - 1e-8
+      );
     if (!p.sloped) return o.bottom + o.height <= p.max + 1e-8;
     const x = o.offset;
     if (!Number.isFinite(x) || x < 0 || x + o.width > length + 1e-8) return false;
@@ -845,6 +1053,16 @@ const MetreCore = (() => {
     if (o.width > length)
       return 'Largeur ' + f(o.width) + ' plus grande que le ' + wall + ' (' + f(length) + ').';
     if (o.bottom < 0) return 'La hauteur depuis le sol ne peut pas être négative.';
+    if (p.points && o.bottom + o.height <= p.max + 1e-8)
+      return (
+        'À ' +
+        f(o.bottom + o.height) +
+        ' de haut, le ' +
+        wall +
+        ' ne fait plus que ' +
+        f(widthAt(p.points, o.bottom + o.height)) +
+        ' de large sous la pente.'
+      );
     if (p.sloped && !(Number.isFinite(o.offset) && o.offset >= 0))
       return 'Renseignez la distance depuis le début du ' + wall + ' (mur en pente).';
     if (p.sloped && o.offset + o.width > length + 1e-8)
@@ -882,7 +1100,7 @@ const MetreCore = (() => {
     return g.lengths.flatMap((_, i) => {
       const key = wallKey(i),
         p = wallProfile(r, key);
-      return [p.start, p.end].every((h) => Number.isFinite(h) && h > 0 && h <= 100000)
+      return roofOf(r) || [p.start, p.end].every((h) => Number.isFinite(h) && h > 0 && h <= 100000)
         ? []
         : [
             {
@@ -1285,7 +1503,7 @@ const MetreCore = (() => {
     const ceilingArea =
       r.shape !== 'facade' && r.ceiling?.enabled
         ? panels.length
-          ? sumKnown(panels.map(panelArea))
+          ? sumKnown(panels.map((p) => panelNet(r, p)))
           : null
         : r.shape !== 'facade' &&
             g.lengths.some((_, i) => {
@@ -1319,7 +1537,7 @@ const MetreCore = (() => {
         length = wall ? g.lengths[i] : null;
       const profile = wall ? wallProfile(r, k) : null,
         horizontalArea = panel ? panelArea(panel) : k === 'ceiling' ? ceilingArea : g.area;
-      const total = wall ? (length * (profile.start + profile.end)) / 2 : horizontalArea;
+      const total = wall ? wallBandArea(length, profile, 0, profile.max) : horizontalArea;
       let bottom = 0;
       const zones = surface.zones.map((z, zi) => {
         const height = wall
@@ -1346,9 +1564,14 @@ const MetreCore = (() => {
               0,
             );
         }
+        if (panel && gross !== null) deduction = gross - panelNet(r, panel);
         const pending = !wall && horizontalArea === null;
         const net = pending ? null : gross - deduction;
-        const heightOk = !wall || (Number.isFinite(height) && height > 0);
+        // Mur bas à 0 : le toit touche le sol, ce mur n'existe pas (0 m²).
+        const heightOk =
+          !wall ||
+          (Number.isFinite(height) &&
+            (height > 0 || (profile.max === 0 && surface.zones.length === 1)));
         const valid = pending || (heightOk && net >= -1e-8);
         // Cause précise, dite simplement (retour AvG : « Répartition ou déduction incompatible »
         // ne disait pas quoi corriger).
@@ -1368,7 +1591,7 @@ const MetreCore = (() => {
             : 'les ouvertures (' +
               m2(deduction) +
               ' m²) dépassent la surface ' +
-              (several ? 'de ' + nth + ' (' : 'du mur (') +
+              (several ? 'de ' + nth + ' (' : wall ? 'du mur (' : 'du rampant (') +
               m2(gross) +
               ' m²)';
         const result = {
@@ -1388,7 +1611,7 @@ const MetreCore = (() => {
       const bad = zones.find((z) => !z.valid);
       if (bad)
         issues.push(
-          (wall ? 'Mur ' + k.slice(4) : k) +
+          (wall ? 'Mur ' + k.slice(4) : panel ? panelLabel(r, k) : k) +
             ' : ' +
             (bad.problem || 'hauteurs des revêtements ou ouvertures à vérifier') +
             (bad.heightProblem
@@ -1398,7 +1621,7 @@ const MetreCore = (() => {
       return {
         key: k,
         label: panel
-          ? (panel.kind === 'sloped' ? 'Rampant · ' : 'Plafond horizontal · ') + panel.name
+          ? panelLabel(r, k)
           : k === 'floor'
             ? g.estimated
               ? 'Sol (estimé)'
@@ -1753,6 +1976,34 @@ const MetreCore = (() => {
       ].join('\r\n')
     );
   }
+  const optionalSize = (v) => {
+    if (v === null || v === undefined) return null;
+    if (!isLength(v)) throw Error('Dimension invalide.');
+    return v;
+  };
+  function parseRoof(v) {
+    if (!ROOF_TYPES.includes(v.type) || ![0, 1, 2, 3].includes(v.side))
+      throw Error('Pente du toit invalide.');
+    const out = { type: v.type, side: v.side };
+    for (const k of ['low1', 'low2', 'flat', 's1', 's2']) out[k] = optionalSize(v[k]);
+    return out;
+  }
+  function parseRoofWindows(v) {
+    if (!Array.isArray(v) || v.length > MAX_ROOF_WINDOWS)
+      throw Error('Fenêtres de toit invalides.');
+    return v.map((x) => {
+      if (!x || !/^ceiling([1-9]|1[0-6])$/.test(x.pan)) throw Error('Fenêtre de toit invalide.');
+      const qty = x.qty ?? 1;
+      if (!Number.isInteger(qty) || qty < 0 || qty > 100000) throw Error('Quantité invalide.');
+      return {
+        id: uid(),
+        pan: x.pan,
+        width: optionalSize(x.width),
+        height: optionalSize(x.height),
+        qty,
+      };
+    });
+  }
   function parseImport(input) {
     const x = typeof input === 'string' ? JSON.parse(input) : input;
     if (x.schema !== 2 || !Array.isArray(x.buildings) || x.buildings.length > 100)
@@ -1836,6 +2087,10 @@ const MetreCore = (() => {
                         width: num(p.width),
                       };
                     }),
+                    ...(v.ceiling.roof ? { roof: parseRoof(v.ceiling.roof) } : {}),
+                    ...(v.ceiling.windows !== undefined
+                      ? { windows: parseRoofWindows(v.ceiling.windows) }
+                      : {}),
                   };
                 }
                 if (v.wallHeights !== undefined) {
@@ -2071,7 +2326,11 @@ const MetreCore = (() => {
     const doors = (r.openings || [])
       .filter((o) => /porte/i.test(o.type))
       .reduce((a, o) => a + o.width * (o.qty || 1), 0);
-    return Math.max(0, Math.round((m.perimeter - doors) * 100) / 100);
+    // Sous le toit, pas de plinthe là où la pente touche le sol.
+    const none = m.rows
+      .filter((x) => x.wall && x.profile.max === 0)
+      .reduce((a, x) => a + x.length, 0);
+    return Math.max(0, Math.round((m.perimeter - none - doors) * 100) / 100);
   }
   // Photos (0.12.0) : la pièce ne garde que des références ; les images sont des fichiers
   // gérés par la plateforme (jamais dans la sauvegarde JSON).
@@ -2163,7 +2422,14 @@ const MetreCore = (() => {
   // Volume intérieur : sol × hauteur, seulement quand le plafond est horizontal et uniforme.
   // Sinon null (à confirmer) : jamais de volume inventé.
   function volume(r) {
-    if (r.shape === 'facade' || r.shape === 'stair' || r.ceiling?.enabled) return null;
+    if (r.shape === 'facade' || r.shape === 'stair') return null;
+    if (r.ceiling?.enabled) {
+      // Sous le toit : surface du pignon × profondeur, exact. Pans libres : à confirmer.
+      const s = roofShape(r);
+      return s?.points
+        ? wallBandArea(s.span, { points: s.points, max: r.h }, 0, r.h) * s.depth
+        : null;
+    }
     const m = measure(r);
     if (m.error || m.area === null || !Number.isFinite(m.area) || m.estimated) return null;
     const g = geometry(r);
@@ -2219,10 +2485,11 @@ const MetreCore = (() => {
   const MAX_HUMIDITE = 100;
   const humiditeSurface = (k) =>
     typeof k === 'string' &&
-    (/^(wall[A-Z]|floor|ceiling|niv_[a-z0-9]{2,12})$/.test(k) || STAIR_KEY.test(k));
+    (/^(wall[A-Z]|floor|ceiling(?:[1-9]|1[0-6])?|niv_[a-z0-9]{2,12})$/.test(k) ||
+      STAIR_KEY.test(k));
   const humiditeLabel = (k, r) =>
     stairPlaceLabel(k, r) ||
-    (k === 'floor' ? 'Sol' : k === 'ceiling' ? 'Plafond' : 'Mur ' + String(k).slice(4));
+    (k === 'floor' ? 'Sol' : /^ceiling/.test(k) ? panelLabel(r, k) : 'Mur ' + String(k).slice(4));
   // 0.77.0 : lieu dans une cage d'escalier (« R+1 · Mur A ») : clé d'une surface de niveau,
   // walls_<n> (tous les murs du niveau) ou niv_<n> (le niveau entier). '' pour les autres clés.
   const STAIR_PART_LABEL = {
@@ -2267,7 +2534,9 @@ const MetreCore = (() => {
   const MAX_SUSPICIONS = 50;
   const suspicionOu = (k) =>
     typeof k === 'string' &&
-    (/^(piece|walls|wall[A-Z]|floor|ceiling|(?:walls|niv)_[a-z0-9]{2,12})$/.test(k) ||
+    (/^(piece|walls|wall[A-Z]|floor|ceiling(?:[1-9]|1[0-6])?|(?:walls|niv)_[a-z0-9]{2,12})$/.test(
+      k,
+    ) ||
       STAIR_KEY.test(k));
   const suspicionOuLabel = (k, r) =>
     stairPlaceLabel(k, r) ||
@@ -2277,8 +2546,8 @@ const MetreCore = (() => {
         ? 'Murs'
         : k === 'floor'
           ? 'Sol'
-          : k === 'ceiling'
-            ? 'Plafond'
+          : /^ceiling/.test(k)
+            ? panelLabel(r, k)
             : 'Mur ' + String(k).slice(4));
   const pick = (list, v) => (list.includes(v) ? v : '');
   function parseSuspicions(v) {
@@ -2379,7 +2648,7 @@ const MetreCore = (() => {
     'degats',
     'rdv',
     'habitation',
-    'plus2ans',
+    'plus2ans', // plus demandé depuis la 0.79.1, gardé pour relire les anciens dossiers
     // 0.47.0 (audit du PDF) : conditions d'intervention, facultatives.
     'eau',
     'electricite',
@@ -2434,19 +2703,14 @@ const MetreCore = (() => {
     CONDITIONS.filter(([k]) => !a[k] || a[k] === 'À confirmer').map(([, label]) => label);
   function tvaHint(a) {
     if (a.habitation === 'Non') return 'TVA 20 %';
-    if (a.habitation === 'Oui' && (a.plus2ans === 'Oui' || a.plus2ans === 'Non'))
-      return 'TVA à confirmer (10 ou 20 %)';
-    return '';
+    return a.habitation === 'Oui' ? 'TVA à confirmer (10 ou 20 %)' : '';
   }
-  // Pourquoi c'est à confirmer (BOFiP TVA-LIQ-30-20-90-30, § 220 à 310) : une phrase.
-  function tvaReason(a) {
-    if (a.habitation !== 'Oui') return '';
-    if (a.plus2ans === 'Oui')
-      return 'Décontamination seule : plutôt 20 %. Avec des travaux de rénovation : 10 % possible.';
-    if (a.plus2ans === 'Non')
-      return 'En principe 20 %. Travaux d’urgence après sinistre : 10 % possible.';
-    return '';
-  }
+  // Pourquoi c'est à confirmer (BOFiP TVA-LIQ-30-20-90-30, § 220 à 310) : une phrase. 0.79.1 :
+  // l'âge du logement (2 ans) n'est plus demandé, il ne compte pas pour l'urgence après sinistre.
+  const tvaReason = (a) =>
+    a.habitation === 'Oui'
+      ? 'Décontamination seule : plutôt 20 %. Avec des travaux, ou en urgence après sinistre : 10 % possible.'
+      : '';
   // 0.79.0 : repérage avant travaux à demander, pour les pièces à traiter ({ name, suspicions }).
   // Une pièce est couverte si un rapport ou un résultat y est noté pour « Toute la pièce » :
   // un résultat sur une seule surface, ou dans une autre pièce, ne suffit pas.
@@ -2474,10 +2738,7 @@ const MetreCore = (() => {
           ' avant travaux à demander si aucun n’est fourni.')
     );
   }
-  const tvaMissing = (a) =>
-    a.habitation !== 'Oui' && a.habitation !== 'Non'
-      ? true
-      : a.habitation === 'Oui' && a.plus2ans !== 'Oui' && a.plus2ans !== 'Non';
+  const tvaMissing = (a) => a.habitation !== 'Oui' && a.habitation !== 'Non';
   function shortText(v, max = 200) {
     if (v === undefined || v === null) return '';
     if (typeof v !== 'string' || v.length > max) throw Error('Champ de mission invalide.');
@@ -2873,9 +3134,12 @@ const MetreCore = (() => {
             : DEVIS_FAMILY_LABEL[g.family] + ' · ' + [...new Set(g.names)].join(', ')
           : g.family === 'murs'
             ? (g.names.length > 1 ? 'Murs ' : 'Mur ') + g.names.join(', ')
-            : g.family === 'autre' || g.names.length > 1
-              ? g.names.join(' + ')
-              : DEVIS_FAMILY_LABEL[g.family],
+            : g.family === 'plafond' &&
+                g.names.some((n) => /^(Rampant|Plafond (plat|horizontal))/.test(n))
+              ? joinCeilingNames(g.names)
+              : g.family === 'autre' || g.names.length > 1
+                ? g.names.join(' + ')
+                : DEVIS_FAMILY_LABEL[g.family],
         quantite: g.quantite === null ? null : Math.round(g.quantite * 100) / 100,
         unite: 'm²',
         note: g.quantite === null ? 'À confirmer' : g.support,
@@ -2888,6 +3152,10 @@ const MetreCore = (() => {
       const t = (o.type || 'Ouverture').trim();
       menuiseries.set(t, (menuiseries.get(t) || 0) + (o.qty > 0 ? o.qty : 1));
     }
+    const roofs = roofWindows(r)
+      .filter(windowReady)
+      .reduce((a, x) => a + x.qty, 0);
+    if (roofs) menuiseries.set('Fenêtre de toit', roofs);
     // Cage d'escalier : ouvertures par niveau, une ligne par niveau et par type.
     if (r.shape === 'stair')
       for (const lv of r.stair.levels)
@@ -3027,6 +3295,14 @@ const MetreCore = (() => {
                 fix(p, 'length');
                 fix(p, 'width');
               });
+            // Pièce sous le toit : une mesure illisible redevient « à saisir ».
+            for (const x of [r.ceiling?.roof, ...(r.ceiling?.windows || [])])
+              if (x && typeof x === 'object')
+                for (const k of ['low1', 'low2', 'flat', 's1', 's2', 'width', 'height'])
+                  if (x[k] !== null && x[k] !== undefined && !isLength(x[k])) {
+                    x[k] = null;
+                    repaired++;
+                  }
             if (r.wallHeights && typeof r.wallHeights === 'object')
               Object.values(r.wallHeights).forEach((h) => {
                 if (Array.isArray(h)) h.forEach((_, i) => fix(h, i));
@@ -3087,14 +3363,17 @@ const MetreCore = (() => {
     if (step === 'geometry') {
       const fields = [
         ['l', r.shape === 'circle' ? 'Diamètre' : r.shape === 'square' ? 'Côté' : 'Longueur'],
-        ['h', 'Hauteur des murs'],
+        ['h', roofOf(r) ? 'Hauteur au plus haut' : 'Hauteur des murs'],
       ];
       if (!['circle', 'square', 'facade'].includes(r.shape)) fields.splice(1, 0, ['w', 'Largeur']);
       if (r.shape === 'l')
         fields.push(['cx', 'Largeur du retrait'], ['cy', 'Profondeur du retrait']);
       for (const [key, label] of fields) {
         if (!Number.isFinite(r[key]) || r[key] <= 0 || r[key] > MAX_MEASURE)
-          add(label + ' : renseignez une mesure positive (maximum 100 000 m).', '#mw-' + key);
+          add(
+            label + ' : renseignez une mesure positive (maximum 100 000 m).',
+            key === 'h' && roofOf(r) ? '#mw-roof-top' : '#mw-' + key,
+          );
       }
       if (!issues.length && geometry(r).error)
         add(geometry(r).error, r.shape === 'l' ? '#mw-cx' : '#mw-l');
@@ -3177,6 +3456,16 @@ const MetreCore = (() => {
     STAIR_OPENING_TYPES,
     MAX_SKETCH,
     ceilingPanels,
+    ROOF_TYPES,
+    roofOf,
+    roofShape,
+    applyRoof,
+    roofWindows,
+    windowReady,
+    windowArea,
+    MAX_ROOF_WINDOWS,
+    panelLabel,
+    ceilingWarning,
     panelArea,
     ceilingKeys,
     ceilingIssues,

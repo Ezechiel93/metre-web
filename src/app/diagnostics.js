@@ -15,7 +15,7 @@ function humSurfaces(r) {
   const walls = g.error ? 4 : g.lengths.length;
   return [
     ...Array.from({ length: walls }, (_, i) => C.wallKey(i)),
-    ...(r.shape === 'facade' ? [] : ['floor', 'ceiling']),
+    ...(r.shape === 'facade' ? [] : ['floor', ...C.ceilingKeys(r)]),
   ];
 }
 function renderHumidite(r) {
@@ -63,7 +63,7 @@ function renderHumidite(r) {
         '" aria-pressed="' +
         (k === humSurface) +
         '">' +
-        esc(/^wall/.test(k) ? k[4] : C.stairPlaceLabel(k, r, true) || C.humiditeLabel(k)) +
+        esc(/^wall/.test(k) ? k[4] : C.stairPlaceLabel(k, r, true) || C.humiditeLabel(k, r)) +
         '</button>',
     )
     .join('');
@@ -187,7 +187,7 @@ function humidityMarkup(r, svg) {
       }
       return (
         '<g class="hum-pt' +
-        (k === 'ceiling' ? ' is-ceiling' : '') +
+        (/^ceiling/.test(k) ? ' is-ceiling' : '') +
         '" aria-hidden="true"><circle cx="' +
         px.toFixed(1) +
         '" cy="' +
@@ -212,7 +212,7 @@ function pollutionHint(construction) {
   if (construction === 'Avant 1949')
     return 'Bâtiment d’avant 1949 : <b>pensez au plomb</b> (peintures) et <b>à l’amiante</b> avant d’intervenir.';
   if (construction === '1949 à 1997')
-    return 'Bâtiment d’avant juillet 1997 : <b>pensez à l’amiante</b> avant d’intervenir (colles, dalles, enduits, conduits). Du <b>plomb</b> reste possible dans les peintures.';
+    return 'Bâtiment d’avant juillet 1997 : <b>pensez à l’amiante</b> avant d’intervenir (plaques et ardoises de toit, conduits, colles, dalles, enduits). Du <b>plomb</b> reste possible dans les peintures.';
   return '';
 }
 const suspTag = (x) =>
@@ -273,7 +273,7 @@ function suspPlaces(r) {
       : r.shape === 'facade'
         ? ['wallA']
         : ['wallA', 'wallB', 'wallC', 'wallD']),
-    ...(r.shape === 'facade' ? [] : ['ceiling']),
+    ...(r.shape === 'facade' ? [] : ['ceiling', ...C.ceilingPanels(r).map((p) => p.key)]),
   ];
 }
 const suspChips = (field, values, current, label = (v) => v) =>
@@ -347,7 +347,7 @@ function renderSusp(r) {
             ? k[4]
             : /^niv_/.test(k)
               ? 'Tout le ' + stLevel(r).name
-              : C.stairPlaceLabel(k, r, true) || C.suspicionOuLabel(k),
+              : C.stairPlaceLabel(k, r, true) || C.suspicionOuLabel(k, r),
         ) +
         '</div></div><label>Matériau (facultatif)<input data-susp-field="materiau" maxlength="120" value="' +
         esc(x.materiau) +
@@ -454,11 +454,10 @@ function setupDiagnostics() {
     const x = (r.suspicions || []).find((y) => y.id === suspEdit);
     if (!x) return;
     if (d.suspPhoto !== undefined) {
-      suspPhotoTag = /^(floor|ceiling|wall[A-Z]|(floor|ceiling)[SP]_.+|wall[A-Z]_.+|niv_.+)$/.test(
-        x.ou,
-      )
-        ? x.ou
-        : '';
+      suspPhotoTag =
+        /^(floor|ceiling\d*|wall[A-Z]|(floor|ceiling)[SP]_.+|wall[A-Z]_.+|niv_.+)$/.test(x.ou)
+          ? x.ou
+          : '';
       photoBtn.click();
       return;
     }

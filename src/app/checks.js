@@ -126,6 +126,9 @@ function leaveRows(p) {
           // Contour qui ne se referme pas : simple information (angles rarement droits).
           const warn = r.shape === 'free' || r.shape === 'l' ? C.measure(r).warning : '';
           if (warn && /referm/i.test(warn)) asks.push([contourNote(warn), null]);
+          // 0.80.0 : plafond et murs qui ne vont pas ensemble (pente oubliée d'un côté).
+          const roof = C.ceilingWarning(r);
+          if (roof) asks.push([roof + ' ?', null]);
         }
         if (smokeMissing(p, r)) asks.push(['enfumage ?', SMOKE_CIBLE]);
         rows.push({ b, f, r, asks, photos: (r.photos || []).length });
@@ -209,7 +212,7 @@ function openLeave() {
     moyensFoldHtml(p) +
     // 0.37.0 (AvG, lot D) : jamais bloquant, juste un rappel qui mène à l'appel client.
     (tva
-      ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">TVA : logement d’habitation / plus de 2 ans ?</button></p>'
+      ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">TVA : logement d’habitation ?</button></p>'
       : '') +
     (cond.length
       ? '<p class="leave-tva"><button type="button" data-leave-tva class="link-action fix-link cursor-interaction">Conditions d’intervention : ' +

@@ -193,7 +193,6 @@ function reportHtml(p, audience = 'expert') {
       ['Dégâts', appel.degats],
       ['Mesures conservatoires', appel.conservatoires],
       ['Logement d’habitation', appel.habitation],
-      ['Achevé depuis plus de 2 ans', appel.habitation === 'Oui' ? appel.plus2ans : ''],
       ['TVA (indication)', C.tvaHint(appel)],
       // 0.47.0 : conditions d'intervention saisies à l'appel ou sur place.
       ...C.CONDITIONS.map(([k, label]) => [label, appel[k]]),
@@ -229,6 +228,11 @@ const rpNotes = (r) =>
 // Constats rapides qui demandent une attention avant les travaux.
 const RP_WATCH = [
   ['Structure', 'Solidité à vérifier'],
+  // 0.80.0 : toit et combles.
+  ['Toiture', 'Toit percé'],
+  ['Structure', 'Charpente atteinte'],
+  ['Sécurité', 'Plancher fragile'],
+  ['Amiante', 'Plaques fibres-ciment'],
   ['Accès', 'Accès difficile'],
   ['Manutention', 'Prévoir manutention'],
   ['Manutention', 'Pièce encombrée'],
@@ -303,14 +307,23 @@ function summaryPage(head, rooms, surfaceLines, file) {
     tot = synthSums([]),
     unknown = new Set(),
     ordered = [...rooms].sort((a, b) => (a.r.shape === 'stair') - (b.r.shape === 'stair'));
-  for (const x of ordered)
-    for (const l of surfaceLines(x)) {
+  for (const x of ordered) {
+    const list = surfaceLines(x),
+      isOpen = (l) => l.quantite === null || l.quantite === undefined,
+      // Un rampant pas encore mesuré : le plafond entier attend, jamais un total partiel.
+      open = new Set(list.filter(isOpen).map(rpFamily).filter(Boolean));
+    if (open.size)
+      unknown.add(
+        x.r.name +
+          ' (' +
+          SYNTH_FAMS.filter((f) => open.has(f))
+            .map((f) => RP_FAM_WORD[f])
+            .join(', ') +
+          ')',
+      );
+    for (const l of list) {
       const f = rpFamily(l);
-      if (!f) continue;
-      if (l.quantite === null || l.quantite === undefined) {
-        unknown.add(x.r.name);
-        continue;
-      }
+      if (!f || open.has(f)) continue;
       if (!l.quantite) continue;
       const k = l.categorie === 'À déposer' ? 'r' : 'c',
         stair = x.r.shape === 'stair',
@@ -325,6 +338,7 @@ function summaryPage(head, rooms, surfaceLines, file) {
       tot[f][k] += l.quantite;
       boxes[k].set(key, row);
     }
+  }
   const rowsOf = (k) =>
     [...boxes[k].values()]
       .map(

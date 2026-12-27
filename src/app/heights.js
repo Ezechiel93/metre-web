@@ -166,7 +166,7 @@ function renderGuidedPan(p) {
   const instruction =
     step === 0
       ? slope
-        ? 'Suivez le trait vert avec votre mètre, directement contre le plafond.'
+        ? 'Suivez le trait bleu avec votre mètre, directement contre le plafond.'
         : 'Mesurez la largeur du rectangle sur le plafond.'
       : step === 1
         ? 'Mesurez la longueur de cette même partie, de l’avant jusqu’au fond.'
@@ -231,7 +231,7 @@ function addCeilingPanel() {
 }
 function renderCeiling(r) {
   renderCeilingNavigation(r);
-  ceilingEditor.hidden = r.shape === 'facade';
+  if (C.roofOf(r)) return;
   q('#mw-ceiling-enabled').checked = !!r.ceiling?.enabled;
   q('#mw-ceiling-fields').hidden = !r.ceiling?.enabled;
   if (!r.ceiling?.enabled) return;
@@ -314,7 +314,7 @@ function setupHeights() {
   ceilingEditor.id = 'mw-ceiling-details';
   ceilingEditor.className = 'advanced';
   ceilingEditor.innerHTML =
-    '<summary>Plafond incliné / mansardé</summary><label class="check"><input id="mw-ceiling-enabled" type="checkbox">Mesurer un plafond en pente</label><p class="field-help">Choisissez le dessin qui ressemble à votre pièce. Pour deux pentes, relevez chaque côté séparément : leurs dimensions peuvent être différentes.</p><div id="mw-ceiling-fields" hidden><label>Partie du plafond à mesurer<select id="mw-ceiling-select"></select></label><div class="actions"><button id="mw-ceiling-add" type="button">+ Ajouter une autre partie</button><button id="mw-ceiling-remove" type="button" class="icon-action" aria-label="Supprimer ce pan" title="Supprimer ce pan">×</button></div><div id="mw-ceiling-panel-fields"><details class="pan-limits"><summary>Nom et type de cette partie</summary><label>Nom de cette partie<input id="mw-pan-name" maxlength="120"></label><label>Cette partie est…<select id="mw-pan-kind"><option value="sloped">En pente (rampant)</option><option value="horizontal">Plate (horizontale)</option></select></label></details><div id="mw-pan-guide" class="pan-guide"></div><div class="l-wall-inputs"><label><span class="measure-number">2</span> De l’avant au fond (m)<input id="mw-pan-length" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal"></label><label><span class="measure-number">1</span> <span id="mw-pan-width-label">Largeur le long de la pente (m)</span><input id="mw-pan-width" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal"></label></div><details class="pan-limits"><summary>Quelles formes sont prises en charge ?</summary><p class="field-help">Parties rectangulaires uniquement. Les fenêtres de toit et les parties triangulaires restent à ajouter.</p></details><p id="mw-pan-area" class="field-help"></p></div><p id="mw-ceiling-total" class="field-help"></p></div>';
+    '<summary>Plafond incliné / mansardé</summary><label class="check"><input id="mw-ceiling-enabled" type="checkbox">Mesurer un plafond en pente</label><p class="field-help">Choisissez le dessin qui ressemble à votre pièce. Pour deux pentes, relevez chaque côté séparément : leurs dimensions peuvent être différentes.</p><div id="mw-ceiling-fields" hidden><label>Partie du plafond à mesurer<select id="mw-ceiling-select"></select></label><div class="actions"><button id="mw-ceiling-add" type="button">+ Ajouter une autre partie</button><button id="mw-ceiling-remove" type="button" class="icon-action" aria-label="Supprimer ce pan" title="Supprimer ce pan">×</button></div><div id="mw-ceiling-panel-fields"><details class="pan-limits"><summary>Nom et type de cette partie</summary><label>Nom de cette partie<input id="mw-pan-name" maxlength="120"></label><label>Cette partie est…<select id="mw-pan-kind"><option value="sloped">En pente (rampant)</option><option value="horizontal">Plate (horizontale)</option></select></label></details><div id="mw-pan-guide" class="pan-guide"></div><div class="l-wall-inputs"><label><span class="measure-number">2</span> De l’avant au fond (m)<input id="mw-pan-length" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal"></label><label><span class="measure-number">1</span> <span id="mw-pan-width-label">Largeur le long de la pente (m)</span><input id="mw-pan-width" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal"></label></div><details class="pan-limits"><summary>Quelles formes sont prises en charge ?</summary><p class="field-help">Parties rectangulaires uniquement. Les fenêtres de toit se saisissent dans Ouvertures. Les parties triangulaires restent à ajouter.</p></details><p id="mw-pan-area" class="field-help"></p></div><p id="mw-ceiling-total" class="field-help"></p></div>';
   heightEditor.after(ceilingEditor);
   ceilingChoices.id = 'mw-ceiling-choices';
   ceilingChoices.innerHTML =
@@ -424,9 +424,12 @@ function setupHeights() {
           panel: C.copy(activeCeilingPanel()),
           index: r.ceiling.panels.findIndex((p) => p.key === ceilingKey),
           surface: C.copy(r.surfaces[ceilingKey]),
+          windows: C.copy((r.ceiling.windows || []).filter((x) => x.pan === ceilingKey)),
         },
       };
       r.ceiling.panels = r.ceiling.panels.filter((p) => p.key !== ceilingKey);
+      if (r.ceiling.windows)
+        r.ceiling.windows = r.ceiling.windows.filter((x) => x.pan !== ceilingKey);
       delete r.surfaces[ceilingKey];
     });
   });

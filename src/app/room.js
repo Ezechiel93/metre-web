@@ -169,7 +169,7 @@ function renderSurfaces(r, m) {
             '"></label>' +
             (multiple
               ? '<div class="zone-extra"><label class="height-zone">' +
-                (surf.profile.sloped && i === surf.zones.length - 1
+                ((surf.profile.sloped || surf.profile.points) && i === surf.zones.length - 1
                   ? 'Hauteur maximale restante (m)'
                   : 'Hauteur (m)') +
                 (i === surf.zones.length - 1
@@ -201,7 +201,7 @@ function renderSurfaces(r, m) {
       ? 'Du bas vers le haut · total ' +
         fmt(surf.profile.max) +
         ' m' +
-        (surf.profile.sloped
+        (surf.profile.sloped || surf.profile.points
           ? ' au point le plus haut ; bandes horizontales découpées par la pente'
           : '')
       : 'Saisie libre acceptée';
@@ -382,8 +382,9 @@ function renderOpenings(r, m) {
       )
       .join('') || '<div class="opening-empty">Aucune ouverture.</div>';
   q('#mw-opening-total').textContent = r.deduct
-    ? 'Total déduit : ' + fmt(m.valid ? m.wallGross - m.wallNet : NaN) + ' m²'
+    ? 'Total déduit : ' + fmt(m.valid ? m.rows.reduce((a, x) => a + x.deduction, 0) : NaN) + ' m²'
     : 'Déduction désactivée';
+  renderRoofWindows(r);
   previewOpening();
   renderOpeningPlan();
   refreshIcons();

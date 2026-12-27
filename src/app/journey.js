@@ -375,8 +375,6 @@ function renderJourney() {
       true,
     );
     q('#mw-habitation').innerHTML = chipButtons('habitation', C.OUI_NON, a.habitation);
-    q('#mw-plus2ans-wrap').hidden = a.habitation !== 'Oui';
-    q('#mw-plus2ans').innerHTML = chipButtons('plus2ans', C.OUI_NON, a.plus2ans);
     const tva = C.tvaHint(a);
     q('#mw-tva-hint').hidden = !tva;
     q('#mw-tva-hint').textContent = tva

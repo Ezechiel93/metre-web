@@ -52,7 +52,7 @@ function renderTabDots(r, m, t) {
         ? 'Mesures complètes'
         : 'Mesures à confirmer',
   );
-  const n = r.openings.length;
+  const n = r.openings.length + C.roofWindows(r).length;
   dot('openings', n ? 'ok' : '', n ? n + ' ouverture' + (n > 1 ? 's' : '') : 'Aucune ouverture');
   dot(
     'surfaces',
