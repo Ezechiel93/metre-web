@@ -99,12 +99,6 @@
   color: var(--rp-ink);
   font-size: 11pt;
 }
-#mw-report .rp-grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5mm;
-  margin-bottom: 4mm;
-}
 #mw-report .rp-box {
   border: 1px solid var(--rp-line);
   border-radius: 6px;
@@ -132,99 +126,17 @@
   font-weight: 600;
   white-space: pre-line;
 }
-#mw-report .rp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 9.5pt;
-}
-#mw-report .rp-table th {
-  text-align: left;
-  font-size: 8pt;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--rp-muted);
-  border-bottom: 1.5px solid var(--rp-ink);
-  padding: 1.5mm 2mm;
-}
-#mw-report .rp-table td {
-  border-bottom: 1px solid var(--rp-line);
-  padding: 1.5mm 2mm;
-  vertical-align: top;
-}
-#mw-report .rp-table tr {
-  break-inside: avoid;
-}
 /* 0.45.0 (audit du PDF) : tableau de garde groupé par niveau, lignes plus serrées. */
-#mw-report .rp-cover .rp-table td {
-  padding: 1.1mm 2mm;
-}
-#mw-report .rp-table tr.rp-group td {
-  background: #f3f5f8;
-  font-size: 8pt;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--rp-muted);
-  padding: 0.8mm 2mm;
-}
-#mw-report .rp-table tr.rp-group {
-  break-after: avoid;
-}
-#mw-report .rp-num {
-  text-align: right;
-  white-space: nowrap;
-}
-#mw-report .rp-cell-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 2mm;
-  white-space: nowrap;
-}
 /* Référence et date à droite du titre : sur une ligne chacune, sauf référence très longue. */
 #mw-report .rp-top > :last-child:not(:first-child) {
   flex: 0 0 auto;
   max-width: 45%;
 }
 /* 0.73.5 : ce tableau tient toujours dans la page, sinon tout le PDF s'imprime plus petit. */
-#mw-report .rp-cover .rp-cell-line {
-  gap: 1.2mm;
-  font-size: 8.5pt;
-}
-#mw-report .rp-cover .rp-table :is(th, td) {
-  padding-inline: 1.3mm;
-}
-#mw-report .rp-cell-line + .rp-cell-line {
-  margin-top: 1mm;
-}
 #mw-report .rp-fine {
   font-size: 8.5pt;
   color: var(--rp-muted);
   margin: 2mm 0 4mm;
-}
-#mw-report .rp-smoke {
-  font-size: 8pt;
-  font-weight: 700;
-  padding: 0.4mm 2mm;
-  border-radius: 3mm;
-  white-space: nowrap;
-  background: #fdf4cf;
-  color: #6b5200;
-}
-#mw-report .rp-smoke.s0 {
-  background: #e4f4e9;
-  color: #1f6a39;
-}
-#mw-report .rp-smoke.s2 {
-  background: #fde6cc;
-  color: #8a4700;
-}
-#mw-report .rp-smoke.s3 {
-  background: #c62d1f;
-  color: #fff;
-}
-#mw-report .rp-smoke.s4 {
-  background: #3b2420;
-  color: #fff;
 }
 #mw-report .rp-room-head {
   display: flex;
@@ -237,10 +149,6 @@
 #mw-report .rp-room-head h1 {
   margin: 0;
   font-size: 17pt;
-}
-#mw-report .rp-room-head .rp-smoke {
-  margin-left: auto;
-  font-size: 9pt;
 }
 #mw-report .rp-plan svg {
   display: block;
@@ -453,69 +361,8 @@
 #mw-report .rp-photos figure:has(.rp-both) .rp-img {
   aspect-ratio: 8 / 3;
 }
-#mw-report .rp-stair-sketch svg {
-  color: #1f5fbf;
-  max-height: 240px;
-}
-#mw-report .rp-stair-sketch .st-letters {
-  fill: #555;
-}
-#mw-report .rp-stair-sketch .st-strokes {
-  stroke: #c62828;
-}
 
 /* ── 0.46.0 (audit du PDF) : points d'attention, déductions, bilan des quantités ── */
-#mw-report .rp-attention {
-  border: 1.5px solid var(--rp-remove);
-  border-left-width: 5px;
-  border-radius: 2mm;
-  background: #fff7ed;
-  padding: 2.5mm 4mm 2mm;
-  margin: 0 0 4mm;
-  break-inside: avoid;
-}
-#mw-report .rp-attention h2 {
-  margin: 0 0 1.5mm;
-  color: var(--rp-remove);
-}
-#mw-report .rp-attention table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 9.5pt;
-}
-#mw-report .rp-attention th {
-  text-align: left;
-  white-space: nowrap;
-  padding: 0.8mm 3mm 0.8mm 0;
-  width: 1%;
-  vertical-align: top;
-}
-#mw-report .rp-attention td {
-  padding: 0.8mm 2mm 0.8mm 0;
-  vertical-align: top;
-}
-#mw-report .rp-attention td:nth-child(2) {
-  width: 1%;
-  white-space: nowrap;
-}
-#mw-report .rp-status {
-  font-size: 7.5pt;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  padding: 0.3mm 1.8mm;
-  border-radius: 3mm;
-  background: #fde68a;
-  color: #713f12;
-}
-#mw-report .rp-status.is-high {
-  background: #b91c1c;
-  color: #fff;
-}
-#mw-report .rp-status.is-info {
-  background: #e2e8f0;
-  color: #334155;
-}
 #mw-report .rp-site-svg {
   padding: 3mm;
 }
@@ -601,36 +448,6 @@
 }
 #mw-report .rp-syn-ids b {
   font-size: 10pt;
-}
-#mw-report .rp-syn-lead {
-  display: grid;
-  grid-template-columns: 1fr var(--rp-plan, 66mm);
-  gap: 4mm;
-  margin-bottom: 3.5mm;
-  break-inside: avoid;
-}
-#mw-report .rp-syn-lead.is-alone {
-  grid-template-columns: 1fr;
-}
-#mw-report .rp-syn-brief {
-  border-left: 1.2mm solid var(--rp-ink);
-  background: #f5f7fa;
-  border-radius: 0 6px 6px 0;
-  padding: 2.5mm 4mm;
-}
-#mw-report .rp-syn-brief h3,
-#mw-report .rp-syn h3.rp-syn-h,
-#mw-report .rp-syn-act h3,
-#mw-report .rp-syn-you h3 {
-  margin: 0 0 1.5mm;
-  font-size: 11pt;
-}
-#mw-report .rp-syn-brief ul {
-  margin: 0;
-  padding-left: 4.5mm;
-}
-#mw-report .rp-syn-brief li {
-  margin: 0.8mm 0;
 }
 #mw-report .rp-syn-plan {
   border: 1px solid var(--rp-line);
@@ -767,6 +584,44 @@
 }
 #mw-report .rp-syn-sum .is-r :is(th, td) {
   color: var(--rp-remove);
+}
+/* Bailleur : conditions et prochaines étapes côte à côte. Assuré : ce qu'il doit prévoir. */
+#mw-report .rp-syn-next {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3.5mm;
+}
+#mw-report .rp-syn-next.is-solo {
+  grid-template-columns: 1fr;
+}
+#mw-report .rp-syn-next .rp-syn-file {
+  grid-template-columns: 1fr 1fr;
+}
+#mw-report :is(.is-steps, .is-you) :is(ol, ul) {
+  margin: 1.8mm 3.5mm;
+  padding-left: 5mm;
+  font-size: 10pt;
+  line-height: 1.45;
+}
+#mw-report .rp-frame.is-you {
+  border-color: var(--rp-clean);
+}
+#mw-report .rp-frame.is-you > h2 {
+  background: var(--rp-clean);
+  color: #fff;
+}
+#mw-report .rp-syn-table.is-words col:first-child {
+  width: 34%;
+}
+#mw-report .rp-syn-table.is-words col:last-child {
+  width: 66%;
+}
+#mw-report .rp-syn-table.is-words .rp-r {
+  color: var(--rp-remove);
+  font-weight: 600;
+}
+#mw-report .rp-syn-table.is-words :is(th, td) {
+  text-align: left;
 }
 /* Page 2 : un cadre orange « À déposer », puis un cadre bleu par étage à décontaminer. */
 #mw-report .rp-syn-table {
@@ -967,93 +822,6 @@
 #mw-report .rp-syn-photos figcaption {
   font-size: 8pt;
   padding: 1mm 1.8mm;
-}
-#mw-report .rp-syn-acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3mm;
-  margin-bottom: 3mm;
-  break-inside: avoid;
-}
-#mw-report .rp-syn-act {
-  border-radius: 6px;
-  padding: 2mm 3mm;
-}
-#mw-report .rp-syn-act.is-remove {
-  background: var(--rp-remove-soft);
-  border: 1px solid #f2c9a6;
-}
-#mw-report .rp-syn-act.is-remove h3 {
-  color: var(--rp-remove);
-}
-#mw-report .rp-syn-act.is-clean {
-  background: var(--rp-clean-soft);
-  border: 1px solid #bcd2f2;
-}
-#mw-report .rp-syn-act.is-clean h3 {
-  color: var(--rp-clean);
-}
-#mw-report .rp-syn-act ul,
-#mw-report .rp-syn-you ul {
-  margin: 0;
-  padding-left: 4.5mm;
-  font-size: 9.3pt;
-}
-#mw-report .rp-syn h3.rp-syn-h {
-  margin-top: 3mm;
-}
-#mw-report .rp-syn-conds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(30mm, 1fr));
-  gap: 2mm;
-  font-size: 9.2pt;
-}
-#mw-report .rp-syn-conds div {
-  border: 1px solid var(--rp-line);
-  border-radius: 5px;
-  padding: 1.2mm 2.5mm;
-}
-#mw-report .rp-syn-conds small {
-  display: block;
-  color: var(--rp-muted);
-  font-size: 7pt;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-#mw-report .rp-syn-steps {
-  margin: 0;
-  padding-left: 5mm;
-  font-size: 9.5pt;
-}
-#mw-report .rp-syn-rooms {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 10pt;
-  margin-bottom: 3mm;
-}
-#mw-report .rp-syn-rooms th {
-  text-align: left;
-  width: 38mm;
-  padding: 1.4mm 2mm 1.4mm 0;
-  border-bottom: 1px solid var(--rp-line);
-  vertical-align: top;
-}
-#mw-report .rp-syn-rooms td {
-  padding: 1.4mm 0;
-  border-bottom: 1px solid var(--rp-line);
-}
-#mw-report .rp-syn-you {
-  background: #eef7f0;
-  border: 1px solid #b9dcc3;
-  border-radius: 6px;
-  padding: 2.5mm 4mm;
-  break-inside: avoid;
-}
-#mw-report .rp-syn-you h3 {
-  color: #1e6b3a;
-}
-#mw-report .rp-syn .rp-attention {
-  margin: 3mm 0;
 }
 
 /* Fenêtre « Pour qui ? » (Bureau → Exporter → Rapport de visite). */
