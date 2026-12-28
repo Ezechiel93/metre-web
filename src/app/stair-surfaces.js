@@ -51,7 +51,7 @@ function viewMeasure(r, m = C.measure(r), lv = null) {
   return {
     ...m,
     rows,
-    wallNet: rows.filter((x) => x.wall).reduce((a, x) => a + x.net, 0),
+    wallNet: rows.filter((x) => x.wall).reduce((a, x) => a + x.clear, 0),
   };
 }
 

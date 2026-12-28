@@ -1,5 +1,6 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
-// À décider sur place (0.78.0, AvG 27/12) : mesures conservatoires et manutention, reposées en
+// À décider sur place (0.78.0, AvG 27/12) : assèchement (0.81.0), mesures conservatoires et
+// manutention, reposés en
 // fin de visite tant qu'elles sont vides ou « À vérifier », puis rappelées au Bureau.
 // Rien d'obligatoire : on peut toujours partir sans répondre.
 // Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
@@ -11,17 +12,59 @@ const MANUTENTION_NOTE = /pr[ée]voir (?:une |de la |la )?manutention/i;
 // Pièces dont les notes demandent déjà une manutention : elles comptent, quoi qu'on réponde.
 const manutentionRooms = (p) => C.roomsIn(p).filter((r) => MANUTENTION_NOTE.test(rpNotes(r)));
 const manutentionOf = (p) => (manutentionRooms(p).length ? 'À prévoir' : C.appelOf(p).manutention);
+// 0.81.0 (AvG 28/12) : assèchement demandé pour tout dossier (eau des pompiers comprise).
+const dryRooms = (p) => C.roomsIn(p).filter((r) => noteHas(r.notes, ASSECHEMENT));
+// Réponse d'une pièce : 'Oui', 'Non', 'À vérifier' ou ''.
+const dryOf = (r) => (noteHas(r.notes, ASSECHEMENT) ? 'Oui' : r.assechement || '');
+function setDry(r, value) {
+  if ((value === 'Oui') !== noteHas(r.notes, ASSECHEMENT)) togglePhrase(r, ASSECHEMENT);
+  if (C.ASSECHEMENT_PIECE.includes(value)) r.assechement = value;
+  else delete r.assechement;
+}
+// Réponse du dossier : une pièce « À vérifier » garde la question ouverte ; toutes à « Non »
+// valent « Pas nécessaire ».
+function assechementOf(p) {
+  const answers = C.roomsIn(p).map(dryOf);
+  if (answers.includes('À vérifier')) return 'À vérifier';
+  if (answers.includes('Oui')) return 'À prévoir';
+  if (answers.length && answers.every((v) => v === 'Non')) return 'Pas nécessaire';
+  return C.appelOf(p).assechement;
+}
 const undecided = (v) => !v || v === 'À vérifier';
 // Questions sans réponse : [clé, libellé].
 function decisionsTodo(p) {
   return [
+    ['assechement', 'assèchement', assechementOf(p)],
     ['conservatoires', 'mesures conservatoires', C.appelOf(p).conservatoires],
     ['manutention', 'manutention', manutentionOf(p)],
   ].filter(([, , v]) => undecided(v));
 }
+// Une pastille par pièce ; l'étage est ajouté quand deux pièces portent le même nom.
+function dryRoomChips(p, dry) {
+  const all = p.buildings.flatMap((b) => b.floors.flatMap((f) => f.rooms.map((r) => ({ f, r }))));
+  return all
+    .map(({ f, r }) => {
+      const twin = all.some((x) => x.r !== r && x.r.name === r.name);
+      return (
+        '<button type="button" class="cursor-interaction" data-decide-dry="' +
+        esc(r.id) +
+        '" aria-pressed="' +
+        dry.includes(r) +
+        '">' +
+        esc(
+          (r.name || 'Pièce sans nom') +
+            (twin && f.name ? ' · ' + f.name : '') +
+            (dryOf(r) === 'À vérifier' ? ' ?' : ''),
+        ) +
+        '</button>'
+      );
+    })
+    .join('');
+}
 function decideFieldsHtml(p, keys) {
   const a = C.appelOf(p),
     rooms = manutentionRooms(p),
+    dry = dryRooms(p),
     chips = (key, values, on, locked) =>
       '<div class="fold-chips">' +
       values
@@ -43,16 +86,22 @@ function decideFieldsHtml(p, keys) {
       '</div>';
   return keys
     .map((key) =>
-      key === 'conservatoires'
-        ? '<div role="group" aria-label="Mesures conservatoires"><b>Mesures conservatoires ?</b>' +
-          chips(key, C.CONSERVATOIRES, C.conservatoiresOf(a)) +
+      key === 'assechement'
+        ? '<div role="group" aria-label="Assèchement"><b>Assèchement nécessaire ?</b><small>Touchez les pièces à assécher (une ou plusieurs).</small><div class="fold-chips">' +
+          dryRoomChips(p, dry) +
+          '</div>' +
+          chips(key, C.ASSECHEMENT_AUCUN, [assechementOf(p)], dry.length > 0) +
           '</div>'
-        : '<div role="group" aria-label="Manutention"><b>Manutention ?</b>' +
-          (rooms.length
-            ? '<small>Déjà notée dans : ' + esc(rooms.map((r) => r.name).join(', ')) + '</small>'
-            : '') +
-          chips(key, C.MANUTENTION, [manutentionOf(p)], rooms.length > 0) +
-          '</div>',
+        : key === 'conservatoires'
+          ? '<div role="group" aria-label="Mesures conservatoires"><b>Mesures conservatoires ?</b>' +
+            chips(key, C.CONSERVATOIRES, C.conservatoiresOf(a)) +
+            '</div>'
+          : '<div role="group" aria-label="Manutention"><b>Manutention ?</b>' +
+            (rooms.length
+              ? '<small>Déjà notée dans : ' + esc(rooms.map((r) => r.name).join(', ')) + '</small>'
+              : '') +
+            chips(key, C.MANUTENTION, [manutentionOf(p)], rooms.length > 0) +
+            '</div>',
     )
     .join('');
 }
@@ -60,6 +109,7 @@ function decideFieldsHtml(p, keys) {
 // manutention déjà notée dans une pièce, pour la relire avant de partir.
 function decideBlockHtml(p) {
   const keys = decisionsTodo(p).map(([k]) => k);
+  if (dryRooms(p).length) keys.unshift('assechement');
   if (manutentionRooms(p).length) keys.push('manutention');
   return keys.length
     ? '<fieldset class="leave-check leave-decide"><legend>À décider sur place</legend><div data-decide="' +
@@ -102,16 +152,39 @@ function openDecide(key) {
 }
 function decideClick(e) {
   if (e.target.closest('[data-decide-close]')) return decideDialog.close();
+  const room = e.target.closest('[data-decide-dry]');
+  if (room) {
+    const rid = room.dataset.decideDry,
+      box = room.closest('[data-decide]');
+    mutate(() => {
+      const { r } = findRoomById(rid);
+      setDry(r, dryOf(r) === 'Oui' ? '' : 'Oui');
+    });
+    box.innerHTML = decideFieldsHtml(ctx().p, box.dataset.decide.split(' '));
+    box
+      .querySelector('[data-decide-dry="' + CSS.escape(rid) + '"]')
+      ?.focus({ preventScroll: true });
+    return;
+  }
   const chip = e.target.closest('[data-decide-key]');
   if (!chip) return;
   const box = chip.closest('[data-decide]'),
     key = chip.dataset.decideKey,
     value = chip.dataset.value,
     a = C.appelOf(ctx().p);
-  setAppel(
-    key,
-    key === 'conservatoires' ? C.toggleConservatoire(a, value) : a[key] === value ? '' : value,
-  );
+  if (key === 'assechement') {
+    // Réponse pour tout le dossier : elle remplace les réponses par pièce (sans « Oui » ici).
+    const next = assechementOf(ctx().p) === value ? '' : value;
+    mutate(() => {
+      const p = ctx().p;
+      for (const r of C.roomsIn(p)) delete r.assechement;
+      p.appel = { ...C.appelOf(p), assechement: next };
+    });
+  } else
+    setAppel(
+      key,
+      key === 'conservatoires' ? C.toggleConservatoire(a, value) : a[key] === value ? '' : value,
+    );
   box.innerHTML = decideFieldsHtml(ctx().p, box.dataset.decide.split(' '));
   box
     .querySelector('[data-decide-key="' + key + '"][data-value="' + CSS.escape(value) + '"]')

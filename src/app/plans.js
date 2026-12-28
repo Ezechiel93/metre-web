@@ -249,7 +249,8 @@ function renderCalculationDetails(r, m) {
       esc(wall.label) +
       ' · ' +
       esc(square(wall.net)) +
-      ' nets</summary>';
+      (r.vpp && wall.net !== wall.clear ? ' en vide pour plein' : ' nets') +
+      '</summary>';
     html += line(
       wall.profile.points
         ? 'Brut (pignon, somme des largeurs × hauteur moyenne) : ' +
@@ -285,6 +286,11 @@ function renderCalculationDetails(r, m) {
     );
     const openings = r.openings.filter((o) => o.wall === wall.key);
     if (!r.deduct) html += line('Déduction des ouvertures désactivée : aucune surface retirée.');
+    else if (r.vpp)
+      html += line(
+        'BPU IMH : ouvertures comptées dans les zones à décontaminer (vide pour plein), déduites des zones à déposer. Mur sans ses ouvertures : ' +
+          square(wall.clear),
+      );
     for (const o of openings)
       html += line(
         o.type +
@@ -334,7 +340,7 @@ function renderCalculationDetails(r, m) {
                 ' = ' +
                 square(z.gross),
         );
-        if (r.deduct)
+        if (r.deduct && (!r.vpp || z.deduction > 0))
           for (const o of openings) {
             const intersection = Math.max(
               0,
@@ -383,7 +389,7 @@ function renderCalculationDetails(r, m) {
     'Murs nets : ' +
       m.rows
         .filter((row) => row.wall)
-        .map((row) => number(row.net))
+        .map((row) => number(row.clear))
         .join(' + ') +
       ' = ' +
       square(m.wallNet),

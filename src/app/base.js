@@ -11,7 +11,7 @@ const C = MetreCore,
   qa = (s) => [...root.querySelectorAll(s)],
   storageKey = 'metre-workbench-v2';
 // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-const APP_VERSION = '0.80.0';
+const APP_VERSION = '0.81.0';
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -270,6 +270,7 @@ function setupBase() {
     const saved = restored.value;
     openingDrafts = U.cleanDrafts(saved.openingDrafts);
     projects = saved.projects;
+    projects.forEach(C.applyBpu); // 0.81.0 : dossiers IMH d'avant cette version
     active = saved.activeIndex;
     lastDeleted = saved.lastDeleted;
     undoShownFor = lastDeleted;

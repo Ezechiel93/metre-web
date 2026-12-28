@@ -29,7 +29,10 @@ function ficheZones(r, row) {
   if (treated.length && treated.every((z) => z.action === 'mixte')) {
     const parts = r.surfaces[row.key]?.parts || [],
       dep = C.partsArea(parts),
-      ok = treated.every((z) => z.valid) && row.treated !== null && dep <= row.treated + 0.005;
+      ok =
+        treated.every((z) => z.valid) &&
+        row.treated !== null &&
+        dep <= C.removableArea(treated) + 0.005;
     return [
       {
         net: round(row.net),
@@ -48,7 +51,7 @@ function ficheZones(r, row) {
       clean = !!z.treat && z.action !== 'deposer';
     return {
       net: q,
-      dep: remove ? q : 0,
+      dep: !remove ? 0 : z.valid ? round(z.clear) : null,
       dec: clean ? q : 0,
       remove,
       clean,
@@ -214,6 +217,8 @@ function ficheOpenings(list, deduct) {
     );
   });
 }
+const RP_VPP =
+  '<p class="rp-fine">BPU IMH : surfaces à décontaminer comptées en vide pour plein (ouvertures non déduites) ; surfaces à déposer, ouvertures déduites.</p>';
 // Une ligne par mur (et par revêtement quand un mur en a plusieurs), puis les rampants.
 function ficheWalls(r, m, support) {
   const ceilings = m.rows.filter((x) => x.key.startsWith('ceiling')),
@@ -252,7 +257,7 @@ function ficheWalls(r, m, support) {
                 : roofs
                     .filter((o) => o.pan === w.key && C.windowReady(o))
                     .map((o) => ({ ...o, type: 'Fenêtre de toit' })),
-              r.deduct,
+              r.deduct && !(r.vpp && z.clean),
             );
         const many = ops.some((t) => t.includes('rp-room-op'));
         return [
@@ -286,7 +291,9 @@ function ficheWalls(r, m, support) {
     ) +
     (r.deduct === false && ((r.openings || []).length || roofs.length)
       ? '<p class="rp-fine">Ouvertures non déduites pour cette pièce (choix du relevé).</p>'
-      : '')
+      : r.vpp && ((r.openings || []).length || roofs.length)
+        ? RP_VPP
+        : '')
   );
 }
 // Cage d'escalier : une ligne par partie, avec ses niveaux ; les murs ont une ligne par niveau.
@@ -341,7 +348,10 @@ function ficheStair(r, m, support) {
           .map(
             (o) =>
               ' <span>' +
-              ficheOpening({ type: o.type, width: o.w, height: o.h, qty: o.n }, true) +
+              ficheOpening(
+                { type: o.type, width: o.w, height: o.h, qty: o.n },
+                !(r.vpp && g.z.clean),
+              ) +
               ' <small>(' +
               esc(o.letter) +
               ')</small></span>',
@@ -381,7 +391,8 @@ function ficheStair(r, m, support) {
         esc(fmt(s.perStep)) +
         ' m² chacune' +
         (s.ceilingSame ? ', même surface en sous-face' : '') +
-        ' ; murs = longueur × hauteur prise au milieu du mur.</p>'
+        ' ; murs = longueur × hauteur prise au milieu du mur.</p>' +
+        (r.vpp ? RP_VPP : '')
     : '';
 }
 // « Dans la pièce » : déblais, éléments, mobilier et quantités, avec leur action s'il y en a une.

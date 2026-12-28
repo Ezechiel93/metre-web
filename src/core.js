@@ -1310,6 +1310,20 @@ const MetreCore = (() => {
     const w = lv?.walls?.[k[1].charCodeAt(4) - 65];
     return w && okNum(w.h) ? w.h : null;
   }
+  // ── 0.81.0 (AvG 28/12) : BPU IMH, décontamination comptée « vide pour plein » ──────────────
+  // Les ouvertures ne sont pas retirées des surfaces à décontaminer ; elles le restent des
+  // surfaces à déposer. `r.vpp` est déduit du BPU de la mission (applyBpu), jamais saisi.
+  const bpuVpp = (p) => /\bimh\b/i.test(missionOf(p).bpu);
+  function applyBpu(p) {
+    const on = bpuVpp(p);
+    for (const r of roomsIn(p)) {
+      if (on) r.vpp = true;
+      else delete r.vpp;
+    }
+    return p;
+  }
+  // Déduction retenue pour une zone : aucune si elle est à décontaminer sous ce BPU.
+  const counted = (r, z, openings) => (r.vpp && z.treat && z.action !== 'deposer' ? 0 : openings);
   function stairMeasure(r) {
     const base = stairRows(r);
     for (const x of base)
@@ -1323,7 +1337,8 @@ const MetreCore = (() => {
       const surface = r.surfaces[x.key];
       if (!x.wall) {
         const z = surface.zones[0];
-        const out = { ...z, height: null, bottom: 0, gross: x.area, deduction: 0, net: x.area };
+        const out = { ...z, height: null, bottom: 0, gross: x.area, deduction: 0 };
+        out.net = out.clear = x.area;
         Object.assign(out, { valid: true, problem: '', heightProblem: false });
         return {
           key: x.key,
@@ -1338,6 +1353,7 @@ const MetreCore = (() => {
           gross: x.area,
           deduction: 0,
           net: x.area,
+          clear: x.area,
           treated: z.treat ? x.area : 0,
           zones: [out],
         };
@@ -1349,8 +1365,9 @@ const MetreCore = (() => {
         const height = zi === surface.zones.length - 1 ? profile.max - bottom : z.height;
         const ok = Number.isFinite(height) && height > 0;
         const gross = ok ? wallBandArea(x.length, profile, bottom, bottom + height) : 0;
-        const deduction = Math.min(gross, left);
-        left -= deduction;
+        const openings = Math.min(gross, left),
+          deduction = counted(r, z, openings);
+        left -= openings;
         const res = {
           ...z,
           height,
@@ -1358,6 +1375,7 @@ const MetreCore = (() => {
           gross,
           deduction,
           net: gross - deduction,
+          clear: gross - openings,
           valid: ok,
           problem: ok ? '' : 'hauteur des revêtements à revoir',
           heightProblem: !ok,
@@ -1377,15 +1395,20 @@ const MetreCore = (() => {
         profile,
         panel: undefined,
         gross: x.length * x.height,
-        deduction: Math.min(x.length * x.height, x.cut || 0),
-        net: Math.max(0, x.length * x.height - (x.cut || 0)),
+        deduction: r.vpp
+          ? zones.reduce((a, z) => a + z.deduction, 0)
+          : Math.min(x.length * x.height, x.cut || 0),
+        net: r.vpp
+          ? zones.reduce((a, z) => a + z.net, 0)
+          : Math.max(0, x.length * x.height - (x.cut || 0)),
+        clear: Math.max(0, x.length * x.height - (x.cut || 0)),
         treated: zones.reduce((a, z) => a + (z.treat && z.valid ? z.net : 0), 0),
         zones,
       };
     });
     const sum = (fam) => {
       const list = rows.filter((x) => x.family === fam);
-      return list.length ? list.reduce((a, x) => a + x.net, 0) : 0;
+      return list.length ? list.reduce((a, x) => a + x.clear, 0) : 0;
     };
     const per = r.stair.levels.map((lv) => ({
       lid: lv.lid,
@@ -1566,13 +1589,18 @@ const MetreCore = (() => {
         }
         if (panel && gross !== null) deduction = gross - panelNet(r, panel);
         const pending = !wall && horizontalArea === null;
-        const net = pending ? null : gross - deduction;
+        // `clear` = surface sans les ouvertures (contrôles, dépose, « Murs nets ») ; `net` =
+        // surface retenue pour les travaux (identique, sauf décontamination sous BPU IMH).
+        const clear = pending ? null : gross - deduction,
+          kept = pending ? deduction : counted(r, z, deduction),
+          net = pending ? null : gross - kept,
+          zero = (v) => (pending ? null : Math.abs(v) < 1e-8 ? 0 : v);
         // Mur bas à 0 : le toit touche le sol, ce mur n'existe pas (0 m²).
         const heightOk =
           !wall ||
           (Number.isFinite(height) &&
             (height > 0 || (profile.max === 0 && surface.zones.length === 1)));
-        const valid = pending || (heightOk && net >= -1e-8);
+        const valid = pending || (heightOk && clear >= -1e-8);
         // Cause précise, dite simplement (retour AvG : « Répartition ou déduction incompatible »
         // ne disait pas quoi corriger).
         const several = surface.zones.length > 1,
@@ -1599,8 +1627,9 @@ const MetreCore = (() => {
           height,
           bottom,
           gross,
-          deduction,
-          net: pending ? null : Math.abs(net) < 1e-8 ? 0 : net,
+          deduction: kept,
+          net: zero(net),
+          clear: zero(clear),
           valid,
           problem,
           heightProblem: !heightOk,
@@ -1640,6 +1669,7 @@ const MetreCore = (() => {
         gross: total,
         deduction: zones.reduce((s, z) => s + z.deduction, 0),
         net: sumKnown(zones.map((z) => z.net)),
+        clear: sumKnown(zones.map((z) => z.clear)),
         treated: sumKnown(zones.map((z) => (z.treat ? z.net : 0))),
         zones,
       };
@@ -1653,7 +1683,7 @@ const MetreCore = (() => {
       issues: [...new Set(issues)],
       valid,
       wallGross: rows.filter((s) => s.wall).reduce((s, x) => s + x.gross, 0),
-      wallNet: rows.filter((s) => s.wall).reduce((s, x) => s + x.net, 0),
+      wallNet: rows.filter((s) => s.wall).reduce((s, x) => s + x.clear, 0),
       treated: sumKnown(rows.map((x) => x.treated)),
     };
   }
@@ -2238,6 +2268,7 @@ const MetreCore = (() => {
                     throw Error('Enfumage invalide.');
                   r.enfumage = v.enfumage;
                 }
+                if (ASSECHEMENT_PIECE.includes(v.assechement)) r.assechement = v.assechement;
                 if (v.plan !== undefined) r.plan = parsePlace(v.plan);
                 ensureSurfaces(r);
                 return r;
@@ -2247,7 +2278,7 @@ const MetreCore = (() => {
         };
       }),
     };
-    return p;
+    return applyBpu(p);
   }
   // Carnet de chantier : notes libres et quantités saisies à la main, par pièce.
   const UNITS = ['m²', 'ml', 'u', 'm³'];
@@ -2314,6 +2345,8 @@ const MetreCore = (() => {
   function partsArea(parts) {
     return Math.round((parts || []).reduce((a, x) => a + (partArea(x) || 0), 0) * 100) / 100;
   }
+  // Surface qu'on peut déposer dans ces zones : toujours sans les ouvertures.
+  const removableArea = (zones) => sumKnown(zones.map((z) => z.clear));
   function partText(x) {
     const f = (v) => String(v).replace('.', ',');
     return x?.l > 0 ? (x.h > 0 ? f(x.l) + ' × ' + f(x.h) : f(x.l) + ' m²') : '';
@@ -2580,7 +2613,8 @@ const MetreCore = (() => {
   function parseSynthese(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Synthèse invalide.');
     const bref = noteText(v.bref ?? '');
-    return bref.trim() ? { bref } : {};
+    // plan: false = plan d'ensemble laissé hors du PDF (0.81.0) ; absent = inclus s'il est fait.
+    return { ...(bref.trim() ? { bref } : {}), ...(v.plan === false ? { plan: false } : {}) };
   }
   function parseDepart(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Rappel de départ invalide.');
@@ -2661,6 +2695,9 @@ const MetreCore = (() => {
     'conservatoires',
     // 0.78.0 (AvG 27/12) : manutention, demandée en fin de visite.
     'manutention',
+    // 0.81.0 (AvG 28/12) : « Pas nécessaire » ou « À vérifier » ; les pièces à assécher, elles,
+    // portent le constat « Assèchement nécessaire » dans leurs notes.
+    'assechement',
   ];
   // Conditions d'intervention : [champ, libellé, choix]. Rien d'obligatoire ; ce qui reste
   // vide est rappelé en fin de visite.
@@ -2681,6 +2718,9 @@ const MetreCore = (() => {
     'Aucune',
     'À vérifier', // 0.78.0 : on ne sait pas encore, redemandé en fin de visite et au Bureau
   ];
+  // Réponse d'une pièce ; « Oui » est le constat « Assèchement nécessaire » dans ses notes.
+  const ASSECHEMENT_PIECE = ['Non', 'À vérifier'];
+  const ASSECHEMENT_AUCUN = ['Pas nécessaire', 'À vérifier'];
   const MANUTENTION = ['À prévoir', 'Pas nécessaire', 'À vérifier'];
   const conservatoiresOf = (a) => {
     const saved = String(a?.conservatoires || '').split(', ');
@@ -2919,7 +2959,7 @@ const MetreCore = (() => {
                   .join(' / ');
                 const parts = r.surfaces[srow.key]?.parts || [];
                 const dep = partsArea(parts);
-                const ok = treated.every((z) => z.valid) && dep <= srow.treated + 0.005;
+                const ok = treated.every((z) => z.valid) && dep <= removableArea(treated) + 0.005;
                 const detail = parts.map(partText).filter(Boolean).join(' + ');
                 add(
                   'À déposer',
@@ -2964,7 +3004,7 @@ const MetreCore = (() => {
                   add(
                     'À déposer',
                     label,
-                    z.valid ? z.net : null,
+                    z.valid ? z.clear : null,
                     'm²',
                     [z.support, z.finish].filter((v) => v && v.trim()).join(' · '),
                     meta,
@@ -3570,6 +3610,11 @@ const MetreCore = (() => {
     conservatoiresOf,
     conservatoiresPrevues,
     MANUTENTION,
+    ASSECHEMENT_AUCUN,
+    ASSECHEMENT_PIECE,
+    bpuVpp,
+    applyBpu,
+    removableArea,
     toggleConservatoire,
     conditionsMissing,
     item,

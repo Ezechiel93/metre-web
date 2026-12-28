@@ -95,6 +95,7 @@ function mutate(fn, refresh = render, before = snapshot()) {
   try {
     rememberOpening();
     fn();
+    if (ctx().p) C.applyBpu(ctx().p);
     if (ctx().r) ensureRoom(ctx().r);
     refresh();
     save();

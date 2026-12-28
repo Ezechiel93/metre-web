@@ -63,7 +63,7 @@ function pickPhotos(input) {
 // Enregistre des images (fichiers choisis ou prises de vue) dans une pièce : réduites
 // (1600 px), ré-encodées en JPEG donc sans métadonnées (GPS, appareil), chiffrées par la
 // plateforme quand le coffre est actif. Renvoie le nombre de photos ajoutées.
-async function addPhotos(rid, blobs, tag = '') {
+async function addPhotos(rid, blobs, tag = '', refresh = render) {
   let added = 0;
   // 0.38.0 : dans une cage d'escalier, la photo va dans le niveau en cours.
   const stairHit = findRoomById(rid)?.r;
@@ -85,7 +85,7 @@ async function addPhotos(rid, blobs, tag = '') {
         note: '',
         at: new Date().toISOString(),
       });
-    });
+    }, refresh);
     if (ok) added++;
   }
   return added;
@@ -116,13 +116,28 @@ async function addPickedPhotos(input) {
 // photos, rangées dans la pièce avec un repère facultatif qui reste choisi. Rien ne passe par
 // la galerie de la tablette (confidentialité, tablette d'entreprise). Caméra refusée ou absente :
 // fenêtre de repli (appli photo de la tablette ou galerie), jamais bloquant.
-const cam = { stream: null, rid: '', tag: '', count: 0, queue: Promise.resolve(), busy: 0 };
+// 0.81.0 (retour de visite AvG 28/12 : « j'appuie 3 ou 4 fois ») : trois causes corrigées.
+// - Le doigt qui glisse un peu annulait l'appui (« click ») : la photo part dès qu'il se pose.
+// - Appui pendant l'ouverture de la caméra perdu sans rien dire : il est gardé (cam.wanted).
+// - Compteur et vignette attendaient l'enregistrement (1 s) : ils changent tout de suite.
+const cam = {
+  stream: null,
+  rid: '',
+  tag: '',
+  queue: Promise.resolve(),
+  busy: 0,
+  wanted: false,
+  shotAt: 0,
+  preview: '',
+};
+const SHOT_GAP = 300; // ms : rebond du doigt sur le déclencheur
 const camDialog = document.createElement('dialog');
 const inAppCamera = () =>
   window.MetrePlatform?.name === 'web' && !!navigator.mediaDevices?.getUserMedia;
 function stopCamera() {
   for (const t of cam.stream?.getTracks() || []) t.stop();
   cam.stream = null;
+  camDialog.classList.remove('is-ready');
   const v = camDialog.querySelector('video');
   if (v) v.srcObject = null;
 }
@@ -143,7 +158,26 @@ async function startCamera() {
   cam.stream = stream;
   const v = camDialog.querySelector('video');
   v.srcObject = stream;
+  // Caméra reprise par une autre appli : l'image se fige, on la rouvre.
+  stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+    if (cam.stream === stream && camDialog.open && !document.hidden)
+      startCamera().catch(camFallback);
+  });
   await v.play().catch(() => {});
+  camReady();
+}
+const camCanShoot = () =>
+  !!cam.stream &&
+  camDialog.querySelector('video').readyState >= 2 &&
+  camDialog.querySelector('video').videoWidth > 0;
+// Première image reçue : le déclencheur s'allume, et l'appui fait trop tôt part maintenant.
+function camReady() {
+  if (!camCanShoot()) return;
+  camDialog.classList.add('is-ready');
+  if (!cam.wanted) return;
+  cam.wanted = false;
+  camDialog.classList.remove('is-waiting');
+  shoot();
 }
 function camRoomPhotos() {
   return findRoomById(cam.rid)?.r.photos || [];
@@ -170,14 +204,12 @@ function renderCamera() {
   const lab = camDialog.querySelector('.cam-label');
   lab.textContent = cam.tag ? photoTagLabel(hit.r, cam.tag) : '';
   lab.hidden = !cam.tag;
-  const lastBtn = camDialog.querySelector('[data-cam="last"]');
-  lastBtn.classList.toggle('is-empty', !last);
-  lastBtn.innerHTML = last
-    ? '<img alt="" src="' +
-      esc(PH.url(last.file, true) || PH.url(last.file)) +
-      '"><span>' +
-      list.length +
-      '</span>'
+  // Photos en cours d'enregistrement comprises : le compteur suit l'appui, pas le disque.
+  const lastBtn = camDialog.querySelector('[data-cam="last"]'),
+    src = cam.busy ? cam.preview : last && (PH.url(last.file, true) || PH.url(last.file));
+  lastBtn.classList.toggle('is-empty', !src);
+  lastBtn.innerHTML = src
+    ? '<img alt="" src="' + esc(src) + '"><span>' + (list.length + cam.busy) + '</span>'
     : '';
 }
 async function openCamera() {
@@ -206,7 +238,14 @@ function camFallback(e) {
 const camSheet = document.createElement('dialog');
 function shoot() {
   const v = camDialog.querySelector('video');
-  if (!cam.stream || !v.videoWidth) return;
+  if (!camCanShoot()) {
+    // Caméra pas encore prête : l'appui est gardé, la photo part à la première image.
+    cam.wanted = true;
+    camDialog.classList.add('is-waiting');
+    return;
+  }
+  if (performance.now() - cam.shotAt < SHOT_GAP) return;
+  cam.shotAt = performance.now();
   const c = document.createElement('canvas');
   c.width = v.videoWidth;
   c.height = v.videoHeight;
@@ -218,14 +257,20 @@ function shoot() {
   fl.classList.remove('is-on');
   void fl.offsetWidth;
   fl.classList.add('is-on');
+  const mini = document.createElement('canvas');
+  mini.width = mini.height = 120;
+  const side = Math.min(c.width, c.height);
+  mini
+    .getContext('2d')
+    .drawImage(c, (c.width - side) / 2, (c.height - side) / 2, side, side, 0, 0, 120, 120);
+  cam.preview = mini.toDataURL('image/jpeg', 0.7);
   cam.busy++;
+  renderCamera();
   // Enregistrement à la file : on peut appuyer plusieurs fois de suite sans attendre.
   cam.queue = cam.queue
-    .then(async () => {
-      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
-      if (!blob) throw Error('Image illisible.');
-      await addPhotos(rid, [blob], tag);
-    })
+    // Caméra ouverte : la page cachée derrière n'est pas redessinée à chaque photo (elle l'est
+    // à la fermeture), l'appareil photo reste réactif.
+    .then(() => addPhotos(rid, [c], tag, () => camDialog.open || render()))
     .catch((err) => message('Photo non enregistrée : ' + err.message, true))
     .finally(() => {
       cam.busy--;
@@ -256,6 +301,14 @@ function setupCamera() {
     '<p class="cam-how">Pour autoriser : touchez le cadenas à gauche de l’adresse, puis « Autorisations » → « Appareil photo ».</p>' +
     '<button type="button" class="cam-cancel" data-cam="sheet-close">Annuler</button>';
   root.append(camSheet);
+  camDialog.querySelector('video').addEventListener('loadeddata', camReady);
+  const shutter = camDialog.querySelector('.cam-shutter');
+  shutter.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    shoot();
+  });
+  shutter.addEventListener('contextmenu', (e) => e.preventDefault());
   camDialog.addEventListener('click', (e) => {
     const tagBtn = e.target.closest('[data-cam-tag]');
     if (tagBtn) {
@@ -264,7 +317,8 @@ function setupCamera() {
       return;
     }
     const act = e.target.closest('[data-cam]')?.dataset.cam;
-    if (act === 'shoot') shoot();
+    // Le doigt a déjà déclenché (pointerdown) ; ici, clavier et lecteur d'écran (detail 0).
+    if (act === 'shoot') e.detail || shoot();
     else if (act === 'close') camDialog.close();
     else if (act === 'gallery') {
       camDialog.close();
@@ -279,6 +333,8 @@ function setupCamera() {
     }
   });
   camDialog.addEventListener('close', () => {
+    cam.wanted = false;
+    camDialog.classList.remove('is-waiting');
     stopCamera();
     render();
   });

@@ -18,18 +18,36 @@ function humSurfaces(r) {
     ...(r.shape === 'facade' ? [] : ['floor', ...C.ceilingKeys(r)]),
   ];
 }
+// 0.81.0 (AvG 28/12) : la question en grand, en haut de l'onglet, avec un point orange sur
+// l'onglet tant qu'on n'a pas répondu. « Oui » reste le constat « Assèchement nécessaire ».
+function renderAssechement(r) {
+  const answer = dryOf(r),
+    todo = !answer || answer === 'À vérifier',
+    settled = C.appelOf(ctx().p).assechement === 'Pas nécessaire' && !answer;
+  q('#mw-assechement').innerHTML =
+    '<div class="dry-ask' +
+    (todo && !settled ? ' is-todo' : '') +
+    '" role="group" aria-labelledby="mw-dry-title"><b id="mw-dry-title">Assèchement nécessaire dans cette pièce ?</b><div>' +
+    ['Oui', ...C.ASSECHEMENT_PIECE]
+      .map(
+        (v) =>
+          '<button type="button" class="cursor-interaction" data-dry="' +
+          v +
+          '" aria-pressed="' +
+          (answer === v || (settled && v === 'Non')) +
+          '">' +
+          v +
+          '</button>',
+      )
+      .join('') +
+    '</div></div>';
+  q('#mw-tab-humidite').classList.toggle('is-dry-todo', todo && !settled);
+}
 function renderHumidite(r) {
   const list = r.humidite || [],
     keys = humSurfaces(r);
   renderStairPlaces(r);
-  q('#mw-assechement').innerHTML =
-    '<button type="button" class="chip cursor-interaction" data-constat="' +
-    ASSECHEMENT +
-    '" aria-pressed="' +
-    noteHas(r.notes, ASSECHEMENT) +
-    '">' +
-    ASSECHEMENT +
-    '</button>';
+  renderAssechement(r);
   if (!keys.includes(humSurface)) humSurface = keys[0];
   q('#mw-hum-list').innerHTML = list.length
     ? '<table class="hum-table"><thead><tr><th>N°</th><th>Où</th><th class="number">Valeur</th><th><span class="sr-only">Supprimer</span></th></tr></thead><tbody>' +
@@ -390,6 +408,12 @@ const departDone = (p) => departItems(p).every(([k]) => p.depart?.[k]);
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
 function setupDiagnostics() {
+  q('#mw-assechement').addEventListener('click', (e) => {
+    const v = e.target.closest('[data-dry]')?.dataset.dry;
+    if (!v) return;
+    mutate(() => setDry(ctx().r, dryOf(ctx().r) === v ? '' : v));
+    q('#mw-assechement [data-dry="' + v + '"]')?.focus({ preventScroll: true });
+  });
   q('#mw-hum-add').addEventListener('click', addHumidite);
   q('#mw-hum-value').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;

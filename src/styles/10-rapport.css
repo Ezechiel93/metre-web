@@ -850,6 +850,15 @@
   display: grid;
   gap: 8px;
 }
+#metre-workbench .rp-for-plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#metre-workbench .rp-for-plan .rp-for-opt {
+  justify-content: center;
+  min-height: 52px;
+}
 #metre-workbench .rp-for-opt {
   display: flex;
   align-items: center;

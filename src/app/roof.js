@@ -217,7 +217,13 @@ const roofPanChips = (r, x) =>
     .join('');
 const roofWindowText = (r, x) =>
   C.windowReady(x)
-    ? fmt(C.windowArea(x)) + ' m²' + (r.deduct ? ' déduits du plafond' : ', non déduits')
+    ? fmt(C.windowArea(x)) +
+      ' m²' +
+      (!r.deduct
+        ? ', non déduits'
+        : r.vpp
+          ? ', déduits en dépose seulement'
+          : ' déduits du plafond')
     : 'Hauteur prise le long de la pente. Rien n’est déduit tant qu’il manque une mesure.';
 function renderRoofWindows(r) {
   const panels = C.ceilingPanels(r),

@@ -91,7 +91,12 @@ function prestationsHtml(p, rows) {
         esc(moyensText(moyens)) +
         ') <button type="button" class="link-action moyens-edit cursor-interaction" data-moyens-open aria-label="Modifier les moyens à prévoir">Modifier</button>',
     );
-  return html.length ? '<p><b>À prévoir au devis :</b> ' + html.join(' · ') + '</p>' : '';
+  return (
+    (html.length ? '<p><b>À prévoir au devis :</b> ' + html.join(' · ') + '</p>' : '') +
+    (C.bpuVpp(p)
+      ? '<p><b>BPU IMH :</b> m² à décontaminer en vide pour plein (ouvertures comptées), m² à déposer sans les ouvertures.</p>'
+      : '')
+  );
 }
 function renderBureau(p) {
   const rows = [];
@@ -272,10 +277,22 @@ function renderBureau(p) {
         qtyText(l) +
         '</strong></div>',
       wallLines = surfaces.filter((l) => family(l) === 1).length,
-      wallRef = ref.find((l) => /^Murs/.test(l.libelle)),
+      // 0.81.0 : sous BPU IMH, le total suit les m² retenus (vide pour plein), pas « Murs nets ».
+      wallNet = ref.find((l) => /^Murs/.test(l.libelle)),
+      wallRef =
+        wallNet && x.r.vpp
+          ? {
+              ...wallNet,
+              quantite: C.measure(x.r)
+                .rows.filter((s) => s.wall)
+                .reduce((a, s) => a + s.net, 0),
+            }
+          : wallNet,
       wallTotal =
         wallLines > 1 && wallRef
-          ? '<div class="room-family"><b>Murs</b><span>total des murs de la pièce</span><strong' +
+          ? '<div class="room-family"><b>Murs</b><span>total des murs de la pièce' +
+            (x.r.vpp ? ' (BPU IMH)' : '') +
+            '</span><strong' +
             copyAttr(wallRef) +
             '>' +
             qtyText(wallRef) +
