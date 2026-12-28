@@ -130,7 +130,8 @@ function renderSurfaces(r, m) {
             label +
             '</strong><span>' +
             fmt(z.valid ? z.net : NaN) +
-            ' m² nets</span></div><label>Revêtement<input data-zone-field="finish" data-zone-index="' +
+            (r.vpp ? ' m²' : ' m² nets') +
+            '</span></div><label>Revêtement<input data-zone-field="finish" data-zone-index="' +
             i +
             '" list="mw-finishes-' +
             surfaceFamily(zoneWall, r) +
@@ -246,7 +247,8 @@ function previewOpening() {
     v = cm ? cm.opening : o,
     n = Number.isInteger(o.qty) && o.qty > 0 ? o.qty : 1;
   q('#mw-opening-preview').textContent = filled
-    ? fmt(v.width * v.height * n) + ' m² à déduire'
+    ? fmt(v.width * v.height * n) +
+      (r?.vpp ? ' m² (non déduits en décontamination)' : ' m² à déduire')
     : '';
   const readLine = q('#mw-opening-read');
   readLine.classList.toggle('is-converted', !!cm);
@@ -341,6 +343,9 @@ function openOpening(type) {
 
 function renderOpenings(r, m) {
   q('#mw-deduct').checked = r.deduct;
+  // 0.81.0 : la règle du BPU remplace la case (elle reste visible si on l'avait décochée).
+  q('#mw-deduct').closest('.toolbar').hidden = !!r.vpp && r.deduct;
+  q('#mw-vpp').hidden = !r.vpp;
   const prev = q('#mw-opening-wall').value;
   q('#mw-opening-wall').innerHTML = m.rows
     .filter((s) => s.wall)

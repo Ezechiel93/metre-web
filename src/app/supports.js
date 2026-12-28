@@ -391,7 +391,7 @@ function surfaceActionHtml(s, compact = false) {
   const parts = ctx().r.surfaces[s.key]?.parts || [];
   const dep = C.partsArea(parts);
   const total = treated.every((z) => z.valid) ? s.treated : null;
-  const over = total !== null && dep > total + 0.005;
+  const over = total !== null && dep > C.removableArea(treated) + 0.005;
   html +=
     '<div class="surface-parts" data-parts="' +
     s.key +

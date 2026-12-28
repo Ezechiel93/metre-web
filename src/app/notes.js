@@ -200,6 +200,22 @@ const noteHas = (notes, phrase) =>
   new RegExp('(^|[\\n.] ?)' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.', 'i').test(
     notes || '',
   );
+// Ajoute la phrase aux notes de la pièce, ou l'enlève si elle y est déjà.
+function togglePhrase(r, phrase) {
+  const notes = r.notes || '';
+  if (noteHas(notes, phrase)) {
+    const esc2 = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    r.notes = notes
+      .replace(new RegExp('(^|\\n| )' + esc2 + '\\.', 'i'), '$1')
+      .replace(/ {2,}/g, ' ')
+      .replace(/^ +| +$/gm, '')
+      .replace(/\n{2,}/g, '\n')
+      .trim();
+  } else {
+    const sep = !notes.trim() ? '' : /[\n]$/.test(notes) ? '' : ' ';
+    r.notes = (notes.replace(/\s+$/, '') + sep + phrase + '.').slice(0, 4000);
+  }
+}
 function renderConstats(r) {
   let box = q('#mw-constats');
   if (!box) {
@@ -495,6 +511,25 @@ const MOBILIER = {
 // pièce (ou, à défaut, son nom) donne l'ordre des boutons : les meubles habituels de la pièce
 // d'abord, tout le reste derrière « Autres ». Fixe / libre : chaque meuble a sa famille.
 const PIECES = [
+  // 0.81.0 (AvG 28/12) : dégâts dehors, surtout sur le mobilier de jardin. En premier, mais
+  // seulement si le nom commence par là (« Séjour avec balcon » reste un séjour).
+  {
+    key: 'exterieur',
+    nom: 'Balcon / extérieur',
+    re: /^\s*((petit|grand)e? )?(balcon|terrasse|loggia|jardin|v[ée]randa|patio|cour|ext[ée]rieur)(?![a-zà-ÿ]{2})/i,
+    Rattaché: ['Store banne', 'Applique', 'Garde-corps', 'Brise-vue'],
+    Libre: [
+      'Table de jardin',
+      'Chaise de jardin',
+      'Fauteuil de jardin',
+      'Canapé de jardin',
+      'Transat',
+      'Parasol',
+      'Coussins',
+      'Pot de fleurs / jardinière',
+    ],
+    Appareil: ['Barbecue', 'Plancha', 'Climatisation (bloc extérieur)'],
+  },
   {
     key: 'sdb',
     nom: 'Salle de bains',
@@ -618,6 +653,22 @@ const PIECES = [
 // 0.63.0 (AvG 21/12) : « Autres » ne propose que ce qui peut se trouver dans la pièce ; tout le
 // reste se trouve en tapant son nom (recherche en haut de l'onglet).
 const MOB_AUTRES = {
+  exterieur: {
+    Rattaché: ['Volet roulant', 'Étagère fixée', 'Boîte aux lettres', 'Bac à laver'],
+    Libre: [
+      'Table basse de jardin',
+      'Salon de jardin',
+      'Banc',
+      'Pergola / tonnelle',
+      'Coffre de rangement',
+      'Tapis',
+      'Lampe',
+      'Vélo',
+      'Jouets',
+      'Outillage',
+    ],
+    Appareil: ['Réfrigérateur', 'Congélateur', 'Lave-linge', 'Enceinte / barre de son'],
+  },
   sdb: {
     Rattaché: ['Lave-mains', 'Placard', 'Étagère fixée', 'Radiateur', 'Applique', 'Plafonnier'],
     Libre: ['Étagère', 'Tabouret', 'Tapis', 'Panier à linge', 'Rideaux'],
@@ -770,8 +821,22 @@ const MOB_RARES = {
     'Poêle',
     'Insert de cheminée',
     'Climatisation',
+    'Store banne',
+    'Garde-corps',
+    'Brise-vue',
   ],
   Libre: [
+    'Table de jardin',
+    'Table basse de jardin',
+    'Chaise de jardin',
+    'Fauteuil de jardin',
+    'Canapé de jardin',
+    'Transat',
+    'Parasol',
+    'Coussins',
+    'Pot de fleurs / jardinière',
+    'Pergola / tonnelle',
+    'Coffre de rangement',
     'Lit bébé',
     'Lit superposé',
     'Canapé-lit',
@@ -798,9 +863,11 @@ const MOB_RARES = {
     'Cartons',
     'Outillage',
     'Salon de jardin',
-    'Barbecue',
   ],
   Appareil: [
+    'Barbecue',
+    'Plancha',
+    'Climatisation (bloc extérieur)',
     'Cave à vin',
     'Chauffe-eau',
     'Sèche-cheveux',
@@ -820,12 +887,18 @@ const MOB_RARES = {
 const APPAREILS_TOUS = new Set([...APPAREILS, ...MOB_RARES.Appareil]);
 // 0.71.2 (AvG 23/12) : fixe = fixé au bâti, seul critère commun (les assureurs se contredisent).
 // Ces appareils sont presque toujours fixés : ils s'ajoutent en fixe, les autres en libre.
-const APPAREILS_FIXES = new Set(['Hotte', 'Plaque de cuisson', 'Chauffe-eau']);
+const APPAREILS_FIXES = new Set([
+  'Hotte',
+  'Plaque de cuisson',
+  'Chauffe-eau',
+  'Climatisation (bloc extérieur)',
+]);
 const appareilKind = (label) => (APPAREILS_FIXES.has(label) ? 'Rattaché' : 'Libre');
 // Le mot juste pour un appareil fixe : on n'« encastre » pas un chauffe-eau.
 const APPAREIL_FIXE_MOT = {
   Hotte: 'fixée',
   'Chauffe-eau': 'fixé',
+  'Climatisation (bloc extérieur)': 'fixée',
   Télévision: 'fixée',
   'Plaque de cuisson': 'encastrée',
   'Cave à vin': 'encastrée',
@@ -853,6 +926,10 @@ const MOB_SYNONYMES = {
   'Meuble vasque': 'lavabo evier',
   Canapé: 'sofa divan',
   Fauteuil: 'siege',
+  Transat: 'chaise longue bain de soleil',
+  Barbecue: 'bbq',
+  'Salon de jardin': 'mobilier exterieur',
+  'Pot de fleurs / jardinière': 'plante bac',
   Rideaux: 'voilage',
   Tapis: 'carpette',
   Armoire: 'penderie',
@@ -1246,23 +1323,7 @@ function setupNotes() {
   const toggleConstat = (e) => {
     const b = e.target.closest('[data-constat]');
     if (!b) return;
-    const phrase = b.dataset.constat;
-    mutate(() => {
-      const r = ctx().r,
-        notes = r.notes || '';
-      if (noteHas(notes, phrase)) {
-        const esc2 = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        r.notes = notes
-          .replace(new RegExp('(^|\\n| )' + esc2 + '\\.', 'i'), '$1')
-          .replace(/ {2,}/g, ' ')
-          .replace(/^ +| +$/gm, '')
-          .replace(/\n{2,}/g, '\n')
-          .trim();
-      } else {
-        const sep = !notes.trim() ? '' : /[\n]$/.test(notes) ? '' : ' ';
-        r.notes = (notes.replace(/\s+$/, '') + sep + phrase + '.').slice(0, 4000);
-      }
-    });
+    mutate(() => togglePhrase(ctx().r, b.dataset.constat));
     // Mode note : la note garde le focus (clavier ouvert), on la met à jour ici.
     const ta = q('#mw-room-notes');
     if (document.activeElement === ta) {
@@ -1271,7 +1332,6 @@ function setupNotes() {
     }
   };
   q('#mw-pane-notes').addEventListener('click', toggleConstat);
-  q('#mw-assechement').addEventListener('click', toggleConstat);
   setupNoteMode();
   setupDeblais();
   q('#mw-room-notes').addEventListener('input', (e) =>

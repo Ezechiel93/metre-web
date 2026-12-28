@@ -4391,6 +4391,61 @@
 #metre-workbench .assechement {
   margin: 0 0 14px;
 }
+/* 0.81.0 : la question en grand ; orange tant qu'elle attend, comme le point sur l'onglet. */
+#metre-workbench .dry-ask {
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+#metre-workbench .dry-ask.is-todo {
+  border: 2px dashed #b45309;
+  background: var(--warn-soft);
+}
+#metre-workbench .dry-ask > b {
+  font-size: var(--fs-16);
+}
+#metre-workbench .dry-ask > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+#metre-workbench .dry-ask button {
+  min-height: 48px;
+  padding: 0 6px;
+  font-weight: 700;
+}
+#metre-workbench .dry-ask button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+#metre-workbench #mw-tab-humidite.is-dry-todo {
+  position: relative;
+}
+#metre-workbench #mw-tab-humidite.is-dry-todo::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d97706;
+}
+/* 0.81.0 : règle du BPU IMH, sous la liste des ouvertures. */
+#metre-workbench .vpp-note {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+  background: var(--sel-soft);
+  color: var(--ink);
+  line-height: 1.45;
+}
+#metre-workbench .toolbar[hidden] {
+  display: none;
+}
 
 /* 0.80.0 : pièce sous le toit et fenêtres de toit. */
 #metre-workbench.has-roof :is(.height-field, #mw-suggest-height) {

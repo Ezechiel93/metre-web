@@ -215,6 +215,14 @@ function synthBriefText(lines) {
     .join('\n');
 }
 // « En bref » saisi à la main : remplace le texte automatique dans les trois versions.
+// 0.81.0 (AvG 28/12) : plan d'ensemble dans le PDF, oui ou non ; choix gardé avec le dossier.
+const rpPlanOn = (p) => p.synthese?.plan !== false;
+const rpPlanMade = (p) => p.buildings.some((b) => b.floors.some(sitePlanUsed));
+function saveSynthese(p, bref, plan) {
+  const next = { ...(bref ? { bref } : {}), ...(plan ? {} : { plan: false }) };
+  if (Object.keys(next).length) p.synthese = next;
+  else delete p.synthese;
+}
 const synthCustom = (p) => (typeof p.synthese?.bref === 'string' ? p.synthese.bref.trim() : '');
 function synthBriefHtml(p) {
   return (
@@ -273,6 +281,7 @@ function synthPhotosHtml(rows, n = 3) {
 // Plan d'ensemble en miniature : l'étage du départ du sinistre, sinon celui où le plus de
 // pièces touchées sont placées. Absent si le plan n'a pas été fait (il reste facultatif).
 function synthPlanFloor(p, d) {
+  if (!rpPlanOn(p)) return null;
   let best = null,
     score = -1;
   for (const b of p.buildings)
@@ -608,8 +617,15 @@ function synthTables(d) {
   );
 }
 
-const RP_HOW =
-  '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · murs nets = longueur × hauteur − ouvertures (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort.</p>';
+const RP_HOW = (p) =>
+  '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · ' +
+  (C.bpuVpp(p)
+    ? 'BPU IMH : murs à décontaminer = longueur × hauteur, ouvertures comptées (vide pour plein) ; murs à déposer = ouvertures déduites'
+    : 'murs nets = longueur × hauteur − ouvertures') +
+  ' (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort.</p>';
+// Sous-titre des tableaux de m² : ce qui est compté, selon le BPU.
+const rpAreaText = (p, plain) =>
+  C.bpuVpp(p) ? 'm², décontamination en vide pour plein (BPU IMH)' : plain;
 
 // Prochaines étapes (Bailleur) : déduites des points d'attention, sans prix ni délai.
 function synthSteps(d) {
@@ -832,7 +848,7 @@ function synthesisPage(p, rooms, surfaceLines, audience) {
     synthHead(
       planned && short ? 'Ce qui est prévu, pièce par pièce' : 'Surfaces par pièce',
       d,
-      'm² nets, ouvertures déduites',
+      rpAreaText(d, 'm² nets, ouvertures déduites'),
     ) +
     (short ? planned : '') +
     detail +
@@ -896,7 +912,29 @@ function renderReportFor() {
         esc(hint) +
         '</small></span></button>',
     ).join('') +
-    '</div><h4>En bref (page 1)</h4><textarea id="mw-rp-for-brief" rows="4" maxlength="2000" aria-label="Texte En bref de la page 1">' +
+    '</div><h4>Inclure le plan d’ensemble ?</h4>' +
+    (rpPlanMade(p)
+      ? '<div class="rp-for-plan" role="group" aria-label="Inclure le plan d’ensemble">' +
+        [
+          ['oui', 'Oui', rpPlanOn(p)],
+          ['non', 'Non', !rpPlanOn(p)],
+        ]
+          .map(
+            ([k, label, on]) =>
+              '<button type="button" class="rp-for-opt cursor-interaction' +
+              (on ? ' is-on' : '') +
+              '" data-rp-for-plan="' +
+              k +
+              '" aria-pressed="' +
+              on +
+              '"><b>' +
+              label +
+              '</b></button>',
+          )
+          .join('') +
+        '</div>'
+      : '<p class="muted rp-for-hint">Pas de plan dans ce dossier : le PDF n’en aura pas.</p>') +
+    '<h4>En bref (page 1)</h4><textarea id="mw-rp-for-brief" rows="4" maxlength="2000" aria-label="Texte En bref de la page 1">' +
     esc(own || text) +
     '</textarea><div class="rp-for-auto"><span class="muted">' +
     (own ? 'Votre texte · repris dans les 3 versions' : 'Écrit par Métré · vous pouvez corriger') +
@@ -950,8 +988,7 @@ function saveReportForBrief() {
   if (next === synthCustom(p)) return;
   mutate(
     () => {
-      if (next) p.synthese = { bref: next };
-      else delete p.synthese;
+      saveSynthese(p, next, rpPlanOn(p));
     },
     () => {},
   );
@@ -996,7 +1033,16 @@ function setupSynthese() {
     if (e.target === rpForDialog) return rpForDialog.close();
     const who = e.target.closest('[data-rp-for-who]')?.dataset.rpForWho,
       act = e.target.closest('[data-rp-for]')?.dataset.rpFor;
-    if (who) {
+    const plan = e.target.closest('[data-rp-for-plan]')?.dataset.rpForPlan;
+    if (plan) {
+      saveReportForBrief();
+      mutate(
+        () => saveSynthese(ctx().p, synthCustom(ctx().p), plan === 'oui'),
+        () => {},
+      );
+      renderReportFor();
+      rpForDialog.querySelector('[data-rp-for-plan="' + plan + '"]')?.focus();
+    } else if (who) {
       saveReportForBrief();
       if (rpFor.done.includes(who)) return;
       rpFor.list = rpFor.list.includes(who)
@@ -1005,7 +1051,7 @@ function setupSynthese() {
       renderReportFor();
     } else if (act === 'auto') {
       mutate(
-        () => delete ctx().p.synthese,
+        () => saveSynthese(ctx().p, '', rpPlanOn(ctx().p)),
         () => {},
       );
       renderReportFor();

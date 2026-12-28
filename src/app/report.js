@@ -208,9 +208,9 @@ function reportHtml(p, audience = 'expert') {
       // 0.76.0 : même début pour les trois destinataires ; le dossier (mission, appel, et notes
       // pour l'Expert) est à la fin, avec le bilan.
       synthesisPage(p, rooms, surfaceLines, audience) +
-      sitePlanReportPages(p) +
+      (rpPlanOn(p) ? sitePlanReportPages(p) : '') +
       rooms.map((x, i) => fichePage(x, i, rooms.length, { mission, appel })).join('') +
-      summaryPage({ mission, appel }, rooms, surfaceLines, file && file + RP_HOW),
+      summaryPage({ mission, appel }, rooms, surfaceLines, file && file + RP_HOW(p)),
   };
 }
 
@@ -367,7 +367,11 @@ function summaryPage(head, rooms, surfaceLines, file) {
     return file ? '<section class="rp-page rp-summary">' + file + '</section>' : '';
   return (
     '<section class="rp-page rp-summary">' +
-    synthHead('Bilan des quantités', head, 'm² nets, toutes pièces additionnées') +
+    synthHead(
+      'Bilan des quantités',
+      head,
+      rpAreaText(head, 'm² nets') + ', toutes pièces additionnées',
+    ) +
     (boxes.r.size ? synthTable('r', '', rowsOf('r')) : '') +
     (boxes.c.size ? synthTable('c', null, rowsOf('c')) : '') +
     (several ? synthTotalRows(tot, any) : '') +
