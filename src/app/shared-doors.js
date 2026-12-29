@@ -139,12 +139,14 @@ function sdNeighbour(items, it, o) {
 function sdJoin(f, { only = null, floatOnly = false } = {}) {
   const items = C.planLayout(f).filter((x) => x.placed),
     doors = sdDoors(items),
+    // Une seule pièce posée : les portes déjà en face d'une autre pièce restent où elles sont.
+    kept = new Set(only ? sdPairs(items).flatMap((p) => [p.a.o, p.b.o]) : []),
     cands = [];
   for (let x = 0; x < doors.length; x++)
     for (let y = x + 1; y < doors.length; y++) {
       const a = doors[x],
         b = doors[y];
-      if (a.it.r === b.it.r) continue;
+      if (a.it.r === b.it.r || kept.has(a.o) || kept.has(b.o)) continue;
       if (only && a.it.r.id !== only && b.it.r.id !== only) continue;
       const face = sdFacing(a.it, a.i, b.it, b.i),
         range = face && sdRange(face, a.w, b.w);
@@ -174,7 +176,7 @@ function sdJoin(f, { only = null, floatOnly = false } = {}) {
     }
   cands.sort((p, q) => p.cost - q.cost);
   const used = new Set(),
-    settled = new Set(doors.filter((x) => !sdFloats(x.o)).map((x) => x.o));
+    settled = new Set(doors.filter((x) => !sdFloats(x.o) || kept.has(x.o)).map((x) => x.o));
   let joined = 0,
     moved = 0;
   const busy = (door, face, side) =>
@@ -222,7 +224,29 @@ function sdJoin(f, { only = null, floatOnly = false } = {}) {
     settled.add(a.o).add(b.o);
     joined++;
   }
+  for (const it of items) sdSpread(it, settled);
   return { joined, moved };
+}
+// 0.82.0 : les portes jamais placées sont toutes dessinées au milieu de leur mur (un couloir en a
+// souvent trois ou quatre). Celle qui tombe sur une porte déjà en place va à côté, au lieu de
+// faire croire à une porte saisie deux fois.
+function sdSpread(it, settled) {
+  for (const x of sdDoors([it])) {
+    if (settled.has(x.o) || !sdFloats(x.o)) continue;
+    const busy = spOpeningGeo(it, it.points)
+        .filter((g) => g.i === x.i && g.o !== x.o && (g.kind !== 'door' || settled.has(g.o)))
+        .map((g) => [g.start, g.start + g.w]),
+      len = sdWall(it, x.i).len,
+      free = (s) => busy.every(([a, z]) => s + x.w <= a + 1e-6 || s >= z - 1e-6);
+    if (!busy.length || free(x.g.start)) continue;
+    const spot = busy
+      .flatMap(([a, z]) => [a - 0.1 - x.w, z + 0.1])
+      .filter((s) => s >= 0 && s + x.w <= len && free(s))
+      .sort((a, b) => Math.abs(a - x.g.start) - Math.abs(b - x.g.start))[0];
+    if (spot === undefined) continue;
+    sdPut(x, spot + x.w / 2);
+    settled.add(x.o);
+  }
 }
 // Place trouvée par l'appli : centre t le long du mur, au centimètre.
 function sdPut(door, t) {
@@ -323,7 +347,7 @@ function sdRefresh() {
 }
 // Bouton « Porte » puis un mur touché : la porte est créée des deux côtés d'un coup.
 function sdCreate(f, pt) {
-  const items = C.planLayout(f),
+  const items = ppItems(f),
     at = sdWallAt(items, pt);
   if (!at) {
     spNote('Aucun mur à cet endroit : touchez « Porte », puis un mur du plan.');
@@ -450,7 +474,9 @@ function sdDoubles(items) {
         if (common <= Math.min(x.w, y.w) / 2) continue;
         const [keep, drop] = rank(y) > rank(x) ? [y, x] : [x, y];
         dropped.add(drop.o);
-        out.push({ it, wall: x.i, keep: keep.o, drop: drop.o, sure: rank(keep) > 0 });
+        // Une porte jamais placée est au milieu par défaut : elle ne prouve rien (0.82.0).
+        const sure = rank(keep) > 0 && [keep, drop].every((g) => Number.isFinite(g.o.offset));
+        out.push({ it, wall: x.i, keep: keep.o, drop: drop.o, sure });
       }
     });
   }

@@ -239,3 +239,68 @@
   color: var(--sub);
   font-weight: 600;
 }
+
+/* ── 0.82.0 : poser les pièces le long d’un mur ── */
+#metre-workbench .pp-wall,
+#metre-workbench .pp-halo {
+  stroke: var(--brand);
+  stroke-width: 5px;
+  stroke-dasharray: 10 6;
+  pointer-events: none;
+}
+#metre-workbench .pp-halo {
+  stroke: var(--paper);
+  stroke-width: 8px;
+  stroke-dasharray: none;
+}
+#metre-workbench .pp-wall.is-off {
+  opacity: 0.55;
+}
+#metre-workbench .pp-wall.is-on {
+  stroke-width: 11px;
+  stroke-dasharray: none;
+}
+#metre-workbench .sp-svg.is-dragging :is(.pp-wall, .pp-halo) {
+  display: none;
+}
+#metre-workbench .pp-tray {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+#metre-workbench .pp-tray button {
+  display: inline-flex;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 16px;
+  align-items: center;
+  border: 2px solid var(--brand);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+#metre-workbench .pp-tray.is-wait button {
+  border-color: var(--line);
+}
+#metre-workbench .pp-tray small {
+  color: var(--sub);
+  font-weight: 600;
+}
+#metre-workbench .sp-actions .sp-hint {
+  flex: 1;
+  min-width: 0;
+}
+#metre-workbench .sp-hint b,
+#metre-workbench .sp-hint small {
+  display: block;
+}
+#metre-workbench .sp-hint b {
+  color: var(--ink);
+  font-size: var(--fs-16);
+}
+#metre-workbench .sp-hint small {
+  font-size: var(--fs-13);
+}
