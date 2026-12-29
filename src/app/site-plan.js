@@ -346,9 +346,10 @@ function spClash(A, B, g = 0) {
     }
   return n;
 }
-// Paires de pièces qui se chevauchent vraiment (plus de 3 dm²) : hachurées en rouge.
-function spOverlaps(items) {
-  const rooms = items.filter((x) => x.fp.measured && x.r.shape !== 'stair'),
+// Paires de pièces qui se chevauchent vraiment (plus de 3 dm²) : hachurées en rouge. À l'écran,
+// l'escalier et les pièces sans mesures comptent aussi (0.82.0).
+function spOverlaps(items, print) {
+  const rooms = items.filter((x) => !print || (x.fp.measured && x.r.shape !== 'stair')),
     out = [];
   for (let i = 0; i < rooms.length; i++)
     for (let j = i + 1; j < rooms.length; j++)
@@ -604,7 +605,7 @@ function spLabelFit(pts, lb, half, tall, bare, marks, it, rad) {
   return { top: lb.y - tall / 2, mark: SP_SMALL, text: 1, sub: true, near };
 }
 function sitePlanContent(f, opts = {}) {
-  const items = C.planLayout(f),
+  const items = opts.print ? C.planLayout(f) : ppItems(f),
     marks = f.marks || [],
     span = opts.span || Math.max(4, ...[spBounds(items, marks)].map((b) => Math.max(b.w, b.h))),
     fs = Math.max(0.2, Math.min(0.42, span / 32)),
@@ -854,7 +855,7 @@ function sitePlanContent(f, opts = {}) {
     );
   });
   const ghosts = spAlignSvg(fs, opts);
-  const overlaps = spOverlaps(items),
+  const overlaps = spOverlaps(items, opts.print),
     pts = (P) => P.map(([x, y]) => spNum(x) + ',' + spNum(y)).join(' '),
     over = overlaps
       .map(
@@ -899,6 +900,7 @@ function sitePlanContent(f, opts = {}) {
       '</g>' +
       (over ? '<g class="sp-layer-over">' + over + '</g>' : '') +
       ghosts +
+      (opts.walls || '') +
       '<g class="sp-layer-open">' +
       openings.join('') +
       '</g><g class="sp-layer-labels">' +
@@ -992,7 +994,7 @@ function spFloor() {
   return b?.floors.find((x) => x.id === sitePlan?.fid) || null;
 }
 function spFit(f) {
-  const bb = spBounds(C.planLayout(f).concat(spAlign(ctx().b, f).ghosts), f.marks),
+  const bb = spBounds(ppAround(f), f.marks),
     pad = 1;
   sitePlan.userView = false;
   sitePlan.vb = {
@@ -1014,6 +1016,10 @@ function openSitePlan() {
     op: null,
     arm: null,
     vb: null,
+    rows: ppRows(f),
+    wall: null,
+    host: new Map(),
+    past: [],
   };
   spFit(f);
   // Portes jamais placées à la main (saisies dans Ouvertures) : mises face à face d'office.
@@ -1024,99 +1030,12 @@ function openSitePlan() {
   renderSitePlan();
   if (!sitePlanDialog.open) sitePlanDialog.showModal();
 }
-function renderSitePlan() {
-  if (!sitePlan) return;
-  const { b } = ctx(),
-    f = spFloor();
-  if (!f) {
-    if (sitePlanDialog.open) sitePlanDialog.close();
-    return;
-  }
-  if (sitePlan.sel && !f.rooms.some((r) => r.id === sitePlan.sel)) sitePlan.sel = null;
-  if (sitePlan.selMark !== null && !(f.marks || [])[sitePlan.selMark]) sitePlan.selMark = null;
-  const align = spAlign(b, f);
-  if (sitePlan.op && !spOpFind(f, sitePlan.op)) sitePlan.op = null;
-  const vb = sitePlan.vb,
-    { svg, items, overlaps } = sitePlanContent(f, {
-      mode: sitePlan.mode,
-      sel: sitePlan.sel,
-      selMark: sitePlan.selMark,
-      selOp: sitePlan.op?.oid,
-      align,
-      span: Math.max(vb.w, vb.h) * 0.75,
-    }),
-    sel = items.find((x) => x.r.id === sitePlan.sel),
-    op = sitePlan.op && spOpFind(f, sitePlan.op);
-  const floors =
-    b.floors.length > 1
-      ? '<div class="sp-floors" role="group" aria-label="Étage">' +
-        b.floors
-          .map(
-            (x) =>
-              '<button type="button" class="chip cursor-interaction' +
-              (x.id === f.id ? ' on' : '') +
-              '" data-sp-floor="' +
-              esc(x.id) +
-              '" aria-pressed="' +
-              (x.id === f.id) +
-              '">' +
-              esc(placeLabel(b.floors, x, 'Niveau')) +
-              '</button>',
-          )
-          .join('') +
-        '</div>'
-      : '';
-  const legend =
-    (sitePlan.mode === 'progress'
-      ? '<span><i class="p-done"></i>Mesurée</span><span><i class="p-todo"></i>À relever</span>'
-      : C.ENFUMAGE.map((l, i) => '<span class="s' + i + '"><i></i>' + esc(l) + '</span>').join('') +
-        '<span class="sx"><i></i>Non renseigné</span>') +
-    '<span class="sp-key-door"><i></i>Porte</span><span class="sp-key-win"><i></i>Fenêtre</span>' +
-    (overlaps ? '<span class="sp-over-key"><i></i>Chevauchement</span>' : '');
-  const ghost = align.ghosts[0],
-    // Même porte saisie deux fois : la question attend en bas du plan (jamais bloquante).
-    doubles = sdDoubles(C.planLayout(f));
-  const actions = op
-    ? spOpBar(f, op)
-    : sel
-      ? '<button type="button" class="cursor-interaction" data-sp-rotate>↻ Tourner</button>' +
-        '<button type="button" class="cursor-interaction" data-sp-flip><i data-lucide="flip-horizontal-2" aria-hidden="true"></i>Miroir</button>' +
-        '<button type="button" class="primary cursor-interaction" data-sp-open="' +
-        esc(sel.r.id) +
-        '">Ouvrir ' +
-        esc(sel.r.name || 'la pièce') +
-        ' ›</button>'
-      : sitePlan.selMark !== null
-        ? '<button type="button" class="cursor-interaction" data-sp-unmark>Retirer ce repère</button>'
-        : doubles.length && !sitePlan.arm
-          ? sdDoubleHtml(doubles[0])
-          : '<p class="sp-hint' +
-            (sitePlan.note ? ' is-note' : '') +
-            '" role="status">' +
-            (sitePlan.note
-              ? esc(sitePlan.note)
-              : sitePlan.arm
-                ? sitePlan.arm === 'porte'
-                  ? 'Touchez le mur entre les deux pièces : la porte est créée des deux côtés.'
-                  : 'Touchez le plan à l’endroit du ' +
-                    (sitePlan.arm === 'feu' ? 'départ du feu.' : 'départ des eaux.')
-                : overlaps
-                  ? '⚠ Des pièces se chevauchent (en rouge) : touchez « Recoller » ou faites-les glisser.'
-                  : ghost
-                    ? '🔒 L’escalier est posé sur ' +
-                      esc(placeLabel(b.floors, ghost.home, 'Niveau')) +
-                      ', au même endroit ici : posez les pièces autour. Touchez une porte ou une fenêtre pour la déplacer.'
-                    : 'Faites glisser les pièces au doigt. Deux doigts : zoom. Touchez une pièce pour la tourner ou l’ouvrir, une porte ou une fenêtre pour la déplacer.') +
-            '</p>';
-  sitePlanDialog.innerHTML =
-    '<div class="sp-head"><button type="button" class="cursor-interaction" data-sp-close aria-label="Fermer le plan d’ensemble">‹ Retour</button><div class="sp-title"><b>Plan d’ensemble</b><small>' +
-    esc(placeLabel(b.floors, f, 'Niveau')) +
-    ' · ' +
-    items.length +
-    ' pièce' +
-    (items.length > 1 ? 's' : '') +
-    '</small></div><button type="button" class="cursor-interaction" data-sp-fit title="Voir tout le plan">⤢ Tout voir</button></div>' +
-    floors +
+// Couleurs, départs de sinistre, porte, puis « Annuler » (ou « Recoller » s'il n'y a rien à
+// annuler).
+const SP_UNDO =
+  '<button type="button" class="sp-arm cursor-interaction" data-sp-untidy title="Revient au geste d’avant">↶ Annuler</button>';
+function spToolbar(tidyBtn) {
+  return (
     '<div class="sp-bar"><div class="sp-seg" role="group" aria-label="Couleurs">' +
     [
       ['smoke', 'Enfumage'],
@@ -1158,10 +1077,128 @@ function renderSitePlan() {
     '" data-sp-arm="porte" aria-pressed="' +
     (sitePlan.arm === 'porte') +
     '" title="Poser une porte sur un mur : elle est créée dans les deux pièces"><i data-lucide="door-open" aria-hidden="true"></i>Porte</button>' +
-    (sitePlan.undoTidy
-      ? '<button type="button" class="sp-arm cursor-interaction" data-sp-untidy title="Remet les pièces où elles étaient">↶ Annuler</button>'
-      : '<button type="button" class="sp-arm cursor-interaction" data-sp-tidy title="Recolle les pièces placées à leurs voisines"><i data-lucide="magnet" aria-hidden="true"></i>Recoller</button>') +
-    '</div><div class="sp-canvas' +
+    (sitePlan.past.length ? SP_UNDO : tidyBtn) +
+    '</div>'
+  );
+}
+function renderSitePlan() {
+  if (!sitePlan) return;
+  const { b } = ctx(),
+    f = spFloor();
+  if (!f) {
+    if (sitePlanDialog.open) sitePlanDialog.close();
+    return;
+  }
+  if (sitePlan.sel && !f.rooms.some((r) => r.id === sitePlan.sel)) sitePlan.sel = null;
+  if (sitePlan.selMark !== null && !(f.marks || [])[sitePlan.selMark]) sitePlan.selMark = null;
+  const align = spAlign(b, f);
+  if (sitePlan.op && !spOpFind(f, sitePlan.op)) sitePlan.op = null;
+  const waiting = ppWaiting(f),
+    around = ppAround(f);
+  if (sitePlan.wall && !(waiting.length && ppChosen(around))) sitePlan.wall = null;
+  const vb = sitePlan.vb,
+    { svg, items, overlaps } = sitePlanContent(f, {
+      mode: sitePlan.mode,
+      sel: sitePlan.sel,
+      selMark: sitePlan.selMark,
+      selOp: sitePlan.op?.oid,
+      align,
+      walls: waiting.length ? ppWallsSvg(around) : '',
+      span: Math.max(vb.w, vb.h) * 0.75,
+    }),
+    sel = items.find((x) => x.r.id === sitePlan.sel),
+    op = sitePlan.op && spOpFind(f, sitePlan.op);
+  const floors =
+    b.floors.length > 1
+      ? '<div class="sp-floors" role="group" aria-label="Étage">' +
+        b.floors
+          .map(
+            (x) =>
+              '<button type="button" class="chip cursor-interaction' +
+              (x.id === f.id ? ' on' : '') +
+              '" data-sp-floor="' +
+              esc(x.id) +
+              '" aria-pressed="' +
+              (x.id === f.id) +
+              '">' +
+              esc(placeLabel(b.floors, x, 'Niveau')) +
+              '</button>',
+          )
+          .join('') +
+        '</div>'
+      : '';
+  const legend =
+    (sitePlan.mode === 'progress'
+      ? '<span><i class="p-done"></i>Mesurée</span><span><i class="p-todo"></i>À relever</span>'
+      : C.ENFUMAGE.map((l, i) => '<span class="s' + i + '"><i></i>' + esc(l) + '</span>').join('') +
+        '<span class="sx"><i></i>Non renseigné</span>') +
+    '<span class="sp-key-door"><i></i>Porte</span><span class="sp-key-win"><i></i>Fenêtre</span>' +
+    (overlaps ? '<span class="sp-over-key"><i></i>Chevauchement</span>' : '');
+  const ghost = align.ghosts[0],
+    // Même porte saisie deux fois : la question attend en bas du plan (jamais bloquante).
+    doubles = sdDoubles(items).filter((d) => d.sure),
+    // Consigne de pose : tant que des pièces attendent dans la liste.
+    pose = waiting.length && !sitePlan.arm ? ppHint(around) : null,
+    hint = sitePlan.note
+      ? esc(sitePlan.note)
+      : sitePlan.arm
+        ? sitePlan.arm === 'porte'
+          ? 'Touchez le mur entre les deux pièces : la porte est créée des deux côtés.'
+          : 'Touchez le plan à l’endroit du ' +
+            (sitePlan.arm === 'feu' ? 'départ du feu.' : 'départ des eaux.')
+        : overlaps
+          ? '⚠ Des pièces se chevauchent (en rouge) : touchez « Recoller » ou faites-les glisser.'
+          : pose
+            ? '<b>' + pose[0] + '</b><small>' + pose[1] + '</small>'
+            : ghost
+              ? '🔒 L’escalier est posé sur ' +
+                esc(placeLabel(b.floors, ghost.home, 'Niveau')) +
+                ', au même endroit ici. Touchez une porte ou une fenêtre pour la déplacer.'
+              : 'Glissez une pièce pour la déplacer, elle ne peut pas se poser sur une autre. Touchez-la pour la tourner ou l’ouvrir. Deux doigts : zoom.',
+    tidyBtn =
+      '<button type="button" class="sp-arm cursor-interaction" data-sp-tidy title="Recolle les pièces placées à leurs voisines"><i data-lucide="magnet" aria-hidden="true"></i>Recoller</button>';
+  const actions = op
+    ? spOpBar(f, op)
+    : sel
+      ? '<button type="button" class="cursor-interaction" data-sp-rotate>↻ Tourner</button>' +
+        '<button type="button" class="cursor-interaction" data-sp-flip><i data-lucide="flip-horizontal-2" aria-hidden="true"></i>Miroir</button>' +
+        (sel.placed
+          ? '<button type="button" class="cursor-interaction" data-pp-out="' +
+            esc(sel.r.id) +
+            '">Retirer</button>'
+          : '') +
+        '<button type="button" class="primary cursor-interaction" data-sp-open="' +
+        esc(sel.r.id) +
+        '">Ouvrir ' +
+        esc(sel.r.name || 'la pièce') +
+        ' ›</button>'
+      : sitePlan.selMark !== null
+        ? '<button type="button" class="cursor-interaction" data-sp-unmark>Retirer ce repère</button>'
+        : doubles.length && !sitePlan.arm && !waiting.length
+          ? sdDoubleHtml(doubles[0])
+          : '<p class="sp-hint' +
+            (sitePlan.note ? ' is-note' : '') +
+            '" role="status">' +
+            hint +
+            '</p>' +
+            (overlaps && !sitePlan.arm ? tidyBtn : '') +
+            (items.some((x) => x.placed) && !sitePlan.arm
+              ? '<button type="button" class="pp-again cursor-interaction" data-pp-again>Recommencer</button>'
+              : // Plan vidé : la barre du haut est cachée, mais on peut encore revenir en arrière.
+                !items.length && sitePlan.past.length
+                ? SP_UNDO
+                : '');
+  sitePlanDialog.innerHTML =
+    '<div class="sp-head"><button type="button" class="cursor-interaction" data-sp-close aria-label="Fermer le plan d’ensemble">‹ Retour</button><div class="sp-title"><b>Plan d’ensemble</b><small>' +
+    esc(placeLabel(b.floors, f, 'Niveau')) +
+    ' · ' +
+    (waiting.length
+      ? items.length + ' sur ' + (items.length + waiting.length) + ' posées'
+      : items.length + ' pièce' + (items.length > 1 ? 's' : '')) +
+    '</small></div><button type="button" class="cursor-interaction" data-sp-fit title="Voir tout le plan">⤢ Tout voir</button></div>' +
+    floors +
+    (items.length ? spToolbar(tidyBtn) : '') +
+    '<div class="sp-canvas' +
     (sitePlan.arm ? ' is-arm' : '') +
     '"><svg class="sp-svg" viewBox="' +
     [vb.x, vb.y, vb.w, vb.h].map(spNum).join(' ') +
@@ -1175,14 +1212,18 @@ function renderSitePlan() {
     spNum(vb.h * 9) +
     '" fill="url(#sp-grid)"/>' +
     svg +
-    '</svg></div><div class="sp-legend">' +
-    legend +
-    ((f.marks || []).length
-      ? [...new Set(f.marks.map((m) => m.kind))]
-          .map((k) => '<span>' + SP_MARK[k].icon + ' ' + esc(SP_MARK[k].label) + '</span>')
-          .join('')
-      : '') +
-    '</div><div class="sp-actions">' +
+    '</svg></div>' +
+    (waiting.length
+      ? ppTray(f, waiting)
+      : '<div class="sp-legend">' +
+        legend +
+        ((f.marks || []).length
+          ? [...new Set(f.marks.map((m) => m.kind))]
+              .map((k) => '<span>' + SP_MARK[k].icon + ' ' + esc(SP_MARK[k].label) + '</span>')
+              .join('')
+          : '') +
+        '</div>') +
+    '<div class="sp-actions">' +
     actions +
     '</div>';
   refreshIcons();
@@ -1248,11 +1289,7 @@ function spOpApply(f, sel, i, start) {
       if (start === null) delete o.offset;
       else o.offset = start;
       sdFollow(it, o, twin);
-      // « Annuler » (après « Recoller ») ne reprend plus une porte déplacée depuis.
-      if (sitePlan.undoDoors)
-        sitePlan.undoDoors = sitePlan.undoDoors.filter(
-          (p) => p.oid !== o.id && p.oid !== twin?.o.id,
-        );
+      ppForgetDoors([o.id, twin?.o.id]);
     },
     () => {
       render();
@@ -1343,35 +1380,29 @@ function spZoom(factor, at) {
     w = Math.min(200, Math.max(2, vb.w * factor)),
     k = w / vb.w;
   sitePlan.vb = { x: at.x - (at.x - vb.x) * k, y: at.y - (at.y - vb.y) * k, w, h: vb.h * k };
+  sitePlan.userView = true;
   spSetViewBox();
 }
-// Enregistre la place d'une pièce. Premier déplacement sur l'étage : les autres pièces gardent
-// la place où elles étaient rangées (elles ne sautent pas ailleurs).
+// Enregistre la place d'une pièce. Étage affiché en rangées (voir ppRows) : les autres pièces
+// gardent la place où elles étaient rangées (elles ne sautent pas ailleurs).
 function spPlace(f, rid, place) {
   const links = C.stairLinks(ctx().b),
     before = C.planLayout(f).find((x) => x.r.id === rid);
-  mutate(
-    () => {
-      for (const it of C.planLayout(f))
-        if (!it.r.plan) it.r.plan = { x: spRound(it.x), y: spRound(it.y), rot: 0, flip: false };
-      // Escalier verrouillé ici : sa place est figée sur son étage dès qu'on pose une pièce autour.
-      for (const s of links)
-        if (s.floors.includes(f) && !s.r.plan) {
-          const g = C.planLayout(s.home).find((x) => x.r === s.r);
-          if (g) s.r.plan = { x: spRound(g.x), y: spRound(g.y), rot: 0, flip: false };
-        }
-      const r = f.rooms.find((x) => x.id === rid);
-      if (r) r.plan = { ...r.plan, ...place };
-      if (r && before) spShiftLinked(links, f, r, r.plan.x - before.x, r.plan.y - before.y);
-      // Ses portes se mettent en face de celles des pièces voisines.
-      sdJoin(f, { only: rid });
-      sitePlan.undoTidy = null;
-    },
-    () => {
-      render();
-      renderSitePlan();
-    },
-  );
+  return ppChange(() => {
+    for (const it of ppItems(f))
+      if (!it.r.plan) it.r.plan = { x: spRound(it.x), y: spRound(it.y), rot: 0, flip: false };
+    // Escalier verrouillé ici : sa place est figée sur son étage dès qu'on pose une pièce autour.
+    for (const s of links)
+      if (s.floors.includes(f) && !s.r.plan) {
+        const g = C.planLayout(s.home).find((x) => x.r === s.r);
+        if (g) s.r.plan = { x: spRound(g.x), y: spRound(g.y), rot: 0, flip: false };
+      }
+    const r = f.rooms.find((x) => x.id === rid);
+    if (r) r.plan = { ...r.plan, ...place };
+    if (r && before) spShiftLinked(links, f, r, r.plan.x - before.x, r.plan.y - before.y);
+    // Ses portes se mettent en face de celles des pièces voisines.
+    sdJoin(f, { only: rid });
+  });
 }
 // L'escalier bouge sur son étage : les étages qu'il dessert suivent (pièces placées et repères),
 // pour rester alignés sur lui.
@@ -1381,49 +1412,13 @@ function spShiftLinked(links, f, r, dx, dy) {
     if (s.home !== f || s.r !== r) continue;
     for (const g of s.floors) {
       for (const x of g.rooms)
-        if (x.plan) x.plan = { ...x.plan, x: spRound(x.plan.x + dx), y: spRound(x.plan.y + dy) };
+        if (x.plan) x.plan = { ...x.plan, x: ppRound(x.plan.x + dx), y: ppRound(x.plan.y + dy) };
       for (const m of g.marks || []) {
-        m.x = spRound(m.x + dx);
-        m.y = spRound(m.y + dy);
+        m.x = ppRound(m.x + dx);
+        m.y = ppRound(m.y + dy);
       }
     }
   }
-}
-// Aimant « mur contre mur » (AvG 19/12) : la pièce se colle à sa voisine en laissant l'épaisseur
-// d'une cloison, ou s'aligne sur ses bords (coins alignés). Seulement si les pièces se font face.
-function spMagnet(items, it, x, y, tol) {
-  let bx = null,
-    by = null;
-  const g = SP_WALL;
-  for (const o of items) {
-    if (o.r.id === it.r.id) continue;
-    const faceY = y < o.y + o.h + g + tol && y + it.h > o.y - g - tol,
-      faceX = x < o.x + o.w + g + tol && x + it.w > o.x - g - tol;
-    if (faceY)
-      for (const c of [o.x - it.w - g, o.x + o.w + g, o.x, o.x + o.w - it.w])
-        if (Math.abs(c - x) < tol && (bx === null || Math.abs(c - x) < Math.abs(bx - x))) bx = c;
-    if (faceX)
-      for (const c of [o.y - it.h - g, o.y + o.h + g, o.y, o.y + o.h - it.h])
-        if (Math.abs(c - y) < tol && (by === null || Math.abs(c - y) < Math.abs(by - y))) by = c;
-  }
-  // 0.64.1 : creux d'une pièce en L. Un mur s'accroche aussi au mur d'en face (cloison
-  // comprise), même quand il n'est pas sur le bord extérieur de la pièce.
-  const mine = spFaces(it.points, it.x, it.y);
-  for (const o of items) {
-    if (o.r.id === it.r.id) continue;
-    for (const a of spFaces(o.points, 0, 0))
-      for (const b of mine) {
-        if (a.axis !== b.axis || a.side !== -b.side) continue;
-        const across = a.axis ? x : y;
-        if (Math.min(a.to, b.to + across) - Math.max(a.from, b.from + across) < 0.2) continue;
-        const c = a.at + a.side * g - b.at;
-        if (a.axis) {
-          if (Math.abs(c - y) < tol && (by === null || Math.abs(c - y) < Math.abs(by - y))) by = c;
-        } else if (Math.abs(c - x) < tol && (bx === null || Math.abs(c - x) < Math.abs(bx - x)))
-          bx = c;
-      }
-  }
-  return { x: spRound(bx ?? x), y: spRound(by ?? y) };
 }
 // Murs horizontaux (axis 1) et verticaux (axis 0) d'un contour : position, étendue, et côté
 // extérieur (+1 vers la droite ou le bas).
@@ -1450,37 +1445,20 @@ function spFaces(points, ox, oy) {
   });
   return out;
 }
-// « Recoller » : recolle chaque pièce déjà placée à ses voisines (petits écarts de 40 cm au plus),
-// en partant de la plus grande, et sort une pièce qui en chevauche une autre en la déplaçant le
-// moins possible (cloison de 10 cm gardée). Rien d'enregistré pour les pièces jamais placées.
+// « Recoller » : recolle chaque pièce déjà placée à ses voisines (petits écarts), en partant de
+// la plus grande, et sort celle qui en chevauche une autre vers la place libre la plus proche.
+// Rien d'enregistré pour les pièces jamais placées.
 function spTidy(f) {
   const items = C.planLayout(f)
-    .filter((x) => x.placed)
-    .sort((a, b) => b.w * b.h - a.w * a.h);
-  const done = [];
-  const moves = new Map();
-  const at = (it, x, y) => it.points.map(([px, py]) => [px - it.x + x, py - it.y + y]);
-  const clash = (it, x, y, g) =>
-    done.some((o) => o.fp.measured && it.fp.measured && spClash(o.points, at(it, x, y), g) > 0);
+      .filter((x) => x.placed)
+      .sort((a, b) => b.w * b.h - a.w * a.h),
+    done = spAlign(ctx().b, f).ghosts,
+    moves = new Map();
   for (const it of items) {
     if (done.length) {
-      let { x, y } = spMagnet(done, it, it.x, it.y, 0.4);
-      if (clash(it, x, y, 0)) {
-        // Plus petit déplacement (pas de 5 cm, jusqu'à 3 m) qui ne touche plus aucune pièce.
-        let best = null;
-        for (let ring = 1; ring <= 60 && !best; ring++)
-          for (let i = -ring; i <= ring; i++)
-            for (let j = -ring; j <= ring; j++) {
-              if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
-              const cx = spRound(it.x + i * SP_SNAP),
-                cy = spRound(it.y + j * SP_SNAP),
-                d = Math.hypot(i, j);
-              if ((!best || d < best.d) && !clash(it, cx, cy, SP_WALL)) best = { x: cx, y: cy, d };
-            }
-        if (best) ({ x, y } = best);
-      }
+      const { x, y } = ppNear(done, it, it.x, it.y);
       moves.set(it.r.id, { x, y });
-      it.points = at(it, x, y);
+      it.points = ppAt(it, x, y);
       it.x = x;
       it.y = y;
     }
@@ -1526,18 +1504,12 @@ function spDown(e) {
       renderSitePlan();
       return;
     }
-    mutate(
-      () => {
-        if (!f.marks) f.marks = [];
-        f.marks.push({ x: spRound(pt.x), y: spRound(pt.y), kind });
-        sitePlan.selMark = f.marks.length - 1;
-        sitePlan.sel = null;
-      },
-      () => {
-        render();
-        renderSitePlan();
-      },
-    );
+    ppChange(() => {
+      if (!f.marks) f.marks = [];
+      f.marks.push({ x: spRound(pt.x), y: spRound(pt.y), kind });
+      sitePlan.selMark = f.marks.length - 1;
+      sitePlan.sel = null;
+    });
     spGesture = null;
     return;
   }
@@ -1559,6 +1531,7 @@ function spDown(e) {
       o: found.o,
       walls,
       matrix,
+      at: pt,
       start: pt,
       grab: t * L - omStart(found.o, L),
       it: found.it,
@@ -1586,6 +1559,7 @@ function spDown(e) {
       i,
       el: markEl,
       matrix,
+      at: pt,
       start: pt,
       orig: { ...f.marks[i] },
       moved: false,
@@ -1593,10 +1567,9 @@ function spDown(e) {
     return;
   }
   if (roomEl) {
-    const items = C.planLayout(f),
+    // L'escalier verrouillé attire et bloque aussi les pièces.
+    const items = ppAround(f),
       it = items.find((x) => x.r.id === roomEl.dataset.spRoom);
-    // L'escalier verrouillé attire aussi les pièces (aimant).
-    items.push(...spAlign(ctx().b, f).ghosts);
     if (!it) return;
     spGesture = {
       kind: 'room',
@@ -1604,13 +1577,21 @@ function spDown(e) {
       items,
       el: roomEl,
       matrix,
+      at: pt,
       start: pt,
       pos: { x: it.x, y: it.y },
       moved: false,
     };
     return;
   }
-  spGesture = { kind: 'pan', cx: e.clientX, cy: e.clientY, vb: { ...sitePlan.vb }, moved: false };
+  spGesture = {
+    kind: 'pan',
+    at: pt,
+    cx: e.clientX,
+    cy: e.clientY,
+    vb: { ...sitePlan.vb },
+    moved: false,
+  };
 }
 function spMove(e) {
   if (!spGesture || !spPointers.has(e.pointerId)) return;
@@ -1628,7 +1609,9 @@ function spMove(e) {
   if (g.kind === 'pan') {
     const dx = e.clientX - g.cx,
       dy = e.clientY - g.cy;
-    if (Math.hypot(dx, dy) > 4) g.moved = true;
+    if (Math.hypot(dx, dy) > 6) g.moved = true;
+    if (!g.moved) return;
+    sitePlan.userView = true;
     const ratio = Math.max(g.vb.w / (svg.clientWidth || 1), g.vb.h / (svg.clientHeight || 1));
     sitePlan.vb = { ...g.vb, x: g.vb.x - dx * ratio, y: g.vb.y - dy * ratio };
     spSetViewBox();
@@ -1675,12 +1658,12 @@ function spMove(e) {
     g.el.setAttribute('transform', 'translate(' + spNum(g.to.x) + ' ' + spNum(g.to.y) + ')');
     return;
   }
-  const m = spMagnet(
+  const m = ppNear(
     g.items,
     g.it,
-    spRound(g.pos.x + dx),
-    spRound(g.pos.y + dy),
-    Math.max(0.15, px * 18),
+    g.pos.x + dx,
+    g.pos.y + dy,
+    Math.max(0.12, Math.min(0.6, px * 18)),
   );
   g.to = m;
   spSvg().classList.add('is-dragging');
@@ -1697,6 +1680,21 @@ function spUp(e) {
   }
   spGesture = null;
   const f = spFloor();
+  // Des pièces attendent : un appui près d'un mur bleu le choisit (ou le quitte).
+  if (!g.moved && e.type !== 'pointercancel' && ppWaiting(f).length) {
+    const svg = spSvg(),
+      px = Math.max(
+        sitePlan.vb.w / (svg.clientWidth || 1),
+        sitePlan.vb.h / (svg.clientHeight || 1),
+      ),
+      w = g.at && ppWallAt(ppAround(f), g.at, px);
+    if (w) {
+      const same = sitePlan.wall?.rid === w.rid && sitePlan.wall.i === w.i;
+      Object.assign(sitePlan, { wall: same ? null : w, sel: null, selMark: null, op: null });
+      renderSitePlan();
+      return;
+    }
+  }
   if (g.kind === 'pan') {
     if (!g.moved && (sitePlan.sel || sitePlan.selMark !== null || sitePlan.op)) {
       sitePlan.sel = null;
@@ -1731,38 +1729,39 @@ function spUp(e) {
   if (g.kind === 'mark') {
     sitePlan.sel = null;
     sitePlan.selMark = g.i;
-    if (g.moved && g.to)
-      mutate(
-        () => Object.assign(f.marks[g.i], g.to),
-        () => {
-          render();
-          renderSitePlan();
-        },
-      );
+    if (g.moved && g.to) ppChange(() => Object.assign(f.marks[g.i], g.to));
     else renderSitePlan();
     return;
   }
   sitePlan.selMark = null;
   sitePlan.op = null;
   sitePlan.sel = g.it.r.id;
-  if (g.moved && g.to)
+  if (g.moved && g.to) {
+    sitePlan.host.delete(g.it.r.id);
     spPlace(f, g.it.r.id, { x: g.to.x, y: g.to.y, rot: g.it.rot, flip: g.it.flip });
-  else renderSitePlan();
+    if (!sitePlan.userView) spFit(f);
+  }
+  renderSitePlan();
 }
-// Tourner / retourner autour du centre de la pièce.
+// Tourner / retourner : la pièce reste contre le mur où elle a été posée, sinon autour de son
+// centre, à la place libre la plus proche.
 function spTurn(turn, flip) {
   const f = spFloor(),
     it = C.planLayout(f).find((x) => x.r.id === sitePlan.sel);
   if (!it) return;
   const rot = (it.rot + turn) & 3,
     fl = flip ? !it.flip : it.flip,
-    t = C.turnedFootprint(it.fp, rot, fl);
-  spPlace(f, it.r.id, {
-    x: spRound(it.x + it.w / 2 - t.w / 2),
-    y: spRound(it.y + it.h / 2 - t.h / 2),
-    rot,
-    flip: fl,
-  });
+    t = ppTurned(it, rot, fl),
+    items = ppAround(f),
+    on = sitePlan.host.get(it.r.id),
+    host = on && items.find((x) => x.r.id === on.rid),
+    spot =
+      (host && ppAlong(items, t, host, on.i)) ||
+      ppNear(items, t, it.x + it.w / 2 - t.w / 2, it.y + it.h / 2 - t.h / 2);
+  if (spPlace(f, it.r.id, { ...spot, rot, flip: fl }) && !sitePlan.userView) {
+    spFit(f);
+    renderSitePlan();
+  }
 }
 function spClick(e) {
   const t = e.target.closest('button');
@@ -1779,13 +1778,25 @@ function spClick(e) {
     return;
   }
   sitePlan.note = null;
+  if (d.ppAdd) return ppAdd(f, d.ppAdd);
+  if (d.ppOut) return ppRemove(f, d.ppOut);
+  if (d.ppAgain !== undefined) return ppRestart(f);
   if (d.spFit !== undefined) {
     spFit(f);
     renderSitePlan();
     return;
   }
   if (d.spFloor) {
-    sitePlan = { ...sitePlan, fid: d.spFloor, sel: null, selMark: null, op: null, arm: null };
+    sitePlan = {
+      ...sitePlan,
+      fid: d.spFloor,
+      sel: null,
+      selMark: null,
+      op: null,
+      arm: null,
+      wall: null,
+    };
+    sitePlan.rows = ppRows(spFloor());
     spFit(spFloor());
     renderSitePlan();
     return;
@@ -1804,32 +1815,22 @@ function spClick(e) {
     return;
   }
   if (d.spTidy !== undefined) {
-    const before = new Map(f.rooms.filter((r) => r.plan).map((r) => [r.id, { ...r.plan }])),
-      moves = spTidy(f);
+    const moves = spTidy(f);
     if (!moves.size) {
       message('Placez d’abord quelques pièces : « Recoller » les colle ensuite.', false);
       return;
     }
-    const links = C.stairLinks(ctx().b),
-      places = sdPlaces(f);
+    const links = C.stairLinks(ctx().b);
     let doors = null;
-    const done = mutate(
-      () => {
-        for (const r of f.rooms)
-          if (moves.has(r.id)) {
-            const m = moves.get(r.id);
-            spShiftLinked(links, f, r, m.x - r.plan.x, m.y - r.plan.y);
-            r.plan = { ...r.plan, ...m };
-          }
-        doors = sdJoin(f);
-        sitePlan.undoTidy = before;
-        sitePlan.undoDoors = places;
-      },
-      () => {
-        render();
-        renderSitePlan();
-      },
-    );
+    const done = ppChange(() => {
+      for (const r of f.rooms)
+        if (moves.has(r.id)) {
+          const m = moves.get(r.id);
+          spShiftLinked(links, f, r, m.x - r.plan.x, m.y - r.plan.y);
+          r.plan = { ...r.plan, ...m };
+        }
+      doors = sdJoin(f);
+    });
     if (done && doors?.joined) {
       const items = C.planLayout(f),
         paired = new Set(sdPairs(items).flatMap((p) => [p.a.o, p.b.o])),
@@ -1848,28 +1849,7 @@ function spClick(e) {
     }
     return;
   }
-  if (d.spUntidy !== undefined) {
-    const before = sitePlan.undoTidy;
-    mutate(
-      () => {
-        const links = C.stairLinks(ctx().b);
-        for (const r of f.rooms)
-          if (before?.has(r.id)) {
-            const m = before.get(r.id);
-            spShiftLinked(links, f, r, m.x - r.plan.x, m.y - r.plan.y);
-            r.plan = m;
-          }
-        sdRestore(f, sitePlan.undoDoors);
-        sitePlan.undoTidy = null;
-        sitePlan.undoDoors = null;
-      },
-      () => {
-        render();
-        renderSitePlan();
-      },
-    );
-    return;
-  }
+  if (d.spUntidy !== undefined) return ppUndo(f);
   if (sitePlan.op && d.spOpWidth) return sdWidth(f, sitePlan.op, +d.spOpWidth);
   if (sitePlan.op && d.spOpOther !== undefined) {
     const found = spOpFind(f, sitePlan.op);
@@ -1946,16 +1926,10 @@ function spClick(e) {
   if (d.spUnmark !== undefined) {
     const i = sitePlan.selMark;
     sitePlan.selMark = null;
-    mutate(
-      () => {
-        f.marks.splice(i, 1);
-        if (!f.marks.length) delete f.marks;
-      },
-      () => {
-        render();
-        renderSitePlan();
-      },
-    );
+    ppChange(() => {
+      f.marks.splice(i, 1);
+      if (!f.marks.length) delete f.marks;
+    });
     return;
   }
   if (d.spOpen) {

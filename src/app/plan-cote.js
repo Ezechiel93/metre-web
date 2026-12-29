@@ -926,7 +926,7 @@ function pcRender() {
   // Porte saisie deux fois, pièce sans mesures : seulement dans ces cas, jamais bloquant.
   const check = q('#mw-pc-check');
   const layout = C.planLayout(it.f),
-    doubles = sdDoubles(layout),
+    doubles = sdDoubles(layout).filter((d) => d.sure),
     missing = layout.filter((x) => !x.fp.measured && x.r.shape !== 'stair');
   check.hidden = !doubles.length && !missing.length;
   check.innerHTML =
