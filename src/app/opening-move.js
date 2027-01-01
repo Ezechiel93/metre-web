@@ -6,6 +6,15 @@
 // revenir à la position d'avant. Rien n'est écrit sur le plan (ni distance ni dimension).
 // Rien d'obligatoire : sans offset, l'ouverture reste au milieu de son mur comme avant.
 
+import { C, esc, message, q, qa } from './base.js';
+import { ctx, draftOwner, editingOpening } from './state.js';
+import { mutate } from './navigation.js';
+import { openingMarksInner } from './free-plan.js';
+import { unpickWall } from './visit.js';
+import { rememberOpening, render } from './room.js';
+import { spOpTwin } from './site-plan.js';
+import { sdFollow } from './shared-doors.js';
+
 const OM_STEP = 0.1;
 const omBar = document.createElement('div');
 let omSelected = null, // id de l'ouverture choisie
@@ -13,14 +22,14 @@ let omSelected = null, // id de l'ouverture choisie
   omDrag = null,
   omRepeat = null;
 
-const omRound = (v) => Math.round(v * 100) / 100;
+export const omRound = (v) => Math.round(v * 100) / 100;
 const omOpening = () => ctx().r?.openings?.find((o) => o.id === omSelected) || null;
 const omQty = (o) => Math.max(1, Math.min(10, o.qty || 1));
 const omLabel = (o) => (o.type || 'Ouverture') + ' · Mur ' + String(o.wall || '').slice(4);
 
 // Zones de toucher (larges, invisibles) au-dessus des murs cliquables, et géométrie des murs
 // (coordonnées du plan + longueur réelle) pour coller l'ouverture au mur le plus proche.
-function openingHits(r, points, lengths) {
+export function openingHits(r, points, lengths) {
   const walls = points.map((a, i) => {
     const b = points[(i + 1) % points.length];
     return [a[0], a[1], b[0], b[1], lengths[i]];
@@ -51,7 +60,7 @@ function openingHits(r, points, lengths) {
   return html;
 }
 // Ouvertures à dessiner : celles de la pièce, avec celle du formulaire telle qu'elle est saisie.
-function omShown(r) {
+export function omShown(r) {
   const list = (r.openings || []).map((o) => ({ ...o, current: o.id === omSelected }));
   if (r.id !== draftOwner || q('#mw-opening-form').hidden) return list;
   const width = Number(q('#mw-opening-width').value),
@@ -69,7 +78,7 @@ function omShown(r) {
   return list;
 }
 // Redessine seulement les ouvertures (pendant la frappe dans le formulaire).
-function omRepaint() {
+export function omRepaint() {
   const r = ctx().r;
   if (!r) return;
   for (const svg of qa('#mw-plan, #mw-free-canvas')) {
@@ -84,11 +93,11 @@ function omRepaint() {
   }
 }
 // Début de l'ouverture sur son mur (m), comme le dessin : distance relevée ou centrée.
-function omStart(o, L) {
+export function omStart(o, L) {
   const w = Math.min(o.width, L);
   return Number.isFinite(o.offset) && o.offset >= 0 ? Math.min(o.offset, L - w) : (L - w) / 2;
 }
-function omSpanPoints(wl, start, w) {
+export function omSpanPoints(wl, start, w) {
   const [ax, ay, bx, by, L] = wl,
     at = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
   return [...at(start / L), ...at((start + w) / L)];
@@ -107,7 +116,7 @@ function omPoint(svg, e) {
   return [p.x, p.y];
 }
 // Mur le plus proche du doigt parmi ceux où l'ouverture tient, et position le long du mur.
-function omNearest(walls, p, o, grab) {
+export function omNearest(walls, p, o, grab) {
   let best = null;
   walls.forEach((wl, i) => {
     const [ax, ay, bx, by, L] = wl,
@@ -125,14 +134,17 @@ function omNearest(walls, p, o, grab) {
   });
   return best;
 }
-function omSelect(id) {
+export function omForget() {
+  omSelected = null;
+}
+export function omSelect(id) {
   omSelected = id;
   const o = omOpening();
   omBefore = o ? { wall: o.wall, offset: o.offset } : null;
-  if (o) pickedWall = null;
+  if (o) unpickWall();
   render();
 }
-function omCommit(fn) {
+export function omCommit(fn) {
   const o = omOpening();
   if (!o) return;
   // Porte commune à deux pièces (plan d'ensemble) : celle d'en face suit.
@@ -146,7 +158,7 @@ function omCommit(fn) {
     else delete o.auto;
   });
 }
-function omRenderBar() {
+export function omRenderBar() {
   const o = omOpening();
   if (!o) {
     if (omSelected) omSelected = null;
@@ -186,7 +198,7 @@ function omRenderBar() {
     omBar.dataset.flip = forward ? '' : '1';
   }
 }
-function omStep(dir) {
+export function omStep(dir) {
   const svg = q('#mw-plan'),
     o = omOpening();
   if (!o || omQty(o) > 1) return;
@@ -244,7 +256,7 @@ function omMove(e) {
     if (omSelected !== o.id) {
       omSelected = o.id;
       omBefore = { wall: o.wall, offset: o.offset };
-      pickedWall = null;
+      unpickWall();
     }
     omDrag.svg.classList.add('is-moving-opening');
   }
@@ -318,7 +330,7 @@ function omSwallowClick(e) {
   if (e.target.closest?.('[data-opening-move]')) e.stopImmediatePropagation();
 }
 
-function setupOpeningMove() {
+export function setupOpeningMove() {
   omBar.id = 'mw-opening-move';
   omBar.className = 'opening-move';
   omBar.hidden = true;
@@ -380,3 +392,5 @@ function setupOpeningMove() {
     omSelect(omSelected === row.dataset.openingPick ? null : row.dataset.openingPick);
   });
 }
+
+export { omSelected };

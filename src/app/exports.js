@@ -1,9 +1,12 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Synthèse et exports CSV / JSON.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
 
-function renderSummary(p, b, f) {
+import { C, esc, fmt, message, q, root } from './base.js';
+import { ctx } from './state.js';
+import { placeLabel, validateExport } from './visit.js';
+import { renderBureau } from './bureau.js';
+
+export function renderSummary(p, b, f) {
   renderBureau(p);
   const total = C.totals(p);
   q('#mw-project-count').textContent =
@@ -107,7 +110,7 @@ function renderSummary(p, b, f) {
       '<tr><td colspan="5" class="error">' + esc(e.message) + '</td></tr>';
   }
 }
-async function download(requested) {
+export async function download(requested) {
   const lines = requested === 'lines',
     devis = requested === 'devis',
     kind = lines || devis ? 'csv' : requested;

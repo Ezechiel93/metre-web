@@ -1,78 +1,31 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Historique (annuler), navigation entre pièces et onglets.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
 
-function cloneState(value) {
-  if (value instanceof Set) return new Set(value);
-  if (Array.isArray(value)) return value.map(cloneState);
-  if (value && typeof value === 'object')
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneState(item)]));
-  return value;
-}
-function snapshot() {
-  return cloneState({
-    projects,
-    active,
-    supports,
-    finishes,
-    couts,
-    lastDeleted,
-    openingDrafts,
-    selectedB,
-    selectedF,
-    selectedR,
-    tab,
-    zoneWall,
-    editorOpen,
-    bulkWalls,
-    editingOpening,
-    freeSelected,
-    freeRoomId,
-    heightWall,
-    ceilingKey,
-    ceilingGuideKey,
-    ceilingGuideStep,
-  });
-}
-function restore(state) {
-  ({
-    projects,
-    active,
-    supports,
-    finishes,
-    couts,
-    lastDeleted,
-    openingDrafts,
-    selectedB,
-    selectedF,
-    selectedR,
-    tab,
-    zoneWall,
-    editorOpen,
-    bulkWalls,
-    editingOpening,
-    freeSelected,
-    freeRoomId,
-    heightWall,
-    ceilingKey,
-    ceilingGuideKey,
-    ceilingGuideStep,
-  } = state);
-  freeDrag = null;
-  pendingBulk = null;
-  draftOwner = null;
-}
+import { C, U, message, q, qa, root } from './base.js';
+import {
+  closeEditor,
+  ctx,
+  keepTab,
+  restore,
+  save,
+  selectPlace,
+  snapshot,
+  tab,
+  untickWalls,
+} from './state.js';
+import { nextRoomOf } from './checks.js';
+import { rememberOpening, render, resetOpening } from './room.js';
+import { renderJourney } from './journey.js';
 
-function ensureRoom(room) {
+export function ensureRoom(room) {
   U.ensureSurfaces(C, room, ctx().p?.uxDefaults === U.policy);
 }
-function prepareCreated(item) {
+export function prepareCreated(item) {
   return ctx().p?.uxDefaults === U.policy ? U.neutralize(item, C) : item;
 }
-function checkCreation(action, data) {
+export function checkCreation(action, data) {
   if (action === 'add-facade' || action === 'add-stair') action = 'add-room';
-  const { p, b, f, r } = ctx();
+  const { p, b, f } = ctx();
   let added = 0;
   if (action === 'add-building' || action === 'copy-building') {
     if (p.buildings.length >= 100) throw Error('Ce dossier contient déjà 100 bâtiments.');
@@ -93,7 +46,7 @@ function checkCreation(action, data) {
     throw Error('Ce dossier atteindrait la limite de 1 000 pièces.');
 }
 
-function mutate(fn, refresh = render, before = snapshot()) {
+export function mutate(fn, refresh = render, before = snapshot()) {
   try {
     rememberOpening();
     fn();
@@ -113,33 +66,42 @@ function mutate(fn, refresh = render, before = snapshot()) {
 }
 // 0.13.1 : sur petit écran, les pièces sont un bandeau toujours visible (plus de panneau à
 // replier après chaque choix de pièce).
-function compactNavigation() {}
-let floorOther = false;
-function navigate(bid, fid, rid) {
+export function compactNavigation() {}
+export let floorOther = false;
+export function typeFloorName(on) {
+  floorOther = on;
+}
+export function navigate(bid, fid, rid) {
   floorOther = false;
   rememberOpening();
   compactNavigation();
-  selectedB = bid;
-  selectedF = fid;
-  selectedR = rid;
-  editorOpen = false;
-  bulkWalls.clear();
+  selectPlace(bid, fid, rid);
+  closeEditor();
+  untickWalls();
   resetOpening();
   message('');
   render();
 }
 // 0.23.0 : onglet Humidité seulement quand le sinistre est un dégât des eaux.
-const ALL_TABS = ['geometry', 'openings', 'surfaces', 'mobilier', 'humidite', 'notes', 'summary'];
-const isDde = (p = ctx().p) => C.missionOf(p).sinistres.includes('Dégât des eaux');
+export const ALL_TABS = [
+  'geometry',
+  'openings',
+  'surfaces',
+  'mobilier',
+  'humidite',
+  'notes',
+  'summary',
+];
+export const isDde = (p = ctx().p) => C.missionOf(p).sinistres.includes('Dégât des eaux');
 // 0.38.0 : une cage d'escalier n'a ni ouvertures ni mobilier.
-const isStair = () => ctx().r?.shape === 'stair';
-const tabsNow = () =>
+export const isStair = () => ctx().r?.shape === 'stair';
+export const tabsNow = () =>
   ALL_TABS.filter(
     (t) => (t !== 'humidite' || isDde()) && !(isStair() && (t === 'openings' || t === 'mobilier')),
   );
-function setTab(value) {
+export function setTab(value) {
   if (!tabsNow().includes(value)) value = 'geometry';
-  tab = value;
+  keepTab(value);
   const TABS = tabsNow();
   q('#mw-tab-humidite').hidden = !TABS.includes('humidite');
   q('#mw-tab-openings').hidden = !TABS.includes('openings');
@@ -180,7 +142,10 @@ function setTab(value) {
   if (q('#mw-journey')) renderJourney();
 }
 const measureChoice = document.createElement('div');
-function renderMeasureChoice(m) {
+export function hideMeasureChoice() {
+  measureChoice.hidden = true;
+}
+export function renderMeasureChoice(m) {
   q('#mw-confirm-measures').disabled =
     ctx().r.shape === 'free' &&
     (!m.freeFit ||
@@ -195,7 +160,7 @@ function renderMeasureChoice(m) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupNavigation() {
+export function setupNavigation() {
   measureChoice.id = 'mw-measure-choice';
   measureChoice.className = 'measure-choice';
   measureChoice.hidden = true;

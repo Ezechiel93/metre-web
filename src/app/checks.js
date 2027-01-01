@@ -1,34 +1,35 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Contrôles, pièce suivante, dialogue « Avant de quitter le chantier ».
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, message, q, qa, refreshIcons, root } from './base.js';
+import { ctx, openEditor, sealed } from './state.js';
+import { navigate, setTab } from './navigation.js';
+import { openCeiling, openHeights, openingSlope } from './heights.js';
+import { departDone, departItems } from './diagnostics.js';
+import { moyensFoldHtml } from './moyens.js';
+import { decideBlockHtml, decisionsTodo } from './decisions.js';
+import { SMOKE_CIBLE, fixAttrs, smokeMissing } from './visit.js';
+import { rememberOpening, renderSurfaces } from './room.js';
+import { renderOpeningPlan } from './visit-tools.js';
+import { lowerFirst, roomState } from './bureau.js';
+import { hhmm, needsBackup } from './backup.js';
+import { goStep } from './journey.js';
 
 const validationDialog = document.createElement('dialog');
 let validationFocus = null;
 // Ouvre l'onglet et l'éditeur qui portent le problème, renvoie le champ à compléter.
-function revealIssue(first) {
+export function revealIssue(first) {
   if (first.step) setTab(first.step);
   qa('[aria-invalid="true"]').forEach((n) => n.removeAttribute('aria-invalid'));
   if (first.surface) {
-    zoneWall = first.surface;
-    editorOpen = true;
+    openEditor(first.surface);
     renderSurfaces(ctx().r, C.measure(ctx().r));
   }
   if (first.panel || first.field === '#mw-ceiling-add') {
-    ceilingKey = first.panel;
-    ceilingEditor.open = true;
-    renderCeiling(ctx().r);
-    if (first.panel) {
-      ceilingGuideKey = null;
-      renderCeiling(ctx().r);
-      first.field = '#mw-pan-width';
-    }
+    openCeiling(ctx().r, first.panel);
+    if (first.panel) first.field = '#mw-pan-width';
   }
-  if (first.wall) {
-    heightWall = first.wall;
-    heightEditor.open = true;
-    renderWallHeights(ctx().r);
-  }
+  if (first.wall) openHeights(ctx().r, first.wall);
   const target =
     first.field ||
     (first.surface
@@ -39,7 +40,7 @@ function revealIssue(first) {
   if (el?.closest('details')) el.closest('details').open = true;
   return el;
 }
-function showStepAlert(errors) {
+export function showStepAlert(errors) {
   const first = errors[0];
   validationFocus = revealIssue(first);
   for (const error of errors) {
@@ -52,7 +53,7 @@ function showStepAlert(errors) {
   if (!validationDialog.open) validationDialog.showModal();
   q('#mw-validation-close').focus();
 }
-function openingFormIssues() {
+export function openingFormIssues() {
   const errors = [];
   for (const [key, label] of [
     ['width', 'Largeur de l’ouverture'],
@@ -83,7 +84,7 @@ function openingFormIssues() {
     });
   return errors;
 }
-function requestTab(value) {
+export function requestTab(value) {
   rememberOpening();
   message('');
   setTab(value);
@@ -93,13 +94,13 @@ function requestTab(value) {
   return true;
 }
 // Bas de page : pièce suivante de l'étage, ou fin de visite vers le Bureau.
-function nextRoomOf() {
+export function nextRoomOf() {
   const { f, r } = ctx();
   if (!f || !r) return null;
   const i = f.rooms.findIndex((x) => x.id === r.id);
   return f.rooms[i + 1] || null;
 }
-function renderNextRoom() {
+export function renderNextRoom() {
   const next = nextRoomOf();
   q('#mw-next-room').textContent = next ? next.name + ' →' : 'Terminer la visite → Bureau';
   q('#mw-add-next-room').hidden = !!next;
@@ -107,7 +108,7 @@ function renderNextRoom() {
 // ── 0.20.0 (AvG) : « Avant de quitter le chantier » ─────────────────────────────────────
 // En fin de visite : ce qui manque, pièce par pièce, en liens qui mènent au champ, les pièces
 // sans photo, et la sauvegarde au même endroit. Rien n'est bloquant.
-const leave = document.createElement('dialog');
+export const leave = document.createElement('dialog');
 function leaveRows(p) {
   const rows = [];
   for (const b of p.buildings)
@@ -142,7 +143,7 @@ function contourNote(warn) {
   const cm = m[2] === 'm' ? Math.round(Number(m[1].replace(',', '.')) * 100) : Number(m[1]);
   return 'contour : écart de ' + cm + ' cm ?';
 }
-function openLeave() {
+export function openLeave() {
   const { p } = ctx();
   if (!p) return;
   const rows = leaveRows(p),
@@ -242,7 +243,7 @@ function leaveSaveHtml(p) {
     '</small></span></button>'
   );
 }
-function showLeaveSaved(p, photos) {
+export function showLeaveSaved(p, photos) {
   const btn = leave.querySelector('.leave-save');
   if (!btn) return;
   const done = document.createElement('div');
@@ -260,7 +261,7 @@ function showLeaveSaved(p, photos) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupChecks() {
+export function setupChecks() {
   validationDialog.id = 'mw-validation-dialog';
   validationDialog.className = 'delete-dialog';
   validationDialog.setAttribute('aria-labelledby', 'mw-validation-title');

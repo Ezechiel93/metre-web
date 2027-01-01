@@ -5,6 +5,17 @@
 // Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
 // chargé après report.js et synthese.js ; voir docs/architecture.md.
 
+import { C, esc, fmt } from './base.js';
+import { suspValeur } from './diagnostics.js';
+import { encastreText, noteHas } from './notes.js';
+import { stairSketchSvg } from './stair-schema.js';
+import { stairSmokeRange } from './stair-surfaces.js';
+import { SP_PRINT_SMOKE } from './site-plan-geometry.js';
+import { lowerFirst } from './bureau.js';
+import { photoPdfImg, photoTagLabel } from './photos.js';
+import { RP_WATCH, reportBox, reportPlan, rpDate, rpM2, rpNotes, rpQty } from './report.js';
+import { synthFrame, synthSmoke } from './synthese.js';
+
 const FICHE_FAMS = [
   ['floor', 'Sol'],
   ['wall', 'Murs'],
@@ -549,7 +560,7 @@ function fichePhoto(r) {
   );
 }
 // head : { mission, appel } du dossier ; idx et count : « Pièce 2 sur 12 ».
-function fichePage(x, idx, count, head) {
+export function fichePage(x, idx, count, head) {
   const r = x.r,
     stair = r.shape === 'stair',
     m = C.measure(r),
@@ -662,7 +673,7 @@ function fichePage(x, idx, count, head) {
 }
 // Une page par pièce : le plan est recadré au plus près, puis, si la fiche déborde, les lignes se
 // resserrent et le plan rapetisse. À appeler rapport affiché et photos chargées.
-function fitRoomPages() {
+export function fitRoomPages() {
   const old = reportBox.getAttribute('style');
   reportBox.style.cssText =
     'display:block;position:absolute;left:-10000px;top:0;width:184mm;visibility:hidden';

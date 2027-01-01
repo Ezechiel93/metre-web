@@ -1,7 +1,14 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Tableaux de quantités, pastilles d’onglets, plan des ouvertures, murs en série.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, U, area, esc, fmt, q } from './base.js';
+import { surfaceFamily } from './finitions.js';
+import { bulkWalls, ctx, tab, tickWall } from './state.js';
+import { isDde, mutate, setTab } from './navigation.js';
+import { renderHumidite } from './diagnostics.js';
+import { fixAttrs } from './visit.js';
+import { previewOpening, rememberOpening } from './room.js';
+import { renderStairHead } from './stair.js';
 
 function quantityTable(item) {
   const totals = U.quantities(C, item),
@@ -73,7 +80,7 @@ function renderTabDots(r, m, t) {
     open ? 'Quantités à compléter' : items.length || r.notes ? 'Carnet rempli' : 'Carnet vide',
   );
 }
-function renderUX(r) {
+export function renderUX(r) {
   const m = C.measure(r),
     t = U.quantities(C, r);
   const facade = r.shape === 'facade',
@@ -114,7 +121,7 @@ function renderUX(r) {
           : '')
       : 'Revêtements renseignés pour les zones sélectionnées.';
 }
-function renderOpeningPlan() {
+export function renderOpeningPlan() {
   const r = ctx().r;
   if (!r) return;
   const original = q('#mw-plan'),
@@ -184,7 +191,7 @@ function chooseOpeningWall(event) {
   );
 }
 
-function renderBulk(m) {
+export function renderBulk(m) {
   const facade = ctx().r?.shape === 'facade';
   q('#mw-bulk-mode option[value="floor"]').disabled = facade;
   q('#mw-bulk-mode option[value="ceiling"]').disabled = facade;
@@ -196,7 +203,7 @@ function renderBulk(m) {
     mode = q('#mw-bulk-mode').value;
   const valid = new Set(walls.map((s) => s.key));
   bulkWalls.forEach((k) => {
-    if (!valid.has(k)) bulkWalls.delete(k);
+    if (!valid.has(k)) tickWall(k, false);
   });
   q('#mw-bulk-checks').hidden = mode !== 'selected';
   q('#mw-bulk-checks').innerHTML = walls
@@ -227,7 +234,7 @@ function renderBulk(m) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupVisitTools() {
+export function setupVisitTools() {
   q('#mw-opening-plan-host').addEventListener('click', chooseOpeningWall);
   q('#mw-opening-plan-host').addEventListener('keydown', chooseOpeningWall);
 }

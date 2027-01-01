@@ -1,18 +1,38 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Parcours mission : accueil, mission, appel client, visite, bureau.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, T, U, esc, message, q, qa, root } from './base.js';
+import {
+  active,
+  addProject,
+  closeEditor,
+  ctx,
+  dropProjects,
+  keepTab,
+  keepView,
+  projects,
+  selectProject,
+  tab,
+  untickWalls,
+  view,
+} from './state.js';
+import { checkCreation, mutate, prepareCreated, setTab } from './navigation.js';
+import { pollutionHint } from './diagnostics.js';
+import { flashField } from './visit.js';
+import { render, resetOpening } from './room.js';
+import { PH } from './photos.js';
+import { lateText, needsBackup, nudgeWanted, overdue, savedAt, savedText } from './backup.js';
 
 // ---- Parcours mission : accueil, mission, appel client, visite, bureau ----
-function currentStep() {
+export function currentStep() {
   if (view === 'mission' || view === 'appel') return view;
   return tab === 'summary' ? 'bureau' : 'visite';
 }
-function goStep(step) {
+export function goStep(step) {
   if (!ctx().p) return;
-  if (step === 'mission' || step === 'appel') view = step;
+  if (step === 'mission' || step === 'appel') keepView(step);
   else {
-    view = 'work';
+    keepView('work');
     if (step === 'bureau') setTab('summary');
     else if (tab === 'summary') setTab('geometry');
   }
@@ -271,7 +291,7 @@ function renderMissionFolds(p, m) {
     }
   });
 }
-function renderJourney() {
+export function renderJourney() {
   const p = ctx().p;
   const home = view === 'home' || !p;
   q('#mw-home').hidden = !home;
@@ -408,7 +428,7 @@ function setMission(key, value) {
       p.name = value;
   });
 }
-function setAppel(key, value, refresh) {
+export function setAppel(key, value, refresh) {
   const p = ctx().p;
   if (!p) return;
   mutate(() => (p.appel = { ...C.appelOf(p), [key]: value }), refresh);
@@ -443,7 +463,7 @@ function announceRoom() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupJourney() {
+export function setupJourney() {
   oldDialog.id = 'mw-old-dialog';
   oldDialog.className = 'delete-dialog old-dialog';
   oldDialog.setAttribute('aria-labelledby', 'mw-old-title');
@@ -476,11 +496,7 @@ function setupJourney() {
     const keep = projects[active];
     if (
       !mutate(() => {
-        projects = projects.filter((pr) => !ids.has(pr.id));
-        if (!projects.length) projects = [U.project(C)];
-        if (lastDeleted?.kind === 'project' && ids.has(lastDeleted.item?.id)) lastDeleted = null;
-        active = Math.max(0, projects.indexOf(keep));
-        selectedB = selectedF = selectedR = null;
+        dropProjects(ids, keep);
       })
     )
       return;
@@ -503,7 +519,7 @@ function setupJourney() {
   qa('[data-step]').forEach((n) => n.addEventListener('click', () => goStep(n.dataset.step)));
   for (const id of ['#mw-home-button', '#mw-go-home'])
     q(id).addEventListener('click', () => {
-      view = 'home';
+      keepView('home');
       render();
     });
   q('#mw-home-list').addEventListener('click', (e) => {
@@ -513,13 +529,12 @@ function setupJourney() {
       fixMission = e.target.closest('[data-fix-mission]')?.dataset.fixMission;
     if (
       mutate(() => {
-        active = index;
-        selectedB = selectedF = selectedR = null;
-        bulkWalls.clear();
-        editorOpen = false;
+        selectProject(index);
+        untickWalls();
+        closeEditor();
         resetOpening();
         const s = journeySummary(projects[index]);
-        view = fixMission ? 'mission' : s.measured ? 'work' : s.at >= 1 ? 'appel' : 'mission';
+        keepView(fixMission ? 'mission' : s.measured ? 'work' : s.at >= 1 ? 'appel' : 'mission');
         if (view === 'work') setTab('geometry');
       })
     ) {
@@ -530,14 +545,12 @@ function setupJourney() {
   q('#mw-home-new').addEventListener('click', () => {
     if (
       mutate(() => {
-        tab = 'geometry';
-        projects.push(U.project(C, 'Dossier ' + (projects.length + 1)));
-        active = projects.length - 1;
-        selectedB = selectedF = selectedR = null;
-        bulkWalls.clear();
-        editorOpen = false;
+        keepTab('geometry');
+        addProject(U.project(C, 'Dossier ' + (projects.length + 1)));
+        untickWalls();
+        closeEditor();
         resetOpening();
-        view = 'mission';
+        keepView('mission');
       })
     )
       q('#mw-m-ref').focus();

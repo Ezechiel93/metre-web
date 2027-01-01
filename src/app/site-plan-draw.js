@@ -1,7 +1,30 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Plan d'ensemble : dessin du plan, à l'écran et dans le rapport PDF (0.49.0).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt } from './base.js';
+import { placeLabel } from './visit.js';
+import {
+  SP_DOOR,
+  SP_EXT,
+  SP_MARK,
+  SP_PRINT_SMOKE,
+  SP_WALL_DRAW,
+  spBounds,
+  spDone,
+  spExterior,
+  spGrid,
+  spInside,
+  spLabel,
+  spNum,
+  spOpeningGeo,
+  spOpenings,
+  spOverlaps,
+  spSmoke,
+  spVoids,
+} from './site-plan-geometry.js';
+import { sdDrawn } from './shared-doors.js';
+import { ppItems } from './plan-pose.js';
+import { rpDate } from './report.js';
 
 // Dessin du plan (contenu SVG, en mètres), en couches : murs, pièces, portes et fenêtres,
 // noms et surfaces, repères. Chaque élément d'une pièce porte data-sp-of pour suivre le glisser.
@@ -10,7 +33,7 @@
 // étage, apparaît verrouillée au même endroit sur les autres étages qu'elle dessert (repère
 // commun). Rien d'obligatoire :
 // sans escalier relié par le nom de ses niveaux, chaque étage reste un plan à part.
-function spAlign(b, f) {
+export function spAlign(b, f) {
   const ghosts = [];
   for (const s of C.stairLinks(b))
     if (s.floors.includes(f)) {
@@ -61,7 +84,7 @@ function spAlignSvg(fs, opts) {
 const spMarkRadius = (fs) => Math.max(0.28, fs * 1.05);
 // 0.73.1 : le nom se décale au-dessus ou au-dessous d'un repère (départ du feu ou des eaux) qui le
 // cacherait, s'il reste dans la pièce ; sinon il ne bouge pas.
-function spLabelTop(pts, x, top, half, tall, marks, it, rad) {
+export function spLabelTop(pts, x, top, half, tall, marks, it, rad) {
   const own = marks.map((m) => [m.x - it.x, m.y - it.y]),
     gap = 0.05,
     free = (t) =>
@@ -83,7 +106,7 @@ function spLabelTop(pts, x, top, half, tall, marks, it, rad) {
 // 0.73.2 : dans une petite pièce, le nom n'a pas la place de se décaler : le repère rapetisse, puis
 // le texte aussi, puis les m² s'effacent (ils sont dans la fiche). bare = hauteur du nom seul.
 const SP_SMALL = 0.65;
-function spLabelFit(pts, lb, half, tall, bare, marks, it, rad) {
+export function spLabelFit(pts, lb, half, tall, bare, marks, it, rad) {
   const over = (top, h, t, r) =>
     marks.flatMap((m, i) => {
       const mx = m.x - it.x,
@@ -108,7 +131,7 @@ function spLabelFit(pts, lb, half, tall, bare, marks, it, rad) {
   }
   return { top: lb.y - tall / 2, mark: SP_SMALL, text: 1, sub: true, near };
 }
-function sitePlanContent(f, opts = {}) {
+export function sitePlanContent(f, opts = {}) {
   const items = opts.print ? C.planLayout(f) : ppItems(f),
     marks = f.marks || [],
     span = opts.span || Math.max(4, ...[spBounds(items, marks)].map((b) => Math.max(b.w, b.h))),
@@ -418,7 +441,7 @@ function sitePlanContent(f, opts = {}) {
 }
 
 // Page du rapport PDF : un plan par étage dont le plan a été utilisé (pièce placée ou repère).
-function sitePlanUsed(f) {
+export function sitePlanUsed(f) {
   return (f.marks || []).length > 0 || f.rooms.some((r) => r.plan);
 }
 // Cartouche en bas de la page plan (AvG 19/12, sans échelle : « on n'est pas archi ») : tout vient
@@ -441,7 +464,7 @@ function spCartouche(p, place) {
     '</div><div class="rp-site-note">Plan assemblé à partir des relevés de chaque pièce, approximatif et non contractuel.</div>'
   );
 }
-function sitePlanReportPages(p) {
+export function sitePlanReportPages(p) {
   const pages = [];
   for (const b of p.buildings)
     for (const f of b.floors) {

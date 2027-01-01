@@ -1,10 +1,18 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Supports et revêtements appliqués à plusieurs surfaces à la fois.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { esc, message, q, root } from './base.js';
+import { addChoices, bulkWalls, ctx, keepInHistory } from './state.js';
+import { mutate } from './navigation.js';
+import { renderBulk } from './visit-tools.js';
+import { viewMeasure } from './stair-surfaces.js';
 
 const bulkDialog = document.createElement('dialog');
 let pendingBulk = null;
+keepInHistory(
+  () => null,
+  () => (pendingBulk = null),
+);
 function commitBulk(changes) {
   if (
     mutate(() => {
@@ -15,7 +23,7 @@ function commitBulk(changes) {
 }
 
 // Appelée par setupEvents (events.js), une fois Métré déverrouillé.
-function setupBulk() {
+export function setupBulk() {
   bulkDialog.id = 'mw-bulk-dialog';
   bulkDialog.className = 'delete-dialog';
   bulkDialog.setAttribute('aria-labelledby', 'mw-bulk-title');
@@ -101,8 +109,7 @@ function setupBulk() {
       !mutate(() => {
         const s = q('#mw-bulk-support').value.trim(),
           f = q('#mw-bulk-finish').value.trim();
-        if (s && !supports.includes(s) && !builtIn(SUPPORT_BY).has(s)) supports.push(s);
-        if (f && !finishes.includes(f) && !builtIn(FINISH_BY).has(f)) finishes.push(f);
+        addChoices(s, f);
       })
     )
       return;

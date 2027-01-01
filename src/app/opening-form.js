@@ -1,15 +1,22 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Formulaire d'une porte ou d'une fenêtre : saisie, contrôle, enregistrement.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, fmt, message, q } from './base.js';
+import { ctx, editOpeningId, editingOpening, ownDraft } from './state.js';
+import { mutate } from './navigation.js';
+import { openingSlope } from './heights.js';
+import { openingFormIssues, showStepAlert } from './checks.js';
+import { openingText, previewOpening, rememberOpening, resetOpening } from './room.js';
+import { renderOpeningPlan } from './visit-tools.js';
+import { omSelect, omSelected } from './opening-move.js';
 
 // Reprend une ouverture enregistrée dans le formulaire (« Modifier »).
-function editOpening(id) {
+export function editOpening(id) {
   const o = ctx().r.openings.find((x) => x.id === id);
-  editingOpening = o.id;
+  editOpeningId(o.id);
   // 0.63.0 : « Modifier » montre aussi l'ouverture sur le plan (cadre jaune, flèches).
   if (omSelected !== o.id) omSelect(o.id);
-  draftOwner = ctx().r.id;
+  ownDraft(ctx().r.id);
   q('#mw-opening-type').value = o.type;
   q('#mw-opening-wall').value = o.wall;
   ['width', 'height', 'bottom', 'qty'].forEach((k) => (q('#mw-opening-' + k).value = o[k]));
@@ -23,7 +30,7 @@ function editOpening(id) {
   q('#mw-opening-width').focus();
 }
 // Appelée par setupEvents (events.js), une fois Métré déverrouillé.
-function setupOpeningForm() {
+export function setupOpeningForm() {
   q('#mw-opening-wall').addEventListener('change', () =>
     mutate(
       () => rememberOpening(),

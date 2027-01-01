@@ -1,10 +1,31 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Revêtements, supports et actions par surface.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, area, esc, fmt, q, qa } from './base.js';
+import { FINISH_BY, SUPPORT_BY, surfaceFamily } from './finitions.js';
+import {
+  closeEditor,
+  ctx,
+  editorOpen,
+  finishes,
+  openEditor,
+  pickSupport,
+  supportPick,
+  supports,
+  tab,
+  unfoldWalls,
+  wallsOpen,
+  zoneWall,
+} from './state.js';
+import { mutate } from './navigation.js';
+import { requestTab } from './checks.js';
+import { suspBadges } from './diagnostics.js';
+import { padTouch } from './visit.js';
+import { render } from './room.js';
+import { viewMeasure } from './stair-surfaces.js';
 
 // Carnet de chantier : notes et quantités libres de la pièce.
-const ITEM_LABELS = [
+export const ITEM_LABELS = [
   'Plinthes',
   'Joints de fenêtre',
   'Calorifuge',
@@ -16,7 +37,7 @@ const ITEM_LABELS = [
   'Dalles de sol',
   'Protection polyane',
 ];
-const UNIT_NAMES = { 'm²': 'm²', ml: 'ml', u: 'unité', 'm³': 'm³' };
+export const UNIT_NAMES = { 'm²': 'm²', ml: 'ml', u: 'unité', 'm³': 'm³' };
 // Trois listes partagent la même ligne : quantités (items), éléments (avec action) et meubles.
 const SURFACE_CHOICES = [
   ['rien', 'Rien', ' is-none'],
@@ -29,8 +50,8 @@ const SURFACE_CHOICES = [
 ];
 // 0.47.0 (AvG) : en dégât des eaux, on décontamine sous la dépose.
 // 0.54.0 (AvG) : « décontaminer » partout, plus seulement en dégât des eaux.
-const surfaceChoices = () => SURFACE_CHOICES;
-function surfaceCurrent(s) {
+export const surfaceChoices = () => SURFACE_CHOICES;
+export function surfaceCurrent(s) {
   const treated = s.zones.filter((z) => z.treat);
   return !treated.length
     ? 'rien'
@@ -47,8 +68,9 @@ function surfaceCurrent(s) {
 // 0.41.0 (AvG, place) : « Déposer » reste allumé pour une dépose partielle ; dessous, deux
 // petits choix « Tout » / « Une partie ». attr = data-surface-action="clé" data-value ou
 // data-walls-action.
-const choicePressed = (v, current) => v === current || (v === 'deposer' && current === 'mixte');
-function depositSub(current, attr) {
+export const choicePressed = (v, current) =>
+  v === current || (v === 'deposer' && current === 'mixte');
+export function depositSub(current, attr) {
   if (current !== 'deposer' && current !== 'mixte') return '';
   return (
     '<div class="deposit-sub" role="group" aria-label="Déposer">' +
@@ -71,20 +93,20 @@ function depositSub(current, attr) {
   );
 }
 const zoneKey = (z) => (z.support || '') + '\u0001' + (z.finish || '');
-function wallsDiffer(r, wallRows) {
+export function wallsDiffer(r, wallRows) {
   const surfs = wallRows.map((w) => r.surfaces[w.key]);
   if (surfs.some((x) => !x || x.zones.length !== 1)) return true;
   const states = wallRows.map(surfaceCurrent);
   if (states.some((x) => x !== states[0]) || states[0] === 'mixte') return true;
   return surfs.some((x) => zoneKey(x.zones[0]) !== zoneKey(surfs[0].zones[0]));
 }
-function wallsUnfolded(r, wallRows) {
+export function wallsUnfolded(r, wallRows) {
   if (editorOpen && /^wall/.test(zoneWall)) return true;
   if (/^wall/.test(supportPick || '')) return true;
   if (r.id in wallsOpen) return wallsOpen[r.id];
   return wallsDiffer(r, wallRows);
 }
-const PEN =
+export const PEN =
   '<svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5l2 2L5 11H3V9z"/></svg>';
 const CHEVRON =
   '<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
@@ -110,7 +132,7 @@ function supportLabel(zone) {
       CHEVRON,
   };
 }
-function supportButtonHtml(s, key = s.key, label) {
+export function supportButtonHtml(s, key = s.key, label) {
   let l;
   if (label) l = label;
   else if (s.zones.length > 1)
@@ -140,7 +162,7 @@ function supportButtonHtml(s, key = s.key, label) {
     '</button>'
   );
 }
-function allWallsHtml(m, walls, unfold, compact = false) {
+export function allWallsHtml(m, walls, unfold, compact = false) {
   const r = ctx().r;
   const states = walls.map(surfaceCurrent),
     same = states.every((x) => x === states[0]) ? states[0] : null;
@@ -201,14 +223,17 @@ function allWallsHtml(m, walls, unfold, compact = false) {
 // (lettre, m², revêtement, action en pastille de couleur). On touche un mur pour l'ouvrir ;
 // un seul mur ouvert à la fois. Le PC garde le détail complet.
 const wallFocus = {};
-function wallOpenKey(r) {
+export function focusWall(rid, key) {
+  wallFocus[rid] = key;
+}
+export function wallOpenKey(r) {
   if (/^wall/.test(supportPick || '')) return supportPick;
   if (editorOpen && /^wall/.test(zoneWall)) return zoneWall;
   return wallFocus[r.id] || null;
 }
 // 0.60.0 (AvG, lot C piste 1) : une pastille par action, mêmes couleurs partout
 // (gris Rien, bleu Décontaminer, orange Déposer, orange et bleu Déposer + décontaminer).
-const PILLS = {
+export const PILLS = {
   rien: ['is-none', 'Rien'],
   nettoyer: ['is-clean', 'Décontaminer'],
   deposer: ['is-remove', 'Déposer'],
@@ -224,7 +249,7 @@ function wallPill(r, s) {
 }
 // Sur la tablette debout, l'action se lit sur la pastille ; la toucher ouvre la feuille de
 // choix (#mw-act-sheet, visit.js).
-function actPillHtml(key, name, [cls, text]) {
+export function actPillHtml(key, name, [cls, text]) {
   return (
     '<button type="button" class="wall-pill act-pill cursor-interaction ' +
     cls +
@@ -239,7 +264,7 @@ function actPillHtml(key, name, [cls, text]) {
     '<i class="chev" aria-hidden="true"></i></button>'
   );
 }
-function wallRowHtml(r, s, open = false) {
+export function wallRowHtml(r, s, open = false) {
   const todo = s.zones.some((z) => z.treat && !z.finish),
     desc =
       s.zones.length === 1
@@ -280,7 +305,7 @@ function wallRowHtml(r, s, open = false) {
   );
 }
 // Petite liste sous le bouton : revêtements puis supports courants de la surface.
-function renderSupportPop(r, m) {
+export function renderSupportPop(r, m) {
   let pop = q('#mw-support-pop');
   if (!pop) {
     pop = document.createElement('div');
@@ -360,7 +385,7 @@ function renderSupportPop(r, m) {
   pop.style.top = Math.round(b.bottom - pane.top + 6) + 'px';
   pop.style.right = Math.max(0, Math.round(pane.right - b.right)) + 'px';
 }
-function surfaceActionHtml(s, compact = false) {
+export function surfaceActionHtml(s, compact = false) {
   const treated = s.zones.filter((z) => z.treat);
   // 0.8.0 : une ligne par surface, « Rien » remplace la case à cocher.
   const current = surfaceCurrent(s);
@@ -441,7 +466,7 @@ function parsePart(text) {
   if (!(l > 0 && l <= 100000) || (h !== null && !(h > 0 && h <= 100000))) return null;
   return { l, h };
 }
-const LISTS = {
+export const LISTS = {
   items: { labels: 'mw-item-labels', name: 'quantité', max: 100 },
   elements: { labels: 'mw-element-labels', name: 'élément', max: 100 },
   meubles: { labels: 'mw-meuble-labels', name: 'meuble', max: 100 },
@@ -462,7 +487,7 @@ function applySupportPick(field, value) {
     }
   });
 }
-function setSurfaceAction(key, value) {
+export function setSurfaceAction(key, value) {
   mutate(() => {
     const surf = ctx().r.surfaces[key];
     if (!surf) return;
@@ -500,7 +525,7 @@ function surfacePartsClick(e) {
 }
 
 // Une action pour tous les murs de la pièce (bouton « Murs » ou feuille de choix).
-function setWallsAction(v) {
+export function setWallsAction(v) {
   mutate(() => {
     for (const k of wallKeys()) {
       const surf = ctx().r.surfaces[k];
@@ -514,7 +539,7 @@ function setWallsAction(v) {
   });
   // Les portions se saisissent mur par mur : on déplie et on va sur le premier.
   if (v === 'mixte') {
-    wallsOpen[ctx().r.id] = true;
+    unfoldWalls(ctx().r.id, true);
     wallFocus[ctx().r.id] = wallKeys()[0];
     render();
     q('#mw-surfaces [data-parts^="wall"] [data-part]')?.focus();
@@ -522,23 +547,23 @@ function setWallsAction(v) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupSupports() {
+export function setupSupports() {
   q('#mw-surfaces').addEventListener('click', (e) => {
     if (e.target.closest('[data-walls-toggle]')) {
       const r = ctx().r;
       const rows = viewMeasure(r).rows.filter((x) => /^wall/.test(x.key));
-      wallsOpen[r.id] = !wallsUnfolded(r, rows);
+      unfoldWalls(r.id, !wallsUnfolded(r, rows));
       if (!wallsOpen[r.id]) {
-        if (/^wall/.test(supportPick || '')) supportPick = null;
-        if (/^wall/.test(zoneWall)) editorOpen = false;
+        if (/^wall/.test(supportPick || '')) pickSupport(null);
+        if (/^wall/.test(zoneWall)) closeEditor();
       }
       return render();
     }
     const openWall = e.target.closest('[data-wall-open]');
     if (openWall) {
       const r = ctx().r;
-      supportPick = null;
-      editorOpen = false;
+      pickSupport(null);
+      closeEditor();
       wallFocus[r.id] = openWall.dataset.wallOpen;
       render();
       q('#mw-surfaces [data-surface-key="' + openWall.dataset.wallOpen + '"]')?.scrollIntoView({
@@ -549,8 +574,8 @@ function setupSupports() {
     const closeWall = e.target.closest('[data-wall-close]');
     if (closeWall) {
       const r = ctx().r;
-      if (/^wall/.test(supportPick || '')) supportPick = null;
-      if (/^wall/.test(zoneWall)) editorOpen = false;
+      if (/^wall/.test(supportPick || '')) pickSupport(null);
+      if (/^wall/.test(zoneWall)) closeEditor();
       wallFocus[r.id] = null;
       return render();
     }
@@ -561,15 +586,14 @@ function setupSupports() {
       const keys = key === 'walls' ? wallKeys() : [key];
       // Plusieurs revêtements sur un mur : on ouvre l'éditeur détaillé, comme avant.
       if (keys.every((k) => r.surfaces[k]?.zones.length !== 1)) {
-        supportPick = null;
-        if (key === 'walls') wallsOpen[r.id] = true;
+        pickSupport(null);
+        if (key === 'walls') unfoldWalls(r.id, true);
         else {
-          zoneWall = key;
-          editorOpen = true;
+          openEditor(key);
         }
         return render();
       }
-      supportPick = supportPick === key ? null : key;
+      pickSupport(supportPick === key ? null : key);
       return render();
     }
     const all = e.target.closest('[data-walls-action]');
@@ -587,7 +611,7 @@ function setupSupports() {
     if (d.pickFinish !== undefined) return applySupportPick('finish', d.pickFinish);
     if (d.pickSupport !== undefined) return applySupportPick('support', d.pickSupport);
     const key = supportPick;
-    supportPick = null;
+    pickSupport(null);
     if (d.pickOther !== undefined && key === 'walls') {
       render();
       const bulk = q('#mw-bulk-details');
@@ -598,8 +622,7 @@ function setupSupports() {
       return;
     }
     if (d.pickOther !== undefined || d.pickBands !== undefined) {
-      zoneWall = key;
-      editorOpen = true;
+      openEditor(key);
       render();
       if (d.pickBands !== undefined) q('#mw-zone-add')?.click();
       // Au doigt, la liste s'affiche sous le champ : pas de clavier tant qu'on n'écrit pas.
@@ -614,13 +637,13 @@ function setupSupports() {
   document.addEventListener('click', (e) => {
     if (!supportPick || !document.contains(e.target)) return;
     if (e.target.closest('#mw-support-pop, [data-support-pick], [data-plan-finish]')) return;
-    supportPick = null;
+    pickSupport(null);
     render();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !supportPick) return;
     const key = supportPick;
-    supportPick = null;
+    pickSupport(null);
     render();
     q('#mw-surfaces [data-support-pick="' + key + '"]')?.focus();
   });

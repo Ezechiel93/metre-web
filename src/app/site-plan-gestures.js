@@ -1,11 +1,68 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Plan d'ensemble : glisser, recoller, tourner, boutons et zoom (0.49.0).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, message, root } from './base.js';
+import { ctx } from './state.js';
+import { mutate, navigate } from './navigation.js';
+import { placeLabel } from './visit.js';
+import { render } from './room.js';
+import { spNum, spOpeningGeo, spRound } from './site-plan-geometry.js';
+import { spAlign } from './site-plan-draw.js';
+import {
+  keepSitePlan,
+  openSitePlan,
+  renderSitePlan,
+  sitePlan,
+  sitePlanDialog,
+  spFit,
+  spFloor,
+  spNote,
+  spOpApply,
+  spOpFind,
+  spOpSelect,
+  spOpTwin,
+  spOpWalls,
+  spPoint,
+  spSetViewBox,
+  spSvg,
+  spWallIndex,
+  spZoom,
+} from './site-plan.js';
+import {
+  sdCreate,
+  sdDoors,
+  sdDoubleClick,
+  sdJoin,
+  sdNeighbour,
+  sdOtherSide,
+  sdPairs,
+  sdRefresh,
+  sdSnap,
+  sdUndoCreate,
+  sdWidth,
+} from './shared-doors.js';
+import {
+  ppAdd,
+  ppAlong,
+  ppAround,
+  ppAt,
+  ppChange,
+  ppItems,
+  ppNear,
+  ppRemove,
+  ppRestart,
+  ppRound,
+  ppRows,
+  ppTurned,
+  ppUndo,
+  ppWaiting,
+  ppWallAt,
+} from './plan-pose.js';
+import { omNearest, omSpanPoints, omStart } from './opening-move.js';
 
 // Enregistre la place d'une pièce. Étage affiché en rangées (voir ppRows) : les autres pièces
 // gardent la place où elles étaient rangées (elles ne sautent pas ailleurs).
-function spPlace(f, rid, place) {
+export function spPlace(f, rid, place) {
   const links = C.stairLinks(ctx().b),
     before = C.planLayout(f).find((x) => x.r.id === rid);
   return ppChange(() => {
@@ -42,7 +99,7 @@ function spShiftLinked(links, f, r, dx, dy) {
 }
 // Murs horizontaux (axis 1) et verticaux (axis 0) d'un contour : position, étendue, et côté
 // extérieur (+1 vers la droite ou le bas).
-function spFaces(points, ox, oy) {
+export function spFaces(points, ox, oy) {
   const turn = points.reduce((s, a, i) => {
     const b = points[(i + 1) % points.length];
     return s + a[0] * b[1] - b[0] * a[1];
@@ -407,7 +464,7 @@ function spClick(e) {
     return;
   }
   if (d.spFloor) {
-    sitePlan = {
+    keepSitePlan({
       ...sitePlan,
       fid: d.spFloor,
       sel: null,
@@ -415,7 +472,7 @@ function spClick(e) {
       op: null,
       arm: null,
       wall: null,
-    };
+    });
     sitePlan.rows = ppRows(spFloor());
     spFit(spFloor());
     renderSitePlan();
@@ -558,7 +615,7 @@ function spClick(e) {
     navigate(b.id, f.id, d.spOpen);
   }
 }
-function setupSitePlan() {
+export function setupSitePlan() {
   sitePlanDialog.id = 'mw-site-plan';
   sitePlanDialog.className = 'site-plan-dialog';
   sitePlanDialog.setAttribute('aria-label', 'Plan d’ensemble');
@@ -578,7 +635,7 @@ function setupSitePlan() {
     { passive: false },
   );
   sitePlanDialog.addEventListener('close', () => {
-    sitePlan = null;
+    keepSitePlan(null);
     spGesture = null;
     spPointers.clear();
   });

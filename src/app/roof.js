@@ -1,8 +1,13 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Pièce sous le toit (0.80.0) : trois hauteurs donnent rampants, murs bas et pignons ; fenêtres
 // de toit déduites de leur pan. Calculs dans src/core.js (roofShape, roofWindows).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt, q, refreshIcons, root, trashBtn } from './base.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { ceilingEditor, heightEditor } from './heights.js';
+import { padField } from './visit.js';
+import { refreshMeasurements } from './room.js';
 
 const roofEditor = document.createElement('details'),
   roofBox = document.createElement('div');
@@ -108,7 +113,7 @@ function roofSketch(r, k, s) {
     '</svg>'
   );
 }
-function renderRoof(r) {
+export function renderRoof(r) {
   const possible = roofReady(r),
     k = C.roofOf(r),
     // Plafond relevé pan par pan (ancienne saisie, ou pièce qui n'est pas un rectangle).
@@ -225,7 +230,7 @@ const roofWindowText = (r, x) =>
           ? ', déduits en dépose seulement'
           : ' déduits du plafond')
     : 'Hauteur prise le long de la pente. Rien n’est déduit tant qu’il manque une mesure.';
-function renderRoofWindows(r) {
+export function renderRoofWindows(r) {
   const panels = C.ceilingPanels(r),
     list = C.roofWindows(r);
   roofBox.hidden = !panels.length;
@@ -283,7 +288,7 @@ function renderRoofWindows(r) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupRoof() {
+export function setupRoof() {
   roofEditor.id = 'mw-roof-details';
   roofEditor.className = 'advanced';
   roofEditor.innerHTML =
@@ -384,3 +389,5 @@ function setupRoof() {
     }, refreshMeasurements);
   });
 }
+
+export { roofEditor, roofSlopesOpen };

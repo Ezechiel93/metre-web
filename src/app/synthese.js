@@ -1,7 +1,5 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Page 1 « Synthèse » du rapport de visite et fenêtre « Pour qui ? » (0.54.0, AvG 19/12).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
 //
 // Une page lisible en 30 secondes, adaptée au destinataire : Expert (précis et chiffré),
 // Bailleur / syndic (où, quoi, et ensuite ?), Assuré / occupant (en mots simples). Tout vient
@@ -9,13 +7,30 @@
 // reste modifiable ; les photos clés sont celles marquées ★ pendant la visite. Aucun prix.
 // Le reste du rapport (détail du dossier, plan d'ensemble, fiches pièce, bilan) ne change pas.
 
+import { C, esc, fmt, message, root } from './base.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { SP_MARK, SP_PRINT_SMOKE, spBounds, spNum } from './site-plan-geometry.js';
+import { sitePlanContent, sitePlanUsed } from './site-plan-draw.js';
+import { lowerFirst } from './bureau.js';
+import { PH, photoPdfImg, photoTagLabel } from './photos.js';
+import {
+  attentionItems,
+  exportReport,
+  reportRooms,
+  rpDate,
+  rpDeblais,
+  rpFamily,
+  rpM2,
+} from './report.js';
+
 const RP_AUDIENCES = [
   ['expert', 'Expert', 'Précis et chiffré : m² par pièce, méthode'],
   ['bailleur', 'Bailleur / syndic', 'Où, quoi, conditions, prochaines étapes'],
   ['assure', 'Assuré / occupant', 'En mots simples, ce qu’il doit prévoir'],
 ];
 const RP_FOR_KEY = 'metre-rapport-pour';
-const RP_FAM_WORD = { floor: 'sol', walls: 'murs', ceiling: 'plafond' };
+export const RP_FAM_WORD = { floor: 'sol', walls: 'murs', ceiling: 'plafond' };
 const rpForDialog = document.createElement('dialog');
 let rpFor = null; // { list: [...], done: [...] } pendant que la fenêtre est ouverte
 
@@ -37,13 +52,13 @@ function rpForSet(list) {
     // stockage indisponible : le choix vaut pour cette fois
   }
 }
-const rpAudienceLabel = (k) => (RP_AUDIENCES.find(([a]) => a === k) || RP_AUDIENCES[0])[1];
+export const rpAudienceLabel = (k) => (RP_AUDIENCES.find(([a]) => a === k) || RP_AUDIENCES[0])[1];
 const rpList = (names) =>
   names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' et ' + names.at(-1);
 const rpPlural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 
 // Enfumage le plus fort d'une pièce (cage d'escalier : par niveau).
-function synthSmoke(r) {
+export function synthSmoke(r) {
   if (r.shape === 'stair')
     return r.stair.levels.reduce(
       (a, lv) => (Number.isInteger(lv.smoke) && lv.smoke > (a ?? -1) ? lv.smoke : a),
@@ -54,7 +69,7 @@ function synthSmoke(r) {
 
 // Somme d'une liste de lignes par famille : c = à décontaminer, r = à déposer (cu / ru : une
 // quantité est à confirmer ; cn / rn : nombre de lignes).
-function synthSums(lines) {
+export function synthSums(lines) {
   const sums = {};
   for (const fam of ['floor', 'walls', 'ceiling'])
     sums[fam] = { c: 0, r: 0, cu: false, ru: false, cn: 0, rn: 0 };
@@ -216,7 +231,7 @@ function synthBriefText(lines) {
 }
 // « En bref » saisi à la main : remplace le texte automatique dans les trois versions.
 // 0.81.0 (AvG 28/12) : plan d'ensemble dans le PDF, oui ou non ; choix gardé avec le dossier.
-const rpPlanOn = (p) => p.synthese?.plan !== false;
+export const rpPlanOn = (p) => p.synthese?.plan !== false;
 const rpPlanMade = (p) => p.buildings.some((b) => b.floors.some(sitePlanUsed));
 function saveSynthese(p, bref, plan) {
   const next = { ...(bref ? { bref } : {}), ...(plan ? {} : { plan: false }) };
@@ -332,8 +347,8 @@ function synthPlan(p, d) {
 // totaux ; page 2 = surfaces par pièce, « À déposer » puis « À décontaminer » par étage, en m²
 // nets. L'enfumage est écrit sans couleur (le plan a les siennes). Sol, murs et plafond ne sont
 // jamais mélangés ; les quantités à confirmer ne sont pas comptées dans les totaux.
-const SYNTH_FAMS = ['floor', 'walls', 'ceiling'];
-const synthNum = (v) => esc(fmt(Math.round(v * 100) / 100)) + ' m²';
+export const SYNTH_FAMS = ['floor', 'walls', 'ceiling'];
+export const synthNum = (v) => esc(fmt(Math.round(v * 100) / 100)) + ' m²';
 function synthTotals(d, list = d.touched) {
   const tot = synthSums([]),
     unknown = new Set();
@@ -379,7 +394,7 @@ function synthBand(items) {
   );
 }
 // Un cadre par partie de la page 1, avec son titre.
-const synthFrame = (cls, title, body) =>
+export const synthFrame = (cls, title, body) =>
   body ? '<div class="rp-frame ' + cls + '"><h2>' + esc(title) + '</h2>' + body + '</div>' : '';
 function synthContext(p, d, sinistre) {
   // « En bref » saisi à la main garde sa place.
@@ -432,7 +447,7 @@ function synthTotalsHtml(d) {
   );
 }
 // Un cadre de la page « Surfaces par pièce », repris par le bilan : même modèle, mêmes colonnes.
-function synthTable(k, title, body, stair) {
+export function synthTable(k, title, body, stair) {
   return (
     '<table class="rp-syn-table is-' +
     k +
@@ -448,7 +463,7 @@ function synthTable(k, title, body, stair) {
     '</tbody></table>'
   );
 }
-function synthTotalRows(tot, any) {
+export function synthTotalRows(tot, any) {
   const row = (k, label) =>
     any(k)
       ? '<tr class="rp-syn-total is-' +
@@ -617,14 +632,14 @@ function synthTables(d) {
   );
 }
 
-const RP_HOW = (p) =>
+export const RP_HOW = (p) =>
   '<p class="rp-syn-method"><b>Méthode :</b> mesures prises sur place, pièce par pièce · ' +
   (C.bpuVpp(p)
     ? 'BPU IMH : murs à décontaminer = longueur × hauteur, ouvertures comptées (vide pour plein) ; murs à déposer = ouvertures déduites'
     : 'murs nets = longueur × hauteur − ouvertures') +
   ' (détail mur par mur dans chaque fiche) · enfumage noté sur 5 niveaux, d’aucun à très fort.</p>';
 // Sous-titre des tableaux de m² : ce qui est compté, selon le BPU.
-const rpAreaText = (p, plain) =>
+export const rpAreaText = (p, plain) =>
   C.bpuVpp(p) ? 'm², décontamination en vide pour plein (BPU IMH)' : plain;
 
 // Prochaines étapes (Bailleur) : déduites des points d'attention, sans prix ni délai.
@@ -688,7 +703,7 @@ function synthRoomSentence(x) {
   return 'Pièce enfumée : à voir sur place.';
 }
 
-function synthHead(title, d, sub) {
+export function synthHead(title, d, sub) {
   const m = d.mission,
     rdv = d.appel.rdv ? rpDate(d.appel.rdv) : '';
   return (
@@ -715,7 +730,7 @@ function synthIds(d, cells) {
     : '';
 }
 // Intitulé au-dessus, valeur dessous, quatre par ligne.
-const synthCells = (cells) =>
+export const synthCells = (cells) =>
   cells.length
     ? '<div class="rp-syn-file">' +
       cells
@@ -724,7 +739,7 @@ const synthCells = (cells) =>
       '</div>'
     : '';
 // Mission, appel client et notes (Expert) : un seul cadre, en fin de rapport.
-const synthFile = (rows, notes) =>
+export const synthFile = (rows, notes) =>
   synthFrame(
     'is-file',
     'Le dossier',
@@ -786,7 +801,7 @@ function synthPlanned(d) {
 }
 // Début du rapport : même modèle pour les trois destinataires (0.76.0). Page 1 = points
 // d'attention, sinistre, grand plan, puis ce qui compte pour le lecteur ; ensuite les surfaces.
-function synthesisPage(p, rooms, surfaceLines, audience) {
+export function synthesisPage(p, rooms, surfaceLines, audience) {
   const d = synthData(p, rooms, surfaceLines),
     plan = synthPlan(p, d),
     floor = synthPlanFloor(p, d)?.name,
@@ -863,7 +878,7 @@ function rpForBriefAuto(p) {
   );
   return { d, text: synthBriefText(synthBrief(d)) };
 }
-function openReportFor() {
+export function openReportFor() {
   const { p } = ctx();
   if (!p) return;
   rpFor = { list: rpForGet(), done: [] };
@@ -1024,7 +1039,7 @@ async function runReportFor() {
   await exportReport('report', k);
 }
 
-function setupSynthese() {
+export function setupSynthese() {
   rpForDialog.id = 'mw-rp-for-dialog';
   rpForDialog.className = 'delete-dialog rp-for-dialog';
   rpForDialog.setAttribute('aria-labelledby', 'mw-rp-for-title');

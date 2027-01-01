@@ -1,7 +1,21 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Cage d'escalier : les blocs de la carte d'un niveau (marches, paliers, murs, ouvertures…).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt, trashBtn } from './base.js';
+import { SMOKE_CLASS, narrow } from './visit.js';
+import { PEN } from './supports.js';
+import { STAIR_MODEL_LABEL, stairSketchSvg } from './stair-schema.js';
+import {
+  stDrawOn,
+  stM2,
+  stMl,
+  stNum,
+  stairDismissed,
+  stairDrawing,
+  stairLevelFilled,
+  stairNaming,
+  stairOpen,
+} from './stair.js';
 
 // v : valeurs communes préparées par renderStair (stair.js).
 const stAcc = (key, icon, title, value, body) =>
@@ -74,7 +88,7 @@ const stSelect = (field, i, value, opts, label, head) =>
     )
     .join('') +
   '</select></td>';
-function stairSameHtml(v) {
+export function stairSameHtml(v) {
   const { s, lv, prev } = v;
   return !stairLevelFilled(s, lv) &&
     prev &&
@@ -87,7 +101,7 @@ function stairSameHtml(v) {
         '">Oui, recopier</button><button type="button" class="quiet cursor-interaction" data-st-nocopy>Non</button></div>'
     : '';
 }
-function stairSmokeHtml(v) {
+export function stairSmokeHtml(v) {
   const { lv, smokeOn } = v;
   return smokeOn
     ? '<div class="st-smoke" role="group" aria-label="Enfumage ' +
@@ -110,7 +124,7 @@ function stairSmokeHtml(v) {
         '</div>'
     : '';
 }
-function stairStepsHtml(v) {
+export function stairStepsHtml(v) {
   const { s, flight, fx, touch, none } = v;
   return flight
     ? stAcc(
@@ -134,7 +148,7 @@ function stairStepsHtml(v) {
       )
     : '';
 }
-function stairStrayHtml(v) {
+export function stairStrayHtml(v) {
   const { s, lv, x } = v;
   // Marches restées au niveau du haut (relevé d'avant 0.77.0) : comptées, donc montrées.
   const top = s.levels.at(-1);
@@ -149,7 +163,7 @@ function stairStrayHtml(v) {
       )
     : '';
 }
-function stairLandingHtml(v) {
+export function stairLandingHtml(v) {
   const { lv, x, touch, none } = v;
   const landings = lv.landings || [];
   return stAcc(
@@ -181,7 +195,7 @@ function stairLandingHtml(v) {
         : ''),
   );
 }
-function stairWallsHtml(v) {
+export function stairWallsHtml(v) {
   const { lv, x, touch, none } = v;
   const walls = lv.walls || [];
   return stAcc(
@@ -231,7 +245,7 @@ function stairWallsHtml(v) {
       '<p class="field-help">Hauteur prise au milieu du mur (rampant compris). Les lettres sont celles du schéma.</p>',
   );
 }
-function stairOpeningsHtml(v) {
+export function stairOpeningsHtml(v) {
   const { lv, x, touch } = v;
   const walls = lv.walls || [];
   const opens = lv.openings || [];
@@ -296,7 +310,7 @@ function stairOpeningsHtml(v) {
       'La surface est retirée du mur choisi.</p>',
   );
 }
-function stairGuardHtml(v) {
+export function stairGuardHtml(v) {
   const { lv, x, none } = v;
   return stAcc(
     'guard',
@@ -311,7 +325,7 @@ function stairGuardHtml(v) {
       '</div>',
   );
 }
-function stairNoteHtml(v) {
+export function stairNoteHtml(v) {
   const { lv, touch } = v;
   return stAcc(
     'note',
@@ -339,7 +353,7 @@ function stairLevelButtons({ s }) {
 }
 // Nom du niveau, ajout de l'autre côté, suppression : « ··· » sur le PC, une ligne « Options
 // du niveau » sur la tablette (le nom se change avec « Renommer »).
-function stairHeadHtml(v) {
+export function stairHeadHtml(v) {
   const { lv, order, pos, smokeOn, touch } = v;
   const nameInput = '<input data-st="name" maxlength="40" value="' + esc(lv.name) + '"',
     levelButtons = stairLevelButtons(v).buttons;
@@ -375,7 +389,7 @@ function stairHeadHtml(v) {
         levelButtons +
         '</div></details></div>';
 }
-function stairOptionsHtml(v) {
+export function stairOptionsHtml(v) {
   const { s, touch } = v;
   const { otherSide, buttons } = stairLevelButtons(v);
   return touch
@@ -388,7 +402,7 @@ function stairOptionsHtml(v) {
       )
     : '';
 }
-function stairSettingsHtml(v) {
+export function stairSettingsHtml(v) {
   const { s, touch } = v;
   const settingsText =
       fmt(s.perStep) +
@@ -408,7 +422,7 @@ function stairSettingsHtml(v) {
         settingsBody +
         '</details>';
 }
-function stairSchemaHtml({ r, s, touch }) {
+export function stairSchemaHtml({ r, s, touch }) {
   return (
     '<details class="st-acc st-schema"' +
     (stairOpen === 'schema' ? ' open' : '') +
@@ -449,7 +463,7 @@ function stairSchemaHtml({ r, s, touch }) {
   );
 }
 // Photos rangées à ce niveau, et bouton vers le niveau suivant.
-function stairFootHtml(v) {
+export function stairFootHtml(v) {
   const { s, lv, next, photos, touch } = v;
   const nextBtn = next
     ? '<button type="button" class="primary st-next cursor-interaction" data-st-go="' +

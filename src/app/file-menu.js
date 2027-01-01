@@ -1,10 +1,15 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Menu Fichier : thème, sécurité, reprise d'une sauvegarde, nouveau dossier.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, U, message, q } from './base.js';
+import { addProject, closeEditor, keepTab, projects, untickWalls } from './state.js';
+import { mutate } from './navigation.js';
+import { darkQuery, effectiveTheme, renderTheme } from './visit.js';
+import { resetOpening } from './room.js';
+import { importBackup } from './backup.js';
 
 // Appelée par setupEvents (events.js), une fois Métré déverrouillé.
-function setupFileMenu() {
+export function setupFileMenu() {
   // 0.58.0 (lot A) : « Enregistrer maintenant » retiré (l'enregistrement est automatique) ;
   // Clair / Sombre retirés du menu (bouton lune / soleil) : reste le choix automatique.
   q('#mw-theme-auto').addEventListener('click', () => {
@@ -48,12 +53,10 @@ function setupFileMenu() {
   q('#mw-new').addEventListener('click', () => {
     if (
       !mutate(() => {
-        tab = 'geometry';
-        projects.push(U.project(C, 'Dossier ' + (projects.length + 1)));
-        active = projects.length - 1;
-        selectedB = selectedF = selectedR = null;
-        bulkWalls.clear();
-        editorOpen = false;
+        keepTab('geometry');
+        addProject(U.project(C, 'Dossier ' + (projects.length + 1)));
+        untickWalls();
+        closeEditor();
         resetOpening();
       })
     )

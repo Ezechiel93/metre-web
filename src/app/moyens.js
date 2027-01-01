@@ -2,11 +2,15 @@
 // Moyens à prévoir (0.73.0, AvG 26/12) : personnes, jours, matériel, pour préparer le devis.
 // Saisis en fin de visite (« Avant de quitter le chantier »), rappelés et corrigés au Bureau.
 // Estimation interne : jamais dans le rapport PDF ni les CSV. Rien d'obligatoire.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, root } from './base.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { leave } from './checks.js';
+import { lowerFirst } from './bureau.js';
 
 const moyensDialog = document.createElement('dialog');
-const joursText = (n) => String(n).replace('.', ',') + (n >= 2 ? ' jours' : ' jour');
+export const joursText = (n) => String(n).replace('.', ',') + (n >= 2 ? ' jours' : ' jour');
 // Résumé court de la ligne repliée : « 2 pers. · 3 jours · 2 matériels ».
 function moyensShort(m) {
   const n = m.materiel.length;
@@ -19,7 +23,7 @@ function moyensShort(m) {
     .join(' · ');
 }
 // Texte complet, pour la ligne « À prévoir au devis » du Bureau.
-function moyensText(m) {
+export function moyensText(m) {
   return [
     m.personnes && m.personnes + ' personne' + (m.personnes > 1 ? 's' : ''),
     m.jours && joursText(m.jours),
@@ -70,7 +74,7 @@ function moyensFieldsHtml(m) {
 const moyensValueHtml = (m) =>
   C.moyensEmpty(m) ? 'facultatif' : '<b>' + esc(moyensShort(m)) + '</b>';
 // Ligne repliée de la fenêtre « Avant de quitter le chantier ».
-function moyensFoldHtml(p) {
+export function moyensFoldHtml(p) {
   const m = C.moyensOf(p);
   return (
     '<details class="fold moyens-fold"><summary class="cursor-interaction"><span class="fold-t">Moyens à prévoir</span><span class="fold-v" data-moyens-value>' +
@@ -80,7 +84,7 @@ function moyensFoldHtml(p) {
     '</div></details>'
   );
 }
-function openMoyens() {
+export function openMoyens() {
   const { p } = ctx();
   if (!p) return;
   moyensDialog.innerHTML =
@@ -153,7 +157,7 @@ function moyensKey(e) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupMoyens() {
+export function setupMoyens() {
   moyensDialog.id = 'mw-moyens-dialog';
   moyensDialog.className = 'delete-dialog leave-dialog';
   moyensDialog.setAttribute('aria-labelledby', 'mw-moyens-title');

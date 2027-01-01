@@ -1,27 +1,50 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Cage d'escalier : enfumage, recopie d'un niveau, dessin au doigt, champs et boutons.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, q, root } from './base.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { SMOKE_CLASS, actSheet, closeSheets, fillSheet } from './visit.js';
+import { strokePath } from './stair-schema.js';
+import {
+  drawStair,
+  holdStairStroke,
+  nameStair,
+  openStairPart,
+  renderStair,
+  stDrawOn,
+  stLevel,
+  stairBox,
+  stairDismissed,
+  stairDrawing,
+  stairLevelFilled,
+  stairNaming,
+  stairOpen,
+  stairSketchKept,
+  stairStroke,
+} from './stair.js';
+import { copySurface, goStairLevel, removeStairLevel, removeStairWall } from './stair-surfaces.js';
 
 // Feuille « Enfumage R+1 » (tablette debout) : même feuille du bas que les surfaces.
 function openStairSmoke() {
   const lv = stLevel(ctx().r);
-  actSheet.innerHTML =
+  fillSheet(
     '<div class="sheet-head"><b>Enfumage ' +
-    esc(lv.name) +
-    '</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
-    C.ENFUMAGE.map(
-      (v, i) =>
-        '<button type="button" class="act-opt st-smoke-opt ' +
-        SMOKE_CLASS[i] +
-        ' cursor-interaction" data-st-smoke="' +
-        i +
-        '" aria-pressed="' +
-        (lv.smoke === i) +
-        '"><span class="act-dot" aria-hidden="true"></span>' +
-        v +
-        '</button>',
-    ).join('');
+      esc(lv.name) +
+      '</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
+      C.ENFUMAGE.map(
+        (v, i) =>
+          '<button type="button" class="act-opt st-smoke-opt ' +
+          SMOKE_CLASS[i] +
+          ' cursor-interaction" data-st-smoke="' +
+          i +
+          '" aria-pressed="' +
+          (lv.smoke === i) +
+          '"><span class="act-dot" aria-hidden="true"></span>' +
+          v +
+          '</button>',
+      ).join(''),
+  );
   closeSheets();
   root.classList.add('act-open');
 }
@@ -74,7 +97,7 @@ function stairPoint(e) {
     Math.round(((e.clientY - rect.top) / rect.height) * 2450) / 10,
   ];
 }
-function setupStair() {
+export function setupStair() {
   stairBox.id = 'mw-stair';
   stairBox.className = 'stair-editor';
   stairBox.hidden = true;
@@ -87,7 +110,7 @@ function setupStair() {
     const d = sum?.parentElement;
     if (!d?.dataset?.stAcc || !stairBox.contains(d)) return;
     e.preventDefault();
-    stairOpen = stairOpen === d.dataset.stAcc ? '' : d.dataset.stAcc;
+    openStairPart(stairOpen === d.dataset.stAcc ? '' : d.dataset.stAcc);
     stairBox
       .querySelectorAll('[data-st-acc]')
       .forEach((n) => (n.open = n.dataset.stAcc === stairOpen));
@@ -136,7 +159,7 @@ function setupStair() {
         const name = n.value.trim().slice(0, 40);
         if (!name) throw Error('Le niveau garde un nom (ex. RDC, R+1).');
         lv.name = name;
-        stairNaming = false;
+        nameStair(false);
       }
     });
   });
@@ -153,7 +176,7 @@ function setupStair() {
     if (d.stSmoke !== undefined) return setStairSmoke(+d.stSmoke);
     if (d.stSmokeOpen !== undefined) return openStairSmoke();
     if (d.stRename !== undefined) {
-      stairNaming = true;
+      nameStair(true);
       renderStair(r0());
       return;
     }
@@ -180,7 +203,9 @@ function setupStair() {
           if (lv.openings.length < C.MAX_STAIR_OPENINGS)
             lv.openings.push({ type: 'Porte palière', wall: 0, n: 1, w: null, h: null });
         }
-        stairOpen = d.stAdd === 'wall' ? 'walls' : d.stAdd === 'opening' ? 'openings' : 'landing';
+        openStairPart(
+          d.stAdd === 'wall' ? 'walls' : d.stAdd === 'opening' ? 'openings' : 'landing',
+        );
       });
     if (d.stDel)
       return mutate(() => {
@@ -215,8 +240,8 @@ function setupStair() {
       return mutate(() => removeStairLevel(lv));
     }
     if (d.stDraw !== undefined) {
-      stairDrawing = !stairDrawing;
-      if (stairDrawing) stairOpen = 'schema';
+      drawStair(!stairDrawing);
+      if (stairDrawing) openStairPart('schema');
       renderStair(r0());
       return;
     }
@@ -232,7 +257,7 @@ function setupStair() {
   // Fin de « Renommer » : on quitte le champ, le nom revient.
   stairBox.addEventListener('focusout', (e) => {
     if (!stairNaming || e.target.dataset.st !== 'name' || !e.target.isConnected) return;
-    stairNaming = false;
+    nameStair(false);
     setTimeout(() => ctx().r?.shape === 'stair' && renderStair(ctx().r), 0);
   });
   stairBox.addEventListener('keydown', (e) => {
@@ -242,7 +267,7 @@ function setupStair() {
   stairBox.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#mw-stair-sketch') || !stDrawOn(ctx().r)) return;
     e.preventDefault();
-    stairStroke = { pts: stairPoint(e), id: e.pointerId };
+    holdStairStroke({ pts: stairPoint(e), id: e.pointerId });
     e.target.closest('svg').setPointerCapture?.(e.pointerId);
     const g = q('#mw-stair-sketch .st-strokes');
     g.insertAdjacentHTML('beforeend', '<path class="is-live" d=""/>');
@@ -259,7 +284,7 @@ function setupStair() {
   const end = (e) => {
     if (!stairStroke || e.pointerId !== stairStroke.id) return;
     const pts = stairStroke.pts;
-    stairStroke = null;
+    holdStairStroke(null);
     if (pts.length < 4) return renderStair(ctx().r);
     mutate(() => {
       const s = ctx().r.stair;

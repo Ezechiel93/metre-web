@@ -5,25 +5,40 @@
 // autre. Le même refus de chevauchement sert quand on glisse, tourne ou recolle une pièce.
 // Rien n'est enregistré ici en plus de r.plan (place) : mur choisi et retours en arrière vivent
 // dans sitePlan, le temps de la fenêtre.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt } from './base.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { SP_WALL, spBounds, spClash, spInside, spNum, spOpeningGeo } from './site-plan-geometry.js';
+import { spAlign } from './site-plan-draw.js';
+import { renderSitePlan, sitePlan, spFit, spNote } from './site-plan.js';
+import { spFaces, spPlace } from './site-plan-gestures.js';
+import {
+  sdClamp,
+  sdDoors,
+  sdPairs,
+  sdPlaces,
+  sdRefresh,
+  sdRestore,
+  sdWall,
+} from './shared-doors.js';
 
 const PP_PAST = 60;
 // Un bout de mur plus court que cela ne reçoit pas de pièce (mètres).
 const PP_MIN = 0.55;
 const PP_FIRST = /couloir|d[ée]gagement|entr[ée]e|hall|palier|circulation/i;
-const ppRound = (v) => Math.round(v * 100) / 100;
+export const ppRound = (v) => Math.round(v * 100) / 100;
 
 // Pièces dessinées à l'écran : seulement celles posées, les autres attendent dans la liste.
 // Exception : un ancien étage avec un départ de feu ou d'eau mais aucune pièce posée garde son
 // affichage en rangées (le repère a été mis sur une pièce rangée là).
-const ppRows = (f) => (f.marks || []).length > 0 && !f.rooms.some((r) => r.plan);
-const ppItems = (f) => {
+export const ppRows = (f) => (f.marks || []).length > 0 && !f.rooms.some((r) => r.plan);
+export const ppItems = (f) => {
   const items = C.planLayout(f);
   return sitePlan?.rows ? items : items.filter((x) => x.placed);
 };
-const ppAround = (f) => ppItems(f).concat(spAlign(ctx().b, f).ghosts);
-function ppWaiting(f) {
+export const ppAround = (f) => ppItems(f).concat(spAlign(ctx().b, f).ghosts);
+export function ppWaiting(f) {
   if (sitePlan?.rows) return [];
   const rank = (x) => (PP_FIRST.test(x.r.name || '') ? 0 : 1);
   return C.planLayout(f)
@@ -32,7 +47,7 @@ function ppWaiting(f) {
 }
 
 // ── Place libre ──────────────────────────────────────────────────────────────────────────
-const ppAt = (it, x, y) => it.points.map(([px, py]) => [px - it.x + x, py - it.y + y]);
+export const ppAt = (it, x, y) => it.points.map(([px, py]) => [px - it.x + x, py - it.y + y]);
 const ppSquare = (it) =>
   it.points.length === 4 &&
   it.points.every((a, i) => {
@@ -40,7 +55,7 @@ const ppSquare = (it) =>
     return Math.abs(a[0] - b[0]) < 1e-6 || Math.abs(a[1] - b[1]) < 1e-6;
   });
 // La pièce, posée en (x, y), laisse-t-elle une cloison avec toutes les autres ?
-function ppFree(items, it, x, y) {
+export function ppFree(items, it, x, y) {
   const gap = SP_WALL - 0.02;
   let pts = null;
   return !items.some((o) => {
@@ -57,7 +72,7 @@ function ppFree(items, it, x, y) {
 }
 // Place libre la plus proche de (x, y), de préférence collée à une voisine ou alignée sur elle.
 // pull : distance (m) que l'on accepte de parcourir pour se coller.
-function ppNear(items, it, x, y, pull = 0.35) {
+export function ppNear(items, it, x, y, pull = 0.35) {
   const mine = spFaces(it.points, it.x, it.y),
     xs = new Set([ppRound(x)]),
     ys = new Set([ppRound(y)]);
@@ -140,11 +155,11 @@ function ppParts(items) {
     ),
   );
 }
-const ppChosen = (items) => {
+export const ppChosen = (items) => {
   const it = sitePlan.wall && items.find((x) => x.r.id === sitePlan.wall.rid);
   return it && ppOpenParts(items, it, sitePlan.wall.i).length ? it : null;
 };
-function ppWallsSvg(items) {
+export function ppWallsSvg(items) {
   return ppParts(items)
     .map((s) => {
       const on = sitePlan.wall?.rid === s.rid && sitePlan.wall.i === s.i,
@@ -161,7 +176,7 @@ function ppWallsSvg(items) {
 }
 // Mur bleu sous le doigt : 34 px autour, moins à l'intérieur d'une pièce étroite. px = mètres
 // par pixel.
-function ppWallAt(items, pt, px) {
+export function ppWallAt(items, pt, px) {
   let best = null;
   for (const s of ppParts(items)) {
     const [x1, y1, x2, y2] = s.p,
@@ -206,7 +221,7 @@ function ppRot(items, it, host, i) {
   turns.sort((a, b) => a.gap - b.gap || a.deep - b.deep || a.k - b.k);
   return turns.length ? turns[0].rot : 0;
 }
-const ppTurned = (it, rot, flip) => ({
+export const ppTurned = (it, rot, flip) => ({
   ...it,
   ...C.turnedFootprint(it.fp, rot, flip),
   x: 0,
@@ -216,7 +231,7 @@ const ppTurned = (it, rot, flip) => ({
 });
 // Première place libre le long du mur, de gauche à droite ou de haut en bas. Si rien ne tient à
 // partir du début du mur, la pièce peut dépasser de l'autre côté.
-function ppAlong(items, it, host, i) {
+export function ppAlong(items, it, host, i) {
   const w = ppWall(host, i);
   if (!w) return null;
   const deep = w.axis ? it.h : it.w,
@@ -239,7 +254,7 @@ function ppAlong(items, it, host, i) {
   }
   return null;
 }
-function ppAdd(f, rid) {
+export function ppAdd(f, rid) {
   const items = ppAround(f),
     it = C.planLayout(f).find((x) => x.r.id === rid);
   if (!it || it.placed) return;
@@ -277,14 +292,14 @@ const ppAnchor = (f, r) =>
   C.stairLinks(ctx().b).some(
     (s) => s.home === f && s.r === r && s.floors.some((g) => g.rooms.some((x) => x.plan)),
   );
-function ppRemove(f, rid) {
+export function ppRemove(f, rid) {
   const r = f.rooms.find((x) => x.id === rid);
   if (!r?.plan) return;
   if (ppAnchor(f, r))
     return spNote('Cet escalier aligne les autres étages : faites-le glisser plutôt.');
   if (ppChange(() => delete r.plan)) ppAfter(f);
 }
-function ppRestart(f) {
+export function ppRestart(f) {
   const done = ppChange(() => {
     for (const r of f.rooms) if (!ppAnchor(f, r)) delete r.plan;
     delete f.marks;
@@ -311,7 +326,7 @@ function ppSnap() {
     })),
   };
 }
-function ppChange(fn) {
+export function ppChange(fn) {
   const past = sitePlan.past;
   past.push(ppSnap());
   if (past.length > PP_PAST) past.shift();
@@ -319,7 +334,7 @@ function ppChange(fn) {
   if (!done) past.pop();
   return done;
 }
-function ppUndo(f) {
+export function ppUndo(f) {
   const s = sitePlan.past.at(-1);
   if (!s) return;
   const done = mutate(() => {
@@ -346,13 +361,13 @@ function ppUndo(f) {
   ppAfter(f);
 }
 // Une porte déplacée depuis à la main n'est plus reprise par « Annuler ».
-function ppForgetDoors(ids) {
+export function ppForgetDoors(ids) {
   for (const s of sitePlan.past)
     for (const v of s.floors) v.places = v.places.filter((p) => !ids.includes(p.oid));
 }
 
 // ── Liste des pièces à poser et consigne ─────────────────────────────────────────────────
-function ppTray(f, waiting) {
+export function ppTray(f, waiting) {
   if (!waiting.length) return '';
   const names = f.rooms.map((r) => r.name || 'Pièce'),
     ready = !ppItems(f).length || sitePlan.wall;
@@ -377,7 +392,7 @@ function ppTray(f, waiting) {
     '</div>'
   );
 }
-function ppHint(items) {
+export function ppHint(items) {
   if (!items.length)
     return ['Touchez la première pièce, en bas', 'Le plus simple est de commencer par le couloir.'];
   const host = ppChosen(items);

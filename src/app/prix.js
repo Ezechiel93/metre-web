@@ -3,8 +3,13 @@
 // ajoute, renomme ou supprime, et la carte en bas du Bureau (lignes utilisées sur le chantier,
 // jauge de marge, prix HT à atteindre).
 // Le calcul est dans core.js (prixMinimum). Jamais dans le rapport PDF ni les CSV.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, q, refreshIcons, root, trashBtn } from './base.js';
+import { couts, ctx, keepCouts, withDatesKept } from './state.js';
+import { mutate } from './navigation.js';
+import { joursText } from './moyens.js';
+import { padClose } from './visit.js';
+import { lowerFirst } from './bureau.js';
 
 const coutsDialog = document.createElement('dialog');
 let coutsFromCard = false; // ouvert depuis la carte : le dossier suit aussitôt
@@ -157,7 +162,7 @@ function prixCardHtml(p) {
     '</div><p class="prix-note">Pour vous seulement : n’apparaît ni dans le rapport PDF ni dans les CSV.</p>'
   );
 }
-const prixHtml = (p) =>
+export const prixHtml = (p) =>
   '<section class="room-card prix-card" id="mw-prix" aria-label="Prix minimum du chantier">' +
   prixCardHtml(p) +
   '</section>';
@@ -396,7 +401,7 @@ function showCouts(html) {
     coutsDialog.querySelector('#mw-couts-title').focus();
   }
 }
-function openCouts(fromCard) {
+export function openCouts(fromCard) {
   coutsFromCard = fromCard;
   coutsEdit = null;
   showCouts(coutsListHtml());
@@ -411,14 +416,12 @@ function changeCouts(change) {
   const { p } = ctx(),
     follow = coutsFromCard && p?.prix;
   // Seuls les coûts changent : la date du dossier ouvert ne bouge pas (sauf s'il les reprend).
-  const kept = keepDates;
-  keepDates = kept || !follow;
-  const ok = mutate(() => {
-    couts = C.cleanCouts(next);
-    if (follow) p.prix = C.prixFige(p.prix, couts, true);
-  }, refreshPrix);
-  keepDates = kept;
-  return ok;
+  return withDatesKept(!follow, () =>
+    mutate(() => {
+      keepCouts(C.cleanCouts(next));
+      if (follow) p.prix = C.prixFige(p.prix, couts, true);
+    }, refreshPrix),
+  );
 }
 // La fenêtre garde ce qui est tapé quand on change la façon de compter.
 function readLigne() {
@@ -518,7 +521,7 @@ function coutsClick(e) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupPrix() {
+export function setupPrix() {
   coutsDialog.id = 'mw-couts-dialog';
   coutsDialog.className = 'delete-dialog leave-dialog';
   coutsDialog.setAttribute('aria-labelledby', 'mw-couts-title');
