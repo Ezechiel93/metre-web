@@ -2310,6 +2310,22 @@
 #metre-workbench .bureau .backup-banner {
   margin: 14px 0 0;
 }
+/* 0.83.1 : l'appareil a refusé l'enregistrement ; au-dessus de tout, même de la barre du bas. */
+#metre-workbench .backup-banner.is-unsaved {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 96px;
+  width: min(680px, calc(100vw - 24px));
+  margin: 0;
+  transform: translateX(-50%);
+  border-color: var(--danger);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+#metre-workbench .is-unsaved .backup-banner-ic {
+  background: var(--danger);
+  color: #fff;
+}
 #metre-workbench .backup-banner-ic {
   flex: none;
   display: grid;

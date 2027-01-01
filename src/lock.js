@@ -389,7 +389,7 @@ const MetreLock = (() => {
       return -1;
     }
   };
-  function notice(title, text) {
+  function notice(title, text, action = 'OK') {
     return new Promise((resolve) =>
       show(
         el(
@@ -401,11 +401,21 @@ const MetreLock = (() => {
           el(
             'button',
             { type: 'button', class: 'lock-primary', 'data-focus': true, onclick: () => resolve() },
-            'OK',
+            action,
           ),
         ),
       ),
     );
+  }
+
+  // 0.83.1 : coffre illisible au lancement. Rien n'est ouvert ni proposé, donc rien n'est écrasé.
+  function unreadable(error) {
+    return notice(
+      'Vos dossiers ne s’ouvrent pas pour l’instant',
+      error.message +
+        ' Rien n’a été effacé. Si cela continue, fermez complètement le navigateur puis rouvrez Métré.',
+      'Réessayer',
+    ).then(() => location.reload());
   }
 
   // ── Déverrouillage ───────────────────────────────────────────────────────────────────
@@ -538,7 +548,9 @@ const MetreLock = (() => {
         return loadApp();
       return decide(status);
     }
-    return call('status').then(decide, () => loadApp());
+    return call('status').then(decide, (error) =>
+      error.unreadable ? unreadable(error) : loadApp(),
+    );
   }
 
   // ── Menu « Sécurité » (appelé depuis app.js) ──────────────────────────────────────────
