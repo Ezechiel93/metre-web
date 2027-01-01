@@ -346,3 +346,342 @@
   background: var(--sm-soft);
   color: var(--ink);
 }
+
+/* 0.83.0 : « Prix minimum du chantier » (bas du Bureau) et « Mes coûts ». */
+#metre-workbench #mw-couts-dialog {
+  max-width: 600px;
+}
+#metre-workbench #mw-couts-title {
+  outline: 0;
+}
+#metre-workbench .prix-card {
+  max-width: 680px;
+  margin-top: 14px;
+}
+#metre-workbench .prix-head,
+#metre-workbench .prix-marge-head,
+#metre-workbench .prix-changed,
+#metre-workbench .prix-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#metre-workbench .prix-head h4 {
+  margin: 0;
+  font-size: var(--texte-20);
+}
+#metre-workbench .prix-head button,
+#metre-workbench .prix-changed button,
+#metre-workbench .prix-ask button {
+  flex: none;
+}
+#metre-workbench .prix-changed {
+  padding: 8px 12px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  background: var(--warn-soft);
+  font-size: var(--texte-15);
+}
+#metre-workbench .prix-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(84px, auto);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#metre-workbench .prix-line small {
+  display: block;
+  color: var(--sub);
+  font-size: var(--texte-13);
+}
+#metre-workbench .prix-line strong {
+  font-size: var(--texte-17);
+  text-align: right;
+  white-space: nowrap;
+}
+#metre-workbench .prix-line strong.is-empty {
+  color: var(--sub);
+  font-weight: 400;
+}
+#metre-workbench .prix-line.is-total {
+  border-top: 2px solid var(--ink);
+  font-size: var(--texte-17);
+}
+#metre-workbench .prix-step {
+  display: grid;
+  grid-template-columns: 44px 36px 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+}
+#metre-workbench .prix-step button,
+#metre-workbench .prix-gauge button {
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: var(--texte-26);
+}
+#metre-workbench .prix-step output {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+#metre-workbench .prix-step button:disabled,
+#metre-workbench .prix-gauge button:disabled {
+  color: var(--sub);
+  opacity: 0.5;
+}
+#metre-workbench .prix-marge-head .unit-input {
+  flex: none;
+  width: 112px;
+  margin: 0;
+}
+#metre-workbench .prix-marge-head input {
+  font-size: var(--texte-20);
+  font-weight: 700;
+}
+#metre-workbench .prix-gauge {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 14px;
+}
+#metre-workbench .prix-gauge button {
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+}
+#metre-workbench .prix-gauge input {
+  --track: linear-gradient(var(--brand), var(--brand)) 0 50% /
+    calc(16px + var(--fill) * (100% - 32px)) 10px no-repeat;
+  display: block;
+  width: 100%;
+  height: 40px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background:
+    var(--track),
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% 10px no-repeat;
+  box-shadow: none;
+  appearance: none;
+  touch-action: pan-y;
+}
+#metre-workbench .prix-gauge input::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--panel);
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+  appearance: none;
+}
+#metre-workbench .prix-gauge input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+#metre-workbench .prix-marks {
+  position: relative;
+  display: block;
+  height: 18px;
+  margin: 0 16px;
+  color: var(--sub);
+  font-size: var(--texte-13);
+}
+#metre-workbench .prix-marks i {
+  position: absolute;
+  font-style: normal;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+#metre-workbench .prix-marks i:nth-child(2) {
+  left: 26.316%;
+}
+#metre-workbench .prix-marks i:nth-child(3) {
+  left: 52.632%;
+}
+#metre-workbench .prix-marks i:nth-child(4) {
+  left: 78.947%;
+}
+#metre-workbench .prix-marks i:nth-child(5) {
+  left: 100%;
+}
+#metre-workbench .prix-result {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--brand);
+  border-radius: 12px;
+  background: var(--sel-soft);
+}
+#metre-workbench .prix-result strong {
+  font-size: var(--fs-32);
+  line-height: 1.15;
+}
+#metre-workbench .prix-result small {
+  font-size: var(--texte-15);
+}
+#metre-workbench .prix-result.is-todo {
+  gap: 8px;
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+#metre-workbench .prix-note,
+#metre-workbench .delete-dialog .prix-note {
+  margin: 4px 0 10px;
+  color: var(--sub);
+  font-size: var(--texte-13);
+}
+#metre-workbench .prix-add {
+  width: 100%;
+  min-height: 48px;
+  margin: 8px 0 10px;
+  border-style: dashed;
+  color: var(--brand);
+}
+#metre-workbench .prix-add small {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--texte-13);
+}
+#metre-workbench .delete-dialog .couts-part {
+  margin: 14px 0 4px;
+  color: var(--sub);
+  font-size: var(--texte-13);
+  font-weight: 700;
+}
+#metre-workbench .couts-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  padding: 4px 2px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#metre-workbench .couts-row .chev {
+  transform: rotate(-45deg);
+}
+#metre-workbench .couts-row .is-empty {
+  color: var(--sub);
+}
+#metre-workbench .couts-field {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+#metre-workbench .couts-field .unit-input {
+  width: 170px;
+  margin: 0;
+}
+#metre-workbench #mw-couts-dialog .fold-chips button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+}
+#metre-workbench #mw-couts-dialog .is-noted button {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+#metre-workbench .prix-teams {
+  display: block;
+  min-height: 40px;
+  padding: 0 0 8px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+#metre-workbench .prix-team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 70px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: left;
+}
+#metre-workbench .prix-team b {
+  margin-right: 8px;
+  font-size: var(--texte-17);
+}
+#metre-workbench .prix-team strong {
+  font-size: var(--texte-20);
+  text-align: right;
+}
+#metre-workbench .prix-team small {
+  color: var(--sub);
+  font-size: var(--texte-13);
+}
+#metre-workbench .prix-team small:last-child {
+  text-align: right;
+}
+#metre-workbench .prix-team i {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+  font-size: var(--texte-13);
+  font-style: normal;
+  font-weight: 700;
+}
+#metre-workbench .prix-team i.is-best {
+  background: var(--ok);
+  color: var(--panel);
+}
+#metre-workbench .prix-team[aria-pressed='true'] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+#metre-workbench .prix-team.is-best {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+#metre-workbench .couts-once {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 126px auto;
+  align-items: center;
+  gap: 10px;
+}
+#metre-workbench .couts-once .unit-input {
+  margin: 0;
+}
+#metre-workbench .couts-foot .danger-text {
+  color: var(--danger);
+}
+#metre-workbench .couts-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+/* Le pavé de chiffres dans une fenêtre : la place de défiler jusqu'au dernier champ. */
+#metre-workbench dialog:has(> .num-pad:not([hidden])) {
+  padding-bottom: calc(var(--pad-h, 160px) + 16px);
+}

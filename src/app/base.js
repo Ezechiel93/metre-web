@@ -11,7 +11,7 @@ const C = MetreCore,
   qa = (s) => [...root.querySelectorAll(s)],
   storageKey = 'metre-workbench-v2';
 // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-const APP_VERSION = '0.82.0';
+const APP_VERSION = '0.83.0';
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -161,6 +161,8 @@ const surfaceFamily = (key, r) =>
       : /^ceiling/.test(key || '')
         ? 'plafond'
         : 'murs';
+// 0.83.0 : « Mes coûts », saisis une fois pour tous les dossiers (src/app/prix.js).
+let couts = C.cleanCouts();
 let supports = [],
   finishes = [];
 let lastDeleted = null,
@@ -226,6 +228,7 @@ function save() {
       activeIndex: active,
       supports,
       finishes,
+      couts,
       lastDeleted,
       openingDrafts,
     });
@@ -276,6 +279,7 @@ function setupBase() {
     undoShownFor = lastDeleted;
     recoveredMeasures = saved.repaired;
     loadedWorkspace = true;
+    couts = C.cleanCouts(saved.couts);
     if (Array.isArray(saved.supports))
       supports = [...new Set(customOnly(saved.supports, SUPPORT_BY))];
     if (Array.isArray(saved.finishes))

@@ -492,7 +492,9 @@ function renderBureau(p) {
     suspBox +
     '<div class="room-cards">' +
     (rows.map(card).join('') || '<p class="muted">Aucune pièce.</p>') +
-    '</div>';
+    '</div>' +
+    // 0.83.0 (AvG) : tout à la fin, ce que coûte le chantier et le prix HT à atteindre.
+    prixHtml(p);
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).

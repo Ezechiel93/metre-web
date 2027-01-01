@@ -146,6 +146,13 @@ function keyboardCheck() {
 }
 let lastField = null;
 function keepFieldVisible(el) {
+  // 0.83.0 : champ d'une fenêtre (« Mes coûts ») : c'est elle qui défile, pas la page.
+  const dlg = !pad.hidden && el?.closest('dialog');
+  if (dlg) {
+    const over = el.getBoundingClientRect().bottom - (window.innerHeight - padHeight() - 16);
+    if (over > 0) dlg.scrollTop += over;
+    return;
+  }
   if (!el || !root.classList.contains('kb-open') || root.classList.contains('note-mode')) return;
   // Hauteur de l'en-tête collé en haut : le plan d'une ouverture se colle juste dessous.
   root.style.setProperty('--kb-context-h', (q('.workspace-context')?.offsetHeight || 48) + 'px');
@@ -1130,6 +1137,9 @@ function padOpen(el) {
   padBuf = el.value;
   padHeld = false;
   padFresh = true;
+  // Une fenêtre ouverte passe devant la page : le pavé s'y place pour rester visible.
+  const host = el.closest('dialog') || root;
+  if (pad.parentElement !== host) host.append(pad);
   pad.hidden = false;
   root.classList.add('pad-open');
   root.style.setProperty('--pad-h', pad.offsetHeight + 'px');

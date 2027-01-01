@@ -24,6 +24,7 @@ const openAbout = () => {
   setupChecks();
   setupDiagnostics();
   setupMoyens();
+  setupPrix();
   setupDecisions();
   setupVisit();
   setupRoom();
