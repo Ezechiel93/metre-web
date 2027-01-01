@@ -1,14 +1,19 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Photos et annotations.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, CLEAR_PHOTOS_NOTE, T, esc, message, q, refreshIcons, root } from './base.js';
+import { ctx, editorOpen, tab, zoneWall } from './state.js';
+import { mutate } from './navigation.js';
+import { forgetSuspPhoto, suspPhotoTag } from './diagnostics.js';
+import { pickedWall, visitPlan } from './visit.js';
+import { render } from './room.js';
 
 // ── 0.12.0 : Photos par pièce (maquette validée par AvG) ───────────────────────────────
 // Les images sont des fichiers gérés par la plateforme (PC : %APPDATA%\Metre\donnees\photos,
 // tablette : fichiers privés de l'application) ; la pièce ne garde que leurs références
 // (fichier, repère, note). Jamais dans le JSON ni dans les sauvegardes horodatées.
-let PH; // initialisé au démarrage (setup)
-function findRoomById(rid) {
+export let PH; // initialisé au démarrage (setup)
+export function findRoomById(rid) {
   for (const b of ctx().p?.buildings || [])
     for (const f of b.floors) for (const r of f.rooms) if (r.id === rid) return { b, f, r };
   return null;
@@ -36,8 +41,8 @@ function photoTags(r) {
     ['meuble', 'Meuble'],
   ];
 }
-const photoTagLabel = (r, tag) => photoTags(r).find(([k]) => k === tag)?.[1] || '';
-async function shrinkImage(file, max, quality) {
+export const photoTagLabel = (r, tag) => photoTags(r).find(([k]) => k === tag)?.[1] || '';
+export async function shrinkImage(file, max, quality) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height)),
     c = document.createElement('canvas');
@@ -360,7 +365,7 @@ function setupCamera() {
 let photoView = null;
 const photoDialog = document.createElement('dialog');
 const photoInput = document.createElement('input');
-const photoBtn = document.createElement('button');
+export const photoBtn = document.createElement('button');
 // Mur ou surface en cours : proposé en premier, jamais choisi d'office.
 const suggestedTag = () =>
   suspPhotoTag || pickedWall || (tab === 'surfaces' && editorOpen ? zoneWall : '') || '';
@@ -604,7 +609,7 @@ function marksSvg(url, marks, id = '') {
   );
 }
 // Image d'une photo dans les PDF, selon la version choisie (annotée par défaut).
-function photoPdfImg(ph) {
+export function photoPdfImg(ph) {
   const url = PH.url(ph.file);
   if (!url) return '<span>photo absente sur cet appareil</span>';
   const img = '<img alt="" src="' + esc(url) + '">';
@@ -787,7 +792,7 @@ const starBtn = (rid, ph, i) =>
   '" aria-label="Photo clé pour la page 1 du rapport">' +
   (ph.key ? '★' : '☆') +
   '</button>';
-function renderVisitPhotos(r) {
+export function renderVisitPhotos(r) {
   const list = r?.photos || [];
   photoAside.hidden = !r;
   if (!r) return;
@@ -817,7 +822,7 @@ function renderVisitPhotos(r) {
       : '<p class="muted">Aucune photo. Le bouton « Photo » les ajoute ici.</p>');
 }
 // Bureau : bande de vignettes et nombre de photos par surface.
-function bureauPhotos(r) {
+export function bureauPhotos(r) {
   const list = r.photos || [];
   if (!list.length) return '';
   const shown = list.slice(0, 10);
@@ -836,11 +841,11 @@ function bureauPhotos(r) {
     '</div>'
   );
 }
-const photoCount = (r, keys) =>
+export const photoCount = (r, keys) =>
   (r.photos || []).filter((ph) => ph.tag && (keys || []).includes(ph.tag)).length;
 // Export « dossier photos » : un ZIP par mission, un dossier par pièce,
 // fichiers nommés pièce_repère_n.jpg.
-const fileSafe = (t) =>
+export const fileSafe = (t) =>
   (t || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -848,7 +853,7 @@ const fileSafe = (t) =>
     .replace(/^-|-$/g, '')
     .slice(0, 50) || 'x';
 // Octets d'une photo enregistrée sur cet appareil, ou null si elle n'y est pas.
-async function photoBytes(file) {
+export async function photoBytes(file) {
   try {
     const data = PH.read ? await PH.read(file) : null;
     if (data) return data;
@@ -860,7 +865,7 @@ async function photoBytes(file) {
     return null;
   }
 }
-async function saveZipFile(name, bytes, kind) {
+export async function saveZipFile(name, bytes, kind) {
   if (window.MetrePlatform?.saveZip) return window.MetrePlatform.saveZip(name, bytes, kind);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
@@ -916,7 +921,7 @@ async function exportPhotos() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupPhotos() {
+export function setupPhotos() {
   PH =
     window.MetrePlatform?.photos ||
     (() => {
@@ -1191,7 +1196,7 @@ function setupPhotos() {
     mutate(() => (findRoomById(rid).r.photos[index].note = v));
   });
   photoDialog.addEventListener('close', () => {
-    suspPhotoTag = '';
+    forgetSuspPhoto();
     photoView = null;
     render();
   });

@@ -6,20 +6,27 @@
 //   o.offset absent   : porte jamais placée (dessinée au milieu de son mur) ;
 //   o.auto === true   : place trouvée par l'appli, elle peut encore la changer ;
 //   o.offset sans auto : place choisie par l'utilisateur, elle sert de référence.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt } from './base.js';
+import { editingOpening } from './state.js';
+import { mutate } from './navigation.js';
+import { render, resetOpening } from './room.js';
+import { spOpeningGeo } from './site-plan-geometry.js';
+import { renderSitePlan, sitePlan, spNote, spOpFind, spOpTwin, spWallIndex } from './site-plan.js';
+import { ppItems } from './plan-pose.js';
+import { omRound, omStart } from './opening-move.js';
 
 // Deux murs se font face si l'épaisseur entre eux ne dépasse pas SD_GAP (mètres).
 const SD_GAP = 0.3;
 // Portes placées à la main des deux côtés : reconnues comme la même jusqu'à cet écart.
 const SD_REACH = 1;
-const SD_WIDTHS = [0.63, 0.73, 0.83, 0.93];
+export const SD_WIDTHS = [0.63, 0.73, 0.83, 0.93];
 const sdFloats = (o) => !Number.isFinite(o.offset) || o.auto === true;
 const sdSloped = (it, i) => C.wallProfile(it.r, C.wallKey(i)).sloped;
-const sdClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const sdClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // Mur i d'une pièce : origine, direction u, normale n vers l'intérieur, longueur.
-function sdWall(it, i) {
+export function sdWall(it, i) {
   const pts = it.points,
     a = pts[i],
     b = pts[(i + 1) % pts.length],
@@ -59,7 +66,7 @@ function sdRange(face, wa, wb) {
     hi = Math.min(face.A.len - wa / 2, Math.max(e1, e2));
   return hi >= lo - 1e-9 ? [lo, Math.max(lo, hi)] : null;
 }
-function sdDoors(items) {
+export function sdDoors(items) {
   const out = [];
   for (const it of items) {
     if (!it.fp.measured || it.r.shape === 'stair') continue;
@@ -70,7 +77,7 @@ function sdDoors(items) {
 }
 // Portes communes déjà face à face (centres à moins de 35 cm) : [{ a, b, gap }], chaque porte
 // dans une seule paire.
-function sdPairs(items) {
+export function sdPairs(items) {
   const doors = sdDoors(items),
     found = [],
     used = new Set(),
@@ -105,7 +112,7 @@ function sdPairs(items) {
 }
 // Dessin : la première porte d'une paire porte le cadre (à travers toute la cloison), l'autre
 // n'est pas redessinée.
-function sdDrawn(items) {
+export function sdDrawn(items) {
   const frame = new Map(),
     skip = new Set();
   for (const p of sdPairs(items)) {
@@ -116,7 +123,7 @@ function sdDrawn(items) {
   return { frame, skip };
 }
 // Pièce voisine en face d'une porte (portion de mur commune assez longue pour elle).
-function sdNeighbour(items, it, o) {
+export function sdNeighbour(items, it, o) {
   const g = spOpeningGeo(it, it.points).find((x) => x.o === o);
   if (!g || g.kind !== 'door' || (o.qty || 1) > 1) return null;
   const c = g.start + g.w / 2;
@@ -136,7 +143,7 @@ function sdNeighbour(items, it, o) {
 }
 // Remet les portes face à face. only : seulement les paires de cette pièce ; floatOnly : ne
 // touche pas aux portes placées à la main. Renvoie le nombre de portes communes et déplacées.
-function sdJoin(f, { only = null, floatOnly = false } = {}) {
+export function sdJoin(f, { only = null, floatOnly = false } = {}) {
   const items = C.planLayout(f).filter((x) => x.placed),
     doors = sdDoors(items),
     // Une seule pièce posée : les portes déjà en face d'une autre pièce restent où elles sont.
@@ -255,7 +262,7 @@ function sdPut(door, t) {
   door.o.auto = true;
 }
 // La porte d'en face suit celle qui vient d'être déplacée (twin = résultat de spOpTwin avant).
-function sdFollow(it, o, twin) {
+export function sdFollow(it, o, twin) {
   delete o.auto;
   if (!twin) return false;
   const near = sdNeighbourWall(it, o, twin);
@@ -280,7 +287,7 @@ function sdNeighbourWall(it, o, twin) {
   return best;
 }
 // Aimant pendant le glissement : porte voisine encore seule, presque en face.
-function sdSnap(items, it, o, target, tol) {
+export function sdSnap(items, it, o, target, tol) {
   const paired = new Set(sdPairs(items).flatMap((p) => [p.a.o, p.b.o]));
   let best = null;
   for (const m of sdDoors(items)) {
@@ -325,7 +332,7 @@ function sdAdd(r, o) {
   }
 }
 // La même porte, vue de la pièce d'en face.
-function sdOtherSide(items, it, o) {
+export function sdOtherSide(items, it, o) {
   const n = sdNeighbour(items, it, o);
   if (!n) return null;
   const other = {
@@ -341,12 +348,12 @@ function sdOtherSide(items, it, o) {
   sdAdd(n.it.r, other);
   return { it: n.it, o: other };
 }
-function sdRefresh() {
+export function sdRefresh() {
   render();
   renderSitePlan();
 }
 // Bouton « Porte » puis un mur touché : la porte est créée des deux côtés d'un coup.
-function sdCreate(f, pt) {
+export function sdCreate(f, pt) {
   const items = ppItems(f),
     at = sdWallAt(items, pt);
   if (!at) {
@@ -404,7 +411,7 @@ function sdCreate(f, pt) {
   if (!done) spNote('La porte ne tient pas sur ce mur : vérifiez sa longueur et sa hauteur.');
 }
 // Largeur choisie juste après la pose : les deux faces changent, le centre ne bouge pas.
-function sdWidth(f, sel, width) {
+export function sdWidth(f, sel, width) {
   const items = C.planLayout(f),
     found = spOpFind(f, sel);
   if (!found) return;
@@ -420,7 +427,7 @@ function sdWidth(f, sel, width) {
   }, sdRefresh);
   if (!done) spNote('Ce mur est trop court pour cette largeur.');
 }
-function sdUndoCreate(f, sel) {
+export function sdUndoCreate(f, sel) {
   mutate(() => {
     for (const x of [sel, sel.before.twin].filter(Boolean)) {
       const r = f.rooms.find((y) => y.id === x.rid);
@@ -430,7 +437,7 @@ function sdUndoCreate(f, sel) {
   }, sdRefresh);
 }
 // Places des portes d'un étage, pour « Annuler » après « Recoller ».
-const sdPlaces = (f) =>
+export const sdPlaces = (f) =>
   f.rooms.flatMap((r) =>
     (r.openings || []).map((o) => ({
       rid: r.id,
@@ -440,7 +447,7 @@ const sdPlaces = (f) =>
       auto: o.auto,
     })),
   );
-function sdRestore(f, places) {
+export function sdRestore(f, places) {
   for (const p of places || []) {
     const o = f.rooms.find((r) => r.id === p.rid)?.openings.find((x) => x.id === p.oid);
     // Mur changé depuis : l'utilisateur a repris la main, on n'y touche pas.
@@ -458,7 +465,7 @@ function sdRestore(f, places) {
 // le relevé (déduction du mur comprise), « Ce sont deux portes » les met côte à côte.
 // sure = false : aucune des deux n'a jamais été placée (toutes deux dessinées au milieu du mur
 // par défaut), il peut y avoir deux vraies portes : question posée, mais les deux sont gardées.
-function sdDoubles(items) {
+export function sdDoubles(items) {
   const out = [],
     paired = new Set(sdPairs(items).flatMap((p) => [p.a.o, p.b.o])),
     dropped = new Set(),
@@ -483,7 +490,7 @@ function sdDoubles(items) {
   return out;
 }
 // Étage sans les doublons sûrs, pour l'image (le relevé n'est pas modifié).
-function sdWithoutDoubles(items) {
+export function sdWithoutDoubles(items) {
   const drop = new Set(
     sdDoubles(items)
       .filter((d) => d.sure)
@@ -497,7 +504,7 @@ function sdWithoutDoubles(items) {
   );
 }
 // Question et boutons (plan d'ensemble et aperçu du plan coté).
-function sdDoubleHtml(d) {
+export function sdDoubleHtml(d) {
   const size = (o) => fmt(o.width) + ' × ' + (Number.isFinite(o.height) ? fmt(o.height) : '—'),
     same = size(d.keep) === size(d.drop),
     btn = (attrs, label, cls = '') =>
@@ -548,7 +555,7 @@ function sdDoubleHtml(d) {
   );
 }
 // Un des boutons ci-dessus ; vrai si le relevé a changé.
-function sdDoubleClick(f, data, refresh) {
+export function sdDoubleClick(f, data, refresh) {
   const it = C.planLayout(f).find((x) => x.r.id === data.sdRoom),
     find = (id) => it?.r.openings.find((o) => o.id === id),
     keep = find(data.sdKeep),
@@ -565,7 +572,7 @@ function sdDoubleClick(f, data, refresh) {
         delete keep.auto;
       }
       it.r.openings = it.r.openings.filter((o) => o !== other);
-      if (typeof editingOpening !== 'undefined' && editingOpening === other.id) resetOpening(true);
+      if (editingOpening === other.id) resetOpening(true);
       return;
     }
     // Deux vraies portes : l'autre va à la place libre la plus proche sur le même mur.

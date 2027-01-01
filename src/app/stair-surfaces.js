@@ -1,13 +1,30 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Cage d'escalier hors de l'onglet Mesures : un niveau à la fois dans Surfaces et Humidité,
 // garde-corps, recopie des choix, suppression et retour d'un niveau.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
 //
 // 0.77.0 (audit du 27/12, maquette validée par AvG) : ce qu'on règle à un niveau ne touche que
 // ce niveau. Recopier sur d'autres niveaux est un geste à part.
 
-const STAIR_RAILS = { guard: 'Garde-corps', rail: 'Main courante' };
+import { C, esc, fmt, message, q, root } from './base.js';
+import {
+  closeEditor,
+  ctx,
+  forgetWalls,
+  pickSupport,
+  projects,
+  rememberDeleted,
+  selectRoomOf,
+  untickWalls,
+} from './state.js';
+import { mutate } from './navigation.js';
+import { editSusp } from './diagnostics.js';
+import { SMOKE_CLASS, actSheet, closeSheets, fillSheet } from './visit.js';
+import { render } from './room.js';
+import { PILLS, actPillHtml, focusWall, surfaceCurrent, wallsDiffer } from './supports.js';
+import { openStairPart, stLevel, stOrder } from './stair.js';
+import { lowerFirst } from './bureau.js';
+
+export const STAIR_RAILS = { guard: 'Garde-corps', rail: 'Main courante' };
 const stLid = (key) => String(key || '').split('_')[1] || '';
 const stPart = (key) => String(key || '').split('_')[0];
 // Niveau où une clé est rangée (les marches de la volée affichée peuvent être rangées sur le
@@ -16,7 +33,7 @@ const stHolderLid = (s, lv, part) =>
   /^(floor|ceiling)S$/.test(part) ? C.stairFlight(s, lv)?.holder.lid || '' : lv.lid;
 // Mesures montrées à l'écran : la pièce entière, sauf pour une cage (niveau choisi, sans le nom
 // du niveau devant chaque surface, total des murs de ce niveau).
-function viewMeasure(r, m = C.measure(r), lv = null) {
+export function viewMeasure(r, m = C.measure(r), lv = null) {
   if (r?.shape !== 'stair') return m;
   const s = r.stair,
     level = lv || stLevel(r),
@@ -59,7 +76,7 @@ function viewMeasure(r, m = C.measure(r), lv = null) {
 const stairBars = {}, // une barre par onglet
   stairCopyBar = document.createElement('div'),
   stairCopyDialog = document.createElement('dialog');
-function stairChip(r, y) {
+export function stairChip(r, y) {
   const on = y === stLevel(r),
     st = C.stairLevelState(r, y);
   return (
@@ -87,7 +104,7 @@ function stairChip(r, y) {
     '</small></button>'
   );
 }
-function renderStairPlaces(r) {
+export function renderStairPlaces(r) {
   const on = r?.shape === 'stair';
   for (const [pane, bar] of Object.entries(stairBars)) {
     bar.hidden = !on;
@@ -121,19 +138,19 @@ function renderStairPlaces(r) {
       : '');
 }
 // Changer de niveau : les listes ouvertes étaient celles de l'autre niveau.
-function goStairLevel(lid) {
+export function goStairLevel(lid) {
   const r = ctx().r;
-  supportPick = null;
-  editorOpen = false;
-  suspEdit = null;
-  bulkWalls.clear();
-  delete wallsOpen[r.id];
-  wallFocus[r.id] = null;
-  stairOpen = 'steps'; // on repart des marches, dans l'ordre de la visite
+  pickSupport(null);
+  closeEditor();
+  editSusp(null);
+  untickWalls();
+  forgetWalls(r.id);
+  focusWall(r.id, null);
+  openStairPart('steps'); // on repart des marches, dans l'ordre de la visite
   mutate(() => (r.stair.current = lid));
 }
 // Lien « à préciser » : se placer sur le niveau de la surface, du relevé ou de la suspicion.
-function stairShowPlace(r, c) {
+export function stairShowPlace(r, c) {
   const s = r.stair,
     key =
       c.surface ||
@@ -150,7 +167,7 @@ function stairShowPlace(r, c) {
 
 // ── Enfumage de la cage ─────────────────────────────────────────────────────────────────
 // Premier niveau relevé sans enfumage ; à défaut de tout relevé, le niveau en cours.
-function stairSmokeTodo(r) {
+export function stairSmokeTodo(r) {
   const s = r.stair,
     without = s.levels.filter((y) => !Number.isInteger(y.smoke));
   return (
@@ -159,7 +176,7 @@ function stairSmokeTodo(r) {
   );
 }
 // « Moyen », ou « Moyen à fort » quand les niveaux diffèrent.
-function stairSmokeRange(r) {
+export function stairSmokeRange(r) {
   const seen = r.stair.levels.map((y) => y.smoke).filter(Number.isInteger);
   if (!seen.length) return '';
   const min = C.ENFUMAGE[Math.min(...seen)],
@@ -173,7 +190,7 @@ const RAIL_CHOICES = [
   ['Décontaminer', 'Décontaminer', '', 'nettoyer'],
   ['Déposer', 'Déposer', ' is-remove', 'deposer'],
 ];
-function stairRailsHtml(r, pill) {
+export function stairRailsHtml(r, pill) {
   if (r?.shape !== 'stair') return '';
   const lv = stLevel(r),
     x = C.stairLevelSums(r.stair, lv);
@@ -215,34 +232,35 @@ function stairRailsHtml(r, pill) {
     })
     .join('');
 }
-function renderRailSheet(k) {
+export function renderRailSheet(k) {
   const lv = stLevel(ctx().r),
     cur = lv[k + 'Action'] || '';
-  actSheet.innerHTML =
+  fillSheet(
     '<div class="sheet-head"><b>' +
-    STAIR_RAILS[k] +
-    ' · ' +
-    esc(lv.name) +
-    '</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
-    RAIL_CHOICES.map(
-      ([v, label, , cls]) =>
-        '<button type="button" class="act-opt is-' +
-        cls +
-        ' cursor-interaction" data-st-rail="' +
-        k +
-        '" data-value="' +
-        v +
-        '" aria-pressed="' +
-        (v === cur) +
-        '"><span class="act-dot" aria-hidden="true"></span>' +
-        label +
-        '</button>',
-    ).join('');
+      STAIR_RAILS[k] +
+      ' · ' +
+      esc(lv.name) +
+      '</b><button type="button" class="primary cursor-interaction" data-sheet-close>✓ OK</button></div>' +
+      RAIL_CHOICES.map(
+        ([v, label, , cls]) =>
+          '<button type="button" class="act-opt is-' +
+          cls +
+          ' cursor-interaction" data-st-rail="' +
+          k +
+          '" data-value="' +
+          v +
+          '" aria-pressed="' +
+          (v === cur) +
+          '"><span class="act-dot" aria-hidden="true"></span>' +
+          label +
+          '</button>',
+      ).join(''),
+  );
 }
 const setStairRail = (k, v) => mutate(() => (stLevel(ctx().r)[k + 'Action'] = v));
 
 // ── Lieux d'un relevé d'humidité ou d'une suspicion : ceux du niveau choisi ─────────────
-function stairPlaces(r, all = false) {
+export function stairPlaces(r, all = false) {
   const lv = stLevel(r),
     holder = C.stairFlight(r.stair, lv)?.holder.lid,
     walls = (lv.walls || []).map((_, i) => 'wall' + String.fromCharCode(65 + i) + '_' + lv.lid);
@@ -256,7 +274,7 @@ function stairPlaces(r, all = false) {
   ];
 }
 // Pastille d'une suspicion : sur la surface de son niveau (« Murs R+1 » : sur chaque mur).
-const stairSuspOn = (r, ou, key, anyWall) => {
+export const stairSuspOn = (r, ou, key, anyWall) => {
   if (r.shape !== 'stair' || !/_/.test(ou)) return false;
   if (anyWall) return /^wall/.test(ou) && stLid(ou) === r.stair.current;
   return stPart(ou) === 'walls' && /^wall/.test(key) && stLid(ou) === stLid(key);
@@ -269,7 +287,7 @@ function stairMoveRefs(r, to) {
 }
 // Un mur retiré : les suivants changent de lettre, tout ce qui leur est rattaché suit. Ce qui
 // était sur le mur retiré reste sur le niveau.
-function removeStairWall(r, lv, i) {
+export function removeStairWall(r, lv, i) {
   const key = (k) => 'wall' + String.fromCharCode(65 + k) + '_' + lv.lid;
   for (let k = i; k < lv.walls.length; k++) {
     if (r.surfaces[key(k + 1)]) r.surfaces[key(k)] = r.surfaces[key(k + 1)];
@@ -286,11 +304,11 @@ function removeStairWall(r, lv, i) {
 }
 
 // ── Suppression d'un niveau, et retour arrière (↶) ──────────────────────────────────────
-function removeStairLevel(lv) {
+export function removeStairLevel(lv) {
   const { p, b, f, r } = ctx(),
     s = r.stair,
     i = s.levels.indexOf(lv);
-  lastDeleted = {
+  rememberDeleted({
     kind: 'stairLevel',
     ids: { pid: p.id, bid: b.id, fid: f.id, rid: r.id },
     index: i,
@@ -305,7 +323,7 @@ function removeStairLevel(lv) {
       }),
       photos: (r.photos || []).map((ph) => [ph.id, ph.tag || '']),
     },
-  };
+  });
   const gone = new Set([lv.lid]);
   s.levels.splice(i, 1);
   // Niveau du haut supprimé : la volée qui y montait part avec lui.
@@ -321,7 +339,7 @@ function removeStairLevel(lv) {
   for (const x of r.suspicions || []) if (gone.has(stLid(x.ou))) x.ou = 'piece';
   s.current = (s.levels[i] || s.levels[i - 1]).lid;
 }
-function undoStairLevel(d) {
+export function undoStairLevel(d) {
   const p = projects.find((x) => x.id === d.ids.pid),
     b = p?.buildings.find((x) => x.id === d.ids.bid),
     f = b?.floors.find((x) => x.id === d.ids.fid),
@@ -358,11 +376,8 @@ function undoStairLevel(d) {
       if (x.ou === 'piece' && before && stLid(before.ou) === lid) x.ou = before.ou;
     }
     s.current = lid;
-    active = projects.indexOf(p);
-    selectedB = b.id;
-    selectedF = f.id;
-    selectedR = r.id;
-    lastDeleted = null;
+    selectRoomOf(p, b, f, r);
+    rememberDeleted(null);
   });
   if (ok) message('Niveau « ' + was.name + ' » rétabli avec ses mesures.');
 }
@@ -374,7 +389,7 @@ const stairCopyTargets = (r) => {
   const m = C.measure(r);
   return stOrder(r.stair).filter((y) => y !== stLevel(r) && viewMeasure(r, m, y).rows.length > 0);
 };
-const copySurface = (surface, withParts) => {
+export const copySurface = (surface, withParts) => {
   const out = C.copy(surface);
   if (out.parts)
     out.parts = withParts
@@ -431,7 +446,7 @@ function openStairCopy() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupStairSurfaces() {
+export function setupStairSurfaces() {
   for (const pane of ['surfaces', 'humidite']) {
     const bar = (stairBars[pane] = document.createElement('div'));
     bar.className = 'stair-editor stair-places';

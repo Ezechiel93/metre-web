@@ -1,11 +1,27 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Plan à main levée (contour libre).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt, message, q, root } from './base.js';
+import { ctx, keepInHistory, rememberDeleted, snapshot } from './state.js';
+import { ensureRoom, mutate } from './navigation.js';
+import { wallStateMarkup } from './plans.js';
+import { refreshMeasurements, render } from './room.js';
+import { spIsWindow } from './site-plan-geometry.js';
+import { omShown, omSpanPoints, omStart, openingHits } from './opening-move.js';
 
 let freeSelected = -1,
   freeDrag = null,
   freeRoomId = null;
+keepInHistory(
+  () => ({ freeSelected, freeRoomId }),
+  (state) => {
+    ({ freeSelected, freeRoomId } = state);
+    freeDrag = null;
+  },
+);
+export function unselectFree() {
+  freeSelected = -1;
+}
 const freeGridStep = 20;
 const freeGridOption = document.createElement('label');
 const freeGridHelp = document.createElement('p');
@@ -82,10 +98,10 @@ let freeShowShapes = false;
 // 0.63.0 (AvG 21/12) : dessinées PAR-DESSUS les murs colorés (elles étaient cachées dessous), en
 // cadre comme sur le plan d'ensemble : porte orange, fenêtre bleue. L'ouverture en cours de
 // saisie suit le formulaire (mur, largeur) et elle est entourée de jaune.
-function openingMarks(r, points, lengths) {
+export function openingMarks(r, points, lengths) {
   return '<g class="plan-openings">' + openingMarksInner(r, points, lengths) + '</g>';
 }
-function openingMarksInner(r, points, lengths) {
+export function openingMarksInner(r, points, lengths) {
   let html = '';
   for (const o of omShown(r)) {
     const i = String(o.wall || '').charCodeAt(4) - 65,
@@ -159,7 +175,7 @@ function toScale(r) {
   });
 }
 // Pièce encore vide, en rectangle par défaut : le plan sert directement de zone de dessin.
-function blankRoom(r) {
+export function blankRoom(r) {
   return r.shape === 'rect' && !C.quadMode(r) && !(r.l > 0) && !(r.w > 0);
 }
 function gridMarkup() {
@@ -266,7 +282,7 @@ function drawFreeCanvas(r) {
   q('#mw-free-canvas').innerHTML = html;
   return { ortho, numbered, layout };
 }
-function renderFreeEditor(r) {
+export function renderFreeEditor(r) {
   if (freeRoomId !== r.id) {
     freeSelected = -1;
     freeDrag = null;
@@ -453,7 +469,7 @@ function endFreeDrag() {
       before,
     );
 }
-function renderFreePlan(r, m, svg, width) {
+export function renderFreePlan(r, m, svg, width) {
   const g = C.geometry({ ...r, h: 1 }),
     draft = r.free?.points || [],
     source = g.error ? draft.map((p) => [p.x, p.y]) : C.drawnOutline(r, g),
@@ -545,7 +561,7 @@ function renderFreePlan(r, m, svg, width) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupFreePlan() {
+export function setupFreePlan() {
   freeGridOption.className = 'check';
   freeGridOption.innerHTML =
     '<input id="mw-free-snap" type="checkbox" checked>Aligner les points sur le quadrillage';
@@ -564,7 +580,7 @@ function setupFreePlan() {
     freeDelete.close();
     mutate(() => {
       const { p, b, f, r } = ctx();
-      lastDeleted = {
+      rememberDeleted({
         kind: 'angle',
         ids: { pid: p.id, bid: b.id, fid: f.id, rid: r.id },
         item: {
@@ -575,7 +591,7 @@ function setupFreePlan() {
           openings: C.copy(r.openings),
           measureConfirmation: r.measureConfirmation,
         },
-      };
+      });
       freeTopology(freeSelected, true);
     });
   });

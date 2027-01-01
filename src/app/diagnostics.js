@@ -1,7 +1,15 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Humidité (DDE) et suspicions plomb / amiante.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, message, q, refreshIcons, trashBtn } from './base.js';
+import { ctx } from './state.js';
+import { isDde, mutate } from './navigation.js';
+import { leave } from './checks.js';
+import { dryOf, setDry } from './decisions.js';
+import { stLevel } from './stair.js';
+import { renderStairPlaces, stairPlaces, stairSuspOn } from './stair-surfaces.js';
+import { spInside } from './site-plan-geometry.js';
+import { photoBtn } from './photos.js';
 
 // ── 0.23.0 (AvG) : relevés d'humidité, seulement en dégât des eaux ───────────────────────
 // Un relevé = le mur (ou le sol, le plafond) et la valeur en % de l'humidimètre. Pas de
@@ -43,7 +51,7 @@ function renderAssechement(r) {
     '</div></div>';
   q('#mw-tab-humidite').classList.toggle('is-dry-todo', todo && !settled);
 }
-function renderHumidite(r) {
+export function renderHumidite(r) {
   const list = r.humidite || [],
     keys = humSurfaces(r);
   renderStairPlaces(r);
@@ -121,7 +129,7 @@ function segmentGap(p, a, b) {
 }
 // Points sur le plan : sur le mur, répartis s'il y en a plusieurs, légèrement à l'intérieur ;
 // sol et plafond au centre (plafond en cercle vide). Numéros = ordre de saisie.
-function humidityMarkup(r, svg) {
+export function humidityMarkup(r, svg) {
   const list = r.humidite || [];
   if (!list.length) return '';
   const outline = svg.querySelector('polygon.outline');
@@ -226,37 +234,43 @@ function humidityMarkup(r, svg) {
 // (rapport déjà reçu, diagnostic à demander, labo à envoyer). Rien d'obligatoire.
 let suspEdit = null,
   suspPhotoTag = '';
-function pollutionHint(construction) {
+export function editSusp(id) {
+  suspEdit = id;
+}
+export function forgetSuspPhoto() {
+  suspPhotoTag = '';
+}
+export function pollutionHint(construction) {
   if (construction === 'Avant 1949')
     return 'Bâtiment d’avant 1949 : <b>pensez au plomb</b> (peintures) et <b>à l’amiante</b> avant d’intervenir.';
   if (construction === '1949 à 1997')
     return 'Bâtiment d’avant juillet 1997 : <b>pensez à l’amiante</b> avant d’intervenir (plaques et ardoises de toit, conduits, colles, dalles, enduits). Du <b>plomb</b> reste possible dans les peintures.';
   return '';
 }
-const suspTag = (x) =>
+export const suspTag = (x) =>
   '<span class="susp-tag is-' +
   (x.polluant === 'Plomb' ? 'plomb' : 'amiante') +
   '">' +
   esc(x.polluant) +
   '</span>';
-const suspValeur = (x) =>
+export const suspValeur = (x) =>
   x.valeur === null || x.valeur === undefined
     ? ''
     : x.valeur.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f/g, ' ') +
       (x.polluant === 'Plomb' ? ' µg/m²' : '');
 // Texte court : « Dalles + colle · Labo à envoyer », « Rapport déjà reçu · Positif 2 400 µg/m² ».
-const suspText = (x) =>
+export const suspText = (x) =>
   [x.materiau, x.suite, [x.resultat, suspValeur(x)].filter(Boolean).join(' ')]
     .filter(Boolean)
     .map(esc)
     .join(' · ');
 // Pastilles sous la ligne d'une surface (Surfaces) : la suspicion reste visible.
 // Murs repliés : toutes les suspicions posées sur un mur remontent sur la ligne « Murs ».
-const suspRow = (r, key, anyWall = false) => {
+export const suspRow = (r, key, anyWall = false) => {
   const html = suspBadges(r, key, anyWall);
   return html ? '<div class="surface-susp">' + html + '</div>' : '';
 };
-const suspBadges = (r, key, anyWall = false) =>
+export const suspBadges = (r, key, anyWall = false) =>
   (r.suspicions || [])
     .filter(
       (x) =>
@@ -309,7 +323,7 @@ const suspChips = (field, values, current, label = (v) => v) =>
         '</button>',
     )
     .join('');
-function renderSusp(r) {
+export function renderSusp(r) {
   const box = q('#mw-susp');
   if (!box || !r) return;
   const list = r.suspicions || [],
@@ -389,7 +403,7 @@ function renderSusp(r) {
   refreshIcons();
 }
 // Toutes les suspicions du relevé, pour le Bureau et le départ du chantier.
-function allSuspicions(p) {
+export function allSuspicions(p) {
   const out = [];
   for (const b of p.buildings)
     for (const f of b.floors)
@@ -397,17 +411,17 @@ function allSuspicions(p) {
   return out;
 }
 // Départ du chantier (0.23.0, AvG) : rappel à cocher, jamais bloquant.
-const departItems = (p) =>
+export const departItems = (p) =>
   [
     ['photos', 'Photos du sinistre prises'],
     ['taux', 'Relevés de taux d’humidité pris'],
     ['materiel', 'Tout le matériel récupéré'],
     ['suspicions', 'Suspicions plomb / amiante : photos prises et demande notée'],
   ].filter(([k]) => (k !== 'taux' || isDde(p)) && (k !== 'suspicions' || allSuspicions(p).length));
-const departDone = (p) => departItems(p).every(([k]) => p.depart?.[k]);
+export const departDone = (p) => departItems(p).every(([k]) => p.depart?.[k]);
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupDiagnostics() {
+export function setupDiagnostics() {
   q('#mw-assechement').addEventListener('click', (e) => {
     const v = e.target.closest('[data-dry]')?.dataset.dry;
     if (!v) return;
@@ -519,3 +533,5 @@ function setupDiagnostics() {
     mutate(() => (p.depart = { ...(p.depart || {}), [box.dataset.depart]: box.checked }));
   });
 }
+
+export { suspPhotoTag };

@@ -1,21 +1,82 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Onglet Surfaces, ouvertures et rendu général (render).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, area, esc, fmt, q, qa, refreshIcons, root } from './base.js';
+import { FINISH_BY, SUPPORT_BY, surfaceFamily } from './finitions.js';
+import {
+  chooseZone,
+  ctx,
+  draftOwner,
+  dropDraft,
+  editOpeningId,
+  editingOpening,
+  editorOpen,
+  finishes,
+  keepDraft,
+  openingDrafts,
+  ownDraft,
+  pickSupport,
+  supportPick,
+  supports,
+  tab,
+  zoneWall,
+} from './state.js';
+import {
+  ensureRoom,
+  floorOther,
+  mutate,
+  renderMeasureChoice,
+  setTab,
+  typeFloorName,
+} from './navigation.js';
+import { renderFreeEditor } from './free-plan.js';
+import { openingSlope } from './heights.js';
+import { renderRoofWindows } from './roof.js';
+import { renderNextRoom } from './checks.js';
+import { renderSusp, suspRow } from './diagnostics.js';
+import {
+  narrow,
+  padTouch,
+  renderPlacePanel,
+  renderSuggestions,
+  renderTree,
+  renderVisitAside,
+} from './visit.js';
+import { renderPlan } from './plans.js';
+import {
+  PEN,
+  allWallsHtml,
+  renderSupportPop,
+  supportButtonHtml,
+  surfaceActionHtml,
+  wallOpenKey,
+  wallRowHtml,
+  wallsUnfolded,
+} from './supports.js';
+import { renderNotes } from './notes.js';
+import { renderBulk, renderOpeningPlan, renderUX } from './visit-tools.js';
+import { renderStair } from './stair.js';
+import { renderStairPlaces, stairRailsHtml, viewMeasure } from './stair-surfaces.js';
+import { omRenderBar, omRepaint } from './opening-move.js';
+import { renderVisitPhotos } from './photos.js';
+import { renderNudge } from './backup.js';
+import { renderSummary } from './exports.js';
+import { renderJourney } from './journey.js';
+import { renderDeletionControls, renderEmpty } from './deletion.js';
 
 let supportRoom = null;
-function renderSurfaces(r, m) {
+export function renderSurfaces(r, m) {
   // Cage d'escalier : seulement les surfaces du niveau choisi (on sait toujours où on est).
   m = viewMeasure(r, m);
   renderStairPlaces(r);
-  if (r?.id !== supportRoom) supportPick = null;
+  if (r?.id !== supportRoom) pickSupport(null);
   supportRoom = r?.id;
   renderBulk(m);
   const firstWall = m.rows.find((x) => /^wall/.test(x.key))?.key;
   const wallRows = m.rows.filter((x) => /^wall/.test(x.key));
   const grouped = wallRows.length > 1;
   const unfold = grouped && wallsUnfolded(r, wallRows);
-  if (grouped && !unfold && /^wall/.test(supportPick || '')) supportPick = null;
+  if (grouped && !unfold && /^wall/.test(supportPick || '')) pickSupport(null);
   // 0.48.0 : tablette en vertical, un mur ouvert à la fois, les autres sur une ligne.
   // 0.60.0 (AvG, lot C piste 1) : sur la tablette debout, une ligne par surface et une
   // pastille d'action (la feuille de choix s'ouvre au toucher).
@@ -103,7 +164,7 @@ function renderSurfaces(r, m) {
     )
     .join('');
   const choices = m.rows;
-  if (!choices.some((s) => s.key === zoneWall)) zoneWall = choices[0]?.key || 'wallA';
+  if (!choices.some((s) => s.key === zoneWall)) chooseZone(choices[0]?.key || 'wallA');
   q('#mw-zone-wall').innerHTML = choices
     .map((s) => '<option value="' + s.key + '">' + s.label + '</option>')
     .join('');
@@ -208,7 +269,7 @@ function renderSurfaces(r, m) {
       : 'Saisie libre acceptée';
   refreshIcons();
 }
-function openingText() {
+export function openingText() {
   const type = q('#mw-opening-type').value;
   const what =
     type === 'Porte'
@@ -221,7 +282,7 @@ function openingText() {
   q('#mw-opening-form-title').textContent = editingOpening ? 'Modifier' : 'Ajouter';
   q('#mw-opening-submit').textContent = editingOpening ? 'Enregistrer' : 'Ajouter ' + what;
 }
-function previewOpening() {
+export function previewOpening() {
   omRepaint();
   q('#mw-opening-offset-wrap').hidden = !openingSlope();
   const read = (k) => {
@@ -284,7 +345,7 @@ function previewOpening() {
       (v.bottom === 0 ? 'au sol' : 'bas à ' + fmt(v.bottom) + ' m du sol') +
       (n > 1 ? ', ×' + n : '');
 }
-function rememberOpening() {
+export function rememberOpening() {
   const r = ctx().r;
   if (!r || draftOwner !== r.id || q('#mw-opening-form').hidden) return;
   const draft = {
@@ -294,21 +355,21 @@ function rememberOpening() {
   };
   for (const key of ['width', 'height', 'bottom', 'qty', 'offset'])
     draft[key] = q('#mw-opening-' + key).value;
-  openingDrafts[r.id] = draft;
+  keepDraft(r.id, draft);
 }
-function resetOpening(discard = false) {
-  if (discard && ctx().r) delete openingDrafts[ctx().r.id];
-  editingOpening = null;
-  draftOwner = null;
+export function resetOpening(discard = false) {
+  if (discard && ctx().r) dropDraft(ctx().r.id);
+  editOpeningId(null);
+  ownDraft(null);
   q('#mw-opening-form').hidden = true;
   q('#mw-opening-error').textContent = '';
   openingText();
 }
 function restoreOpening(r) {
   if (draftOwner === r.id) return;
-  draftOwner = r.id;
+  ownDraft(r.id);
   const d = openingDrafts[r.id];
-  editingOpening = d?.editing || null;
+  editOpeningId(d?.editing || null);
   q('#mw-opening-form').hidden = !d;
   q('#mw-opening-error').textContent = '';
   if (d) {
@@ -321,12 +382,12 @@ function restoreOpening(r) {
   }
   openingText();
 }
-function openOpening(type) {
+export function openOpening(type) {
   mutate(() => {
     rememberOpening();
     const d = openingDrafts[ctx().r.id];
-    editingOpening = null;
-    draftOwner = ctx().r.id;
+    editOpeningId(null);
+    ownDraft(ctx().r.id);
     q('#mw-opening-type').value = type;
     for (const key of ['width', 'height', 'bottom', 'qty', 'offset'])
       q('#mw-opening-' + key).value =
@@ -394,7 +455,7 @@ function renderOpenings(r, m) {
   renderOpeningPlan();
   refreshIcons();
 }
-function refreshMeasurements() {
+export function refreshMeasurements() {
   const { p, b, f, r } = ctx();
   ensureRoom(r);
   const m = C.measure(r);
@@ -434,7 +495,7 @@ function refreshMeasurements() {
   refreshIcons();
 }
 
-function render() {
+export function render() {
   renderJourney();
   renderNudge();
   const { p, b, f, r } = ctx();
@@ -547,7 +608,7 @@ function render() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupRoom() {
+export function setupRoom() {
   q('#mw-opening-on-floor').addEventListener('click', () => {
     mutate(
       () => {
@@ -560,7 +621,7 @@ function setupRoom() {
   });
   q('#mw-floor-preset').addEventListener('change', (e) => {
     const v = e.target.value;
-    floorOther = v === '__autre';
+    typeFloorName(v === '__autre');
     if (floorOther) {
       renderPlacePanel();
       q('#mw-floor-name').focus();

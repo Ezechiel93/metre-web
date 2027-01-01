@@ -1,10 +1,23 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Commandes générales : clics, puis mise en place des champs, des ouvertures et du menu.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, q, qa, root } from './base.js';
+import { closeEditor, ctx, editingOpening, tab, zoneWall } from './state.js';
+import { mutate, navigate, tabsNow } from './navigation.js';
+import { requestTab } from './checks.js';
+import { renderPlan } from './plans.js';
+import { openOpening, resetOpening } from './room.js';
+import { renderOpeningPlan } from './visit-tools.js';
+import { download } from './exports.js';
+import { changeShape, createPlace } from './create.js';
+import { setupFields } from './fields.js';
+import { setupBulk } from './bulk.js';
+import { editOpening, setupOpeningForm } from './opening-form.js';
+import { setupFileMenu } from './file-menu.js';
+import { requestDeletion } from './deletion.js';
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupEvents() {
+export function setupEvents() {
   root.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn || btn.disabled) return;
@@ -87,7 +100,7 @@ function setupEvents() {
     navigate(ctx().b.id, e.target.value, null),
   );
   q('#mw-editor-close').addEventListener('click', () => {
-    editorOpen = false;
+    closeEditor();
     q('#mw-zones-panel').hidden = true;
   });
   qa('[data-tab]').forEach((n) =>

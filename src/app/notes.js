@@ -1,11 +1,20 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Notes, constats, éléments et mobilier.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, area, esc, fmt, message, q, qa, refreshIcons, root, trashBtn } from './base.js';
+import { ASSECHEMENT } from './finitions.js';
+import { ctx, projects } from './state.js';
+import { mutate } from './navigation.js';
+import { SMOKE_CLASS, compactTop, smokeMissing, smokeShown } from './visit.js';
+import { ITEM_LABELS, LISTS, UNIT_NAMES } from './supports.js';
 
 // 0.71.0 (lot 5) : sur la tablette, l'onglet Notes tient en lignes qui s'ouvrent. Une ligne de
 // constats et une ligne d'élément ouvertes au plus ; rien n'est enregistré dans le dossier.
 const notesOpen = { constat: '', item: '', suggest: '' };
+// Déplie une partie des Notes (constat, item ou suggest).
+export function openNote(kind, key) {
+  notesOpen[kind] = key;
+}
 const foldRow = (kind, key, title, value, body, attrs = '') =>
   '<details class="fold" data-fold="' +
   kind +
@@ -156,9 +165,6 @@ const CONSTATS_CHANTIER = [
   // 0.46.0 : repris dans les « Points d'attention » du rapport.
   'Solidité à vérifier',
 ];
-// 0.72.0 (AvG 23/12) : « Assèchement nécessaire », par pièce. En dégât des eaux, la case est en
-// haut de l'onglet Humidité ; sinon (eau des pompiers…) dans les constats « Chantier ».
-const ASSECHEMENT = 'Assèchement nécessaire';
 const CONSTATS = {
   'Suies / incendie': [
     'Suie grasse',
@@ -196,12 +202,12 @@ const underRoof = (r, f) =>
       [r.name, r.type, f?.name].join(' '),
     ) ||
     CONSTATS_TOIT.some((c) => noteHas(r.notes, c)));
-const noteHas = (notes, phrase) =>
+export const noteHas = (notes, phrase) =>
   new RegExp('(^|[\\n.] ?)' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.', 'i').test(
     notes || '',
   );
 // Ajoute la phrase aux notes de la pièce, ou l'enlève si elle y est déjà.
-function togglePhrase(r, phrase) {
+export function togglePhrase(r, phrase) {
   const notes = r.notes || '';
   if (noteHas(notes, phrase)) {
     const esc2 = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -386,7 +392,7 @@ function placeItems(oneList) {
   headItems.hidden = addItems.hidden = oneList;
   head.querySelector('h3').textContent = oneList ? 'Éléments et quantités' : 'Éléments';
 }
-function renderNotes(r, m) {
+export function renderNotes(r, m) {
   const notes = q('#mw-room-notes');
   if (document.activeElement !== notes) notes.value = r.notes || '';
   renderDeblais(r);
@@ -510,7 +516,7 @@ const MOBILIER = {
 // 0.36.0 (AvG, retours tablette lot C) : le mobilier proposé dépend de la pièce. Le type de
 // pièce (ou, à défaut, son nom) donne l'ordre des boutons : les meubles habituels de la pièce
 // d'abord, tout le reste derrière « Autres ». Fixe / libre : chaque meuble a sa famille.
-const PIECES = [
+export const PIECES = [
   // 0.81.0 (AvG 28/12) : dégâts dehors, surtout sur le mobilier de jardin. En premier, mais
   // seulement si le nom commence par là (« Séjour avec balcon » reste un séjour).
   {
@@ -652,7 +658,7 @@ const PIECES = [
 ];
 // 0.63.0 (AvG 21/12) : « Autres » ne propose que ce qui peut se trouver dans la pièce ; tout le
 // reste se trouve en tapant son nom (recherche en haut de l'onglet).
-const MOB_AUTRES = {
+export const MOB_AUTRES = {
   exterieur: {
     Rattaché: ['Volet roulant', 'Étagère fixée', 'Boîte aux lettres', 'Bac à laver'],
     Libre: [
@@ -949,7 +955,7 @@ const mobNorm = (v) =>
     .trim();
 // Objets trouvés : chaque mot tapé doit commencer un mot de l'objet (ou d'un mot courant). Ceux
 // de la pièce d'abord, puis ceux dont le nom commence par la saisie.
-function mobSearch(text, r) {
+export function mobSearch(text, r) {
   const words = mobNorm(text).split(' ').filter(Boolean),
     key = pieceOf(r)?.key,
     out = [];
@@ -995,14 +1001,14 @@ function renderMobSearch() {
 const isAppareil = (x) => APPAREILS_TOUS.has(x.label) || x.label === 'Électroménager';
 // Bureau et rapport : « encastré » à côté d'un appareil encastré (l'export CSV ne change pas).
 // « fixé » n'y est pas répété : la ligne s'appelle déjà « Mobilier fixe ».
-function encastreText(l) {
+export function encastreText(l) {
   if (l.categorie !== 'Meuble rattaché' || !isAppareil({ label: l.libelle })) return '';
   const mot = appareilMot(l.libelle);
   return mot.startsWith('encastr') ? mot : '';
 }
 // Meubles à façades : on demande tout de suite portes et tiroirs (cuisine haute ou basse).
 const asksFronts = (label) => /^Meuble (haut|bas) de cuisine$|^Meuble colonne$/.test(label);
-const MEUBLE_LABELS = [
+export const MEUBLE_LABELS = [
   ...new Set([
     ...MOBILIER.Rattaché,
     ...MOBILIER.Libre,
@@ -1011,6 +1017,9 @@ const MEUBLE_LABELS = [
   ]),
 ];
 let mobEdit = null;
+export function editMob(id) {
+  mobEdit = id;
+}
 // 0.32.0 (AvG, ergonomie lot 3) : 5 boutons par famille, les autres derrière « Autres ▾ ».
 // Rien n'est retiré ; une famille dépliée le reste pendant la séance.
 const MOB_SHOWN = 5;
@@ -1046,7 +1055,7 @@ function mobPill(x) {
     ' de plus">+</button></div>'
   );
 }
-function renderMobilier(r) {
+export function renderMobilier(r) {
   const list = r.meubles || [],
     piece = pieceOf(r);
   renderMobRoom(r);
@@ -1319,7 +1328,7 @@ function setupNoteMode() {
   });
 }
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupNotes() {
+export function setupNotes() {
   const toggleConstat = (e) => {
     const b = e.target.closest('[data-constat]');
     if (!b) return;

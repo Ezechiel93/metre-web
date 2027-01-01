@@ -1,7 +1,29 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Suppression et restauration.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, message, q, qa, refreshIcons, root } from './base.js';
+import {
+  closeEditor,
+  ctx,
+  keepTab,
+  lastDeleted,
+  newDeletion,
+  projects,
+  putProjectBack,
+  rememberDeleted,
+  selectPlace,
+  selectProject,
+  selectRoomOf,
+  takeProjectOut,
+  undoBarUntil,
+  untickWalls,
+} from './state.js';
+import { hideMeasureChoice, mutate } from './navigation.js';
+import { unselectFree } from './free-plan.js';
+import { chooseCeilingPan } from './heights.js';
+import { renderRoomBar, renderTree } from './visit.js';
+import { resetOpening } from './room.js';
+import { undoStairLevel } from './stair-surfaces.js';
 
 let pendingDeletion = null;
 function deletionTarget(kind, ids) {
@@ -19,7 +41,7 @@ function deletionTarget(kind, ids) {
   if (!r) return null;
   return { item: r, list: f.rooms, index: f.rooms.indexOf(r), p, b, f, r };
 }
-function requestDeletion(kind) {
+export function requestDeletion(kind) {
   const { p, b, f, r } = ctx();
   const ids = { pid: p?.id, bid: b?.id, fid: f?.id, rid: r?.id };
   const target = deletionTarget(kind, ids);
@@ -62,32 +84,24 @@ function applyDeletion() {
   }
   if (
     !mutate(() => {
-      lastDeleted = { kind, ids: { ...ids }, index: target.index, item: C.copy(target.item) };
-      target.list.splice(target.index, 1);
-      closeDeletion();
-      if (kind === 'project') {
-        active = Math.min(active, Math.max(0, projects.length - 1));
-        selectedB = selectedF = selectedR = null;
-      } else {
-        active = projects.findIndex((p) => p.id === ids.pid);
-        if (kind === 'building') {
-          selectedB = null;
-          selectedF = null;
-          selectedR = null;
-        } else if (kind === 'floor') {
-          selectedB = ids.bid;
-          selectedF = null;
-          selectedR = null;
-        } else {
-          selectedB = ids.bid;
-          selectedF = ids.fid;
-          selectedR = null;
-        }
+      rememberDeleted({
+        kind,
+        ids: { ...ids },
+        index: target.index,
+        item: C.copy(target.item),
+      });
+      if (kind === 'project') takeProjectOut(target.index);
+      else {
+        target.list.splice(target.index, 1);
+        selectProject(projects.findIndex((p) => p.id === ids.pid));
+        if (kind === 'floor') selectPlace(ids.bid);
+        else if (kind === 'room') selectPlace(ids.bid, ids.fid);
       }
-      bulkWalls.clear();
-      editorOpen = false;
+      closeDeletion();
+      untickWalls();
+      closeEditor();
       resetOpening();
-      tab = 'geometry';
+      keepTab('geometry');
     })
   )
     return;
@@ -123,12 +137,9 @@ function undoDeletion() {
             ...(r.ceiling.windows || []),
             ...d.item.windows.map((x) => ({ ...x, pan: pan.key })),
           ];
-        ceilingKey = pan.key;
-        active = projects.indexOf(p);
-        selectedB = b.id;
-        selectedF = f.id;
-        selectedR = r.id;
-        lastDeleted = null;
+        chooseCeilingPan(pan.key);
+        selectRoomOf(p, b, f, r);
+        rememberDeleted(null);
       })
     )
       return;
@@ -149,12 +160,9 @@ function undoDeletion() {
       !mutate(() => {
         for (const key of ['free', 'surfaces', 'openings', 'measureConfirmation', 'wallHeights'])
           r[key] = d.item[key];
-        active = projects.indexOf(p);
-        selectedB = b.id;
-        selectedF = f.id;
-        selectedR = r.id;
-        freeSelected = -1;
-        lastDeleted = null;
+        selectRoomOf(p, b, f, r);
+        unselectFree();
+        rememberDeleted(null);
       })
     )
       return;
@@ -175,26 +183,24 @@ function undoDeletion() {
   }
   if (
     !mutate(() => {
-      list.splice(Math.min(d.index, list.length), 0, d.item);
-      active = projects.findIndex((x) => x.id === (d.kind === 'project' ? d.item.id : d.ids.pid));
-      selectedB = d.kind === 'building' ? d.item.id : d.kind === 'project' ? null : d.ids.bid;
-      selectedF =
-        d.kind === 'floor'
-          ? d.item.id
-          : d.kind === 'project' || d.kind === 'building'
-            ? null
-            : d.ids.fid;
-      selectedR = d.kind === 'room' ? d.item.id : null;
-      lastDeleted = null;
-      bulkWalls.clear();
-      editorOpen = false;
+      if (d.kind === 'project') putProjectBack(d.index, d.item);
+      else list.splice(Math.min(d.index, list.length), 0, d.item);
+      selectProject(
+        projects.findIndex((x) => x.id === (d.kind === 'project' ? d.item.id : d.ids.pid)),
+      );
+      if (d.kind === 'building') selectPlace(d.item.id);
+      else if (d.kind === 'floor') selectPlace(d.ids.bid, d.item.id);
+      else if (d.kind === 'room') selectPlace(d.ids.bid, d.ids.fid, d.item.id);
+      rememberDeleted(null);
+      untickWalls();
+      closeEditor();
       resetOpening();
     })
   )
     return;
   message('Suppression annulée. Les modifications faites ailleurs ont été conservées.');
 }
-function renderDeletionControls() {
+export function renderDeletionControls() {
   const { p, b, f, r } = ctx();
   q('#mw-delete-project').disabled = !p;
   q('#mw-delete-building').disabled = !b;
@@ -202,11 +208,7 @@ function renderDeletionControls() {
   q('#mw-delete-room').disabled = !r;
   q('.room-direct-actions').hidden = !r;
   // Bandeau « … supprimé » visible quelques secondes ; ensuite seul le bouton ↶ du haut reste.
-  if (lastDeleted !== undoShownFor) {
-    undoShownFor = lastDeleted;
-    undoBarUntil = lastDeleted ? Date.now() + 8000 : 0;
-    if (lastDeleted) setTimeout(renderDeletionControls, 8100);
-  }
+  if (newDeletion() && lastDeleted) setTimeout(renderDeletionControls, 8100);
   q('#mw-undo-bar').hidden = !lastDeleted || Date.now() > undoBarUntil;
   q('#mw-undo-top').disabled = !lastDeleted;
   q('#mw-undo-top').setAttribute(
@@ -226,9 +228,9 @@ function renderDeletionControls() {
   qa('[data-action="add-room"]').forEach((n) => (n.disabled = !f));
   qa('.add-room-row [data-action="copy-room"]').forEach((n) => (n.disabled = !r));
 }
-function renderEmpty() {
+export function renderEmpty() {
   q('#mw-visit-plan').hidden = true;
-  measureChoice.hidden = true;
+  hideMeasureChoice();
   const { p, b, f } = ctx();
   q('.project-identity').hidden = !p;
   q('#mw-project-name').value = p?.name || '';
@@ -272,7 +274,7 @@ function renderEmpty() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupDeletion() {
+export function setupDeletion() {
   q('#mw-delete-cancel').addEventListener('click', closeDeletion);
   q('#mw-delete-confirm').addEventListener('click', applyDeletion);
   q('#mw-delete-dialog').addEventListener('cancel', () => (pendingDeletion = null));

@@ -1,9 +1,9 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Cage d'escalier : modèles et dessin du schéma (0.38.0).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
 
-const STAIR_MODEL_LABEL = {
+import { esc } from './base.js';
+
+export const STAIR_MODEL_LABEL = {
   upal: 'Demi-tournant avec palier',
   ubal: 'Demi-tournant balancé',
   droit: 'Droit',
@@ -85,7 +85,7 @@ const STAIR_MODEL_TEXT = {
 const STAIR_LETTERS =
   '<text x="195" y="22">A</text><text x="345" y="127">B</text><text x="195" y="236">C</text><text x="45" y="127">D</text>';
 // Schéma complet (modèle + traits au doigt) ; sert à l'écran et dans le rapport PDF.
-function stairSketchSvg(r, id = '') {
+export function stairSketchSvg(r, id = '') {
   const s = r.stair;
   return (
     '<svg ' +
@@ -102,7 +102,7 @@ function stairSketchSvg(r, id = '') {
     '</g></svg>'
   );
 }
-const strokePath = (st) =>
+export const strokePath = (st) =>
   st.length < 4
     ? ''
     : '<path d="M' +

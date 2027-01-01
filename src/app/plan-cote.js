@@ -9,6 +9,34 @@
 // numéro, tableau sous le plan quand il est long. Ces cotes n'existent QUE dans l'image :
 // l'écran et le PDF restent épurés (AvG 19/12). Script classique, portée globale partagée.
 
+import { C, esc, fmt, message, q, root } from './base.js';
+import { ctx } from './state.js';
+import { placeLabel } from './visit.js';
+import { render } from './room.js';
+import {
+  SP_MARK,
+  SP_WALL,
+  spBounds,
+  spExterior,
+  spGrid,
+  spInside,
+  spIsWindow,
+  spOpeningGeo,
+  spOutside,
+  spSmoke,
+} from './site-plan-geometry.js';
+import { sitePlanUsed } from './site-plan-draw.js';
+import { spOpTwin } from './site-plan.js';
+import {
+  sdDoubleClick,
+  sdDoubleHtml,
+  sdDoubles,
+  sdDrawn,
+  sdWithoutDoubles,
+} from './shared-doors.js';
+import { fileSafe } from './photos.js';
+import { rpDate } from './report.js';
+
 const PC_MAX_BYTES = 950 * 1024;
 const PC_INK = {
   navy: '#22324a',
@@ -31,7 +59,7 @@ function pcPrefix(o) {
 }
 // Tableau des ouvertures de l'étage : une porte commune à deux pièces = un seul repère, deux faces
 // (a / b), avec une note si les fiches ne donnent pas la même largeur ou hauteur.
-function pcOpenings(items) {
+export function pcOpenings(items) {
   const count = { P: 0, F: 0, PF: 0 },
     done = new Set(),
     entries = [],
@@ -114,9 +142,9 @@ function pcFitText(c, text, size, weight, width, min = 13) {
   return t === text ? text : t + '…';
 }
 const pcFont = (c, size, weight = 400) => (c.font = weight + ' ' + size + 'px ' + PC_FONT);
-const pcHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+export const pcHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 // Un rectangle touche-t-il ce contour (un de ses murs, ou l'intérieur) ? En pixels.
-function pcHitsWalls(box, pts) {
+export function pcHitsWalls(box, pts) {
   return pts.some((a, i) => {
     const b = pts[(i + 1) % pts.length];
     let t0 = 0,
@@ -525,7 +553,7 @@ function pcLayout(c, items, grid, tags, entries, marks) {
 
 // Dessine le plan coté d'un étage sur un canevas ; renvoie le canevas (null si rien à dessiner).
 // cv.pcPlan garde les places retenues (tests : aucun texte sur un autre ni sur un mur).
-function planCoteCanvas(p, b, f) {
+export function planCoteCanvas(p, b, f) {
   const all = C.planLayout(f),
     items = sdWithoutDoubles(all.filter((x) => x.fp.measured || x.r.shape === 'stair'));
   if (!items.some((x) => x.fp.measured)) return null;
@@ -872,7 +900,7 @@ function planCoteCanvas(p, b, f) {
   return cv;
 }
 // Image JPEG sous 1 Mo : qualité réduite pas à pas si besoin.
-async function planCoteJpeg(cv) {
+export async function planCoteJpeg(cv) {
   for (const qlt of [0.9, 0.82, 0.74, 0.66, 0.58, 0.5, 0.4]) {
     const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', qlt));
     if (blob && (blob.size <= PC_MAX_BYTES || qlt === 0.4))
@@ -881,7 +909,7 @@ async function planCoteJpeg(cv) {
   return null;
 }
 // Étages exportables : plan d'ensemble utilisé (pièce placée ou repère) et une pièce mesurée.
-function planCoteFloors(p) {
+export function planCoteFloors(p) {
   const out = [];
   for (const b of p?.buildings || [])
     for (const f of b.floors)
@@ -1022,7 +1050,7 @@ async function pcCopy() {
     message('Copie impossible sur cet appareil : utilisez Enregistrer.', true);
   }
 }
-async function exportPlanCote(show = 0) {
+export async function exportPlanCote(show = 0) {
   const { p } = ctx(),
     floors = planCoteFloors(p);
   if (!floors.length) {
@@ -1054,7 +1082,7 @@ async function exportPlanCote(show = 0) {
   const dlg = q('#mw-pc-dialog');
   if (!dlg.open) dlg.showModal();
 }
-function setupPlanCote() {
+export function setupPlanCote() {
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-export-plan-cote]'))
       exportPlanCote().catch((err) => message(err.message, true));
@@ -1078,3 +1106,5 @@ function setupPlanCote() {
     else if (t.id === 'mw-pc-copy') pcCopy();
   });
 }
+
+export { pcItems };

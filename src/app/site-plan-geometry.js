@@ -1,24 +1,24 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Plan d'ensemble : formes, ouvertures, murs extérieurs, chevauchements et vides (0.49.0).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C } from './base.js';
 
 const SP_SNAP = 0.05;
-const SP_PRINT_SMOKE = ['#2f8a4e', '#c99a00', '#e07800', '#c62d1f', '#3b2420'];
-const SP_MARK = {
+export const SP_PRINT_SMOKE = ['#2f8a4e', '#c99a00', '#e07800', '#c62d1f', '#3b2420'];
+export const SP_MARK = {
   feu: { icon: '🔥', sign: 'flame', label: 'Départ du feu', color: '#c62d1f' },
   eau: { icon: '💧', sign: 'droplets', label: 'Départ des eaux', color: '#1f5fbf' },
 };
 // Épaisseur de cloison (mètres) : écart laissé par l'aimant entre deux pièces voisines.
-const SP_WALL = 0.1;
+export const SP_WALL = 0.1;
 // Murs dessinés : un trait épais autour de chaque pièce ; un écart de moins de 25 cm entre deux
 // pièces se lit donc comme une cloison, pas comme un trou.
-const SP_WALL_DRAW = 0.26;
-const spRound = (v) => Number((Math.round(v / SP_SNAP) * SP_SNAP).toFixed(2));
-const spNum = (v) => String(Math.round(v * 1000) / 1000);
+export const SP_WALL_DRAW = 0.26;
+export const spRound = (v) => Number((Math.round(v / SP_SNAP) * SP_SNAP).toFixed(2));
+export const spNum = (v) => String(Math.round(v * 1000) / 1000);
 
 // Enfumage affiché d'une pièce (cage d'escalier : le niveau le plus fort).
-function spSmoke(r) {
+export function spSmoke(r) {
   if (r.shape === 'stair')
     return r.stair.levels.reduce(
       (a, lv) => (Number.isInteger(lv.smoke) && lv.smoke > (a ?? -1) ? lv.smoke : a),
@@ -26,11 +26,11 @@ function spSmoke(r) {
     );
   return Number.isInteger(r.enfumage) ? r.enfumage : null;
 }
-function spDone(r) {
+export function spDone(r) {
   const m = C.measure(r);
   return !m.error && m.valid;
 }
-function spBounds(items, marks) {
+export function spBounds(items, marks) {
   const xs = [],
     ys = [];
   for (const it of items)
@@ -48,7 +48,7 @@ function spBounds(items, marks) {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 // Point dans le polygone (lancer de rayon).
-function spInside([x, y], pts) {
+export function spInside([x, y], pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [xi, yi] = pts[i],
@@ -88,7 +88,7 @@ function spEdgeDistance([x, y], pts) {
 // en m² (AvG 19/12 : toujours la surface). Règle AvG : aucun texte ne chevauche un autre texte
 // ni un mur. L'étiquette garde donc une marge = demi-mur (clear), et rétrécit
 // plutôt que de déborder.
-function spLabel(pts, w, h, name, sub, fs, clear) {
+export function spLabel(pts, w, h, name, sub, fs, clear) {
   // Nom long : sur deux lignes (coupé à l'espace le plus proche du milieu) plutôt que réduit,
   // pour garder la même taille de nom dans toutes les pièces de l'étage (AvG 19/12).
   const splits = [[name]],
@@ -162,7 +162,7 @@ function spLabel(pts, w, h, name, sub, fs, clear) {
     best || { x: w / 2, y: h / 2, nameFs: fs * 0.3, subFs: sub ? fs * 0.24 : 0, lines: [name] }
   );
 }
-const spIsWindow = (t) => /fen[eê]tre|baie|vasistas|velux|ch[aâ]ssis/i.test(t || '');
+export const spIsWindow = (t) => /fen[eê]tre|baie|vasistas|velux|ch[aâ]ssis/i.test(t || '');
 // Ouvertures posées sur les murs de la pièce : mur (indice), début le long du mur, largeur, sorte.
 function spOpeningSpans(it, pts) {
   const r = it.r,
@@ -195,7 +195,7 @@ function spOpeningSpans(it, pts) {
 }
 // Géométrie des ouvertures d'une pièce (coordonnées de la pièce) : début p0, fin p1, normale n
 // vers l'intérieur.
-function spOpeningGeo(it, pts) {
+export function spOpeningGeo(it, pts) {
   let area = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i],
@@ -219,8 +219,8 @@ function spOpeningGeo(it, pts) {
 // battant ni d'arc. Un passage est dessiné comme une porte (AvG : « passage fermé comme sur la
 // maquette »).
 const SP_DOOR_OUT = 0.05;
-const SP_DOOR = { stroke: '#e86f00', fill: '#ffd9b3' };
-function spOpenings(it, pts, print, ext = [], shared = null) {
+export const SP_DOOR = { stroke: '#e86f00', fill: '#ffd9b3' };
+export function spOpenings(it, pts, print, ext = [], shared = null) {
   const line = (p, q, color, width = 1.8) =>
       '<line x1="' +
       spNum(p[0]) +
@@ -281,8 +281,8 @@ function spOpenings(it, pts, print, ext = [], shared = null) {
 // Murs extérieurs (AvG 19/12) : portions de mur qui donnent dehors (pas sur un vide intérieur), dessinées plus
 // épaisses que les cloisons pour lire le contour du logement. Renvoie, en coordonnées de la
 // pièce, pour chaque mur i : les portions [t0, t1] le long du mur qui donnent dehors.
-const SP_EXT = 0.2;
-function spExterior(it, grid) {
+export const SP_EXT = 0.2;
+export function spExterior(it, grid) {
   const P = it.points;
   let area = 0;
   for (let i = 0; i < P.length; i++) {
@@ -318,7 +318,7 @@ function spExterior(it, grid) {
 }
 // Chevauchement de deux pièces (points absolus) : nombre de points d'une grille de 10 cm pris
 // dans B qui tombent dans A, ou à moins de g de ses murs (g = cloison). 0 = aucun contact.
-function spClash(A, B, g = 0) {
+export function spClash(A, B, g = 0) {
   const box = (P) => {
     const xs = P.map((q) => q[0]),
       ys = P.map((q) => q[1]);
@@ -342,7 +342,7 @@ function spClash(A, B, g = 0) {
 }
 // Paires de pièces qui se chevauchent vraiment (plus de 3 dm²) : hachurées en rouge. À l'écran,
 // l'escalier et les pièces sans mesures comptent aussi (0.82.0).
-function spOverlaps(items, print) {
+export function spOverlaps(items, print) {
   const rooms = items.filter((x) => !print || (x.fp.measured && x.r.shape !== 'stair')),
     out = [];
   for (let i = 0; i < rooms.length; i++)
@@ -354,7 +354,7 @@ function spOverlaps(items, print) {
 // « non relevé ». Les écarts ouverts vers l'extérieur et les petits trous ne comptent pas.
 // Grille de 10 cm de l'étage : cases occupées (pièce ou mur) et cases à l'extérieur du logement
 // (reliées au bord). Sert aux vides « non relevé » et aux murs extérieurs.
-function spGrid(items) {
+export function spGrid(items) {
   const rooms = items.filter((x) => x.fp.measured);
   if (!rooms.length) return null;
   const bb = spBounds(rooms, []),
@@ -398,14 +398,14 @@ function spGrid(items) {
   return { c, nx, ny, x0, y0, full, outside };
 }
 // Vrai si le point (mètres) est dehors : hors de la grille ou relié au bord sans traverser de pièce.
-function spOutside(grid, [x, y]) {
+export function spOutside(grid, [x, y]) {
   if (!grid) return true;
   const i = Math.floor((x - grid.x0) / grid.c),
     j = Math.floor((y - grid.y0) / grid.c);
   if (i < 0 || j < 0 || i >= grid.nx || j >= grid.ny) return true;
   return grid.outside[j * grid.nx + i] === 1;
 }
-function spVoids(items, print, grid) {
+export function spVoids(items, print, grid) {
   if (!grid || items.filter((x) => x.fp.measured).length < 2) return '';
   const { c, nx, ny, x0, y0, full, outside } = grid;
   // Vides intérieurs, par morceau : au moins 0,3 m² pour être dessiné.

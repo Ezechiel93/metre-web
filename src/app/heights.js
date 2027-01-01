@@ -1,15 +1,23 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Hauteurs particulières des murs et plafonds inclinés.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, U, esc, fmt, message, q, root } from './base.js';
+import { ctx, keepInHistory, rememberDeleted } from './state.js';
+import { mutate } from './navigation.js';
+import { refreshMeasurements } from './room.js';
 
 let heightWall = 'wallA';
-const heightEditor = document.createElement('details');
+export function openHeights(r, wall) {
+  heightWall = wall;
+  heightEditor.open = true;
+  renderWallHeights(r);
+}
+export const heightEditor = document.createElement('details');
 const offsetField = document.createElement('label');
-function openingSlope() {
+export function openingSlope() {
   return C.wallProfile(ctx().r, q('#mw-opening-wall').value).sloped;
 }
-function renderWallHeights(r) {
+export function renderWallHeights(r) {
   heightEditor.hidden = r.shape === 'circle';
   if (r.shape === 'circle') return;
   const g = C.geometry({ ...r, h: 1 });
@@ -102,9 +110,25 @@ function renderWallHeights(r) {
 }
 
 let ceilingKey = 'ceiling1';
-const ceilingEditor = document.createElement('details');
+export const ceilingEditor = document.createElement('details');
 let ceilingGuideKey = null,
   ceilingGuideStep = 0;
+keepInHistory(
+  () => ({ heightWall, ceilingKey, ceilingGuideKey, ceilingGuideStep }),
+  (state) => ({ heightWall, ceilingKey, ceilingGuideKey, ceilingGuideStep } = state),
+);
+export function chooseCeilingPan(key) {
+  ceilingKey = key;
+}
+// Ouvre l'éditeur du plafond sur un pan (ou sur l'ajout, sans pan).
+export function openCeiling(r, key) {
+  ceilingKey = key;
+  ceilingEditor.open = true;
+  renderCeiling(r);
+  if (!key) return;
+  ceilingGuideKey = null;
+  renderCeiling(r);
+}
 const ceilingChoices = document.createElement('div');
 const ceilingSides = document.createElement('div');
 const ceilingGuideActions = document.createElement('div');
@@ -229,7 +253,7 @@ function addCeilingPanel() {
   if (ctx().p.uxDefaults === U.policy) U.neutralizeSurface(r.surfaces[key]);
   ceilingKey = key;
 }
-function renderCeiling(r) {
+export function renderCeiling(r) {
   renderCeilingNavigation(r);
   if (C.roofOf(r)) return;
   q('#mw-ceiling-enabled').checked = !!r.ceiling?.enabled;
@@ -281,7 +305,7 @@ function renderCeiling(r) {
 const ceilingDelete = document.createElement('dialog');
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupHeights() {
+export function setupHeights() {
   heightEditor.id = 'mw-height-details';
   heightEditor.className = 'advanced';
   heightEditor.innerHTML =
@@ -416,7 +440,7 @@ function setupHeights() {
     ceilingDelete.close();
     mutate(() => {
       const { p, b, f, r } = ctx();
-      lastDeleted = {
+      rememberDeleted({
         kind: 'ceilingPan',
         ids: { pid: p.id, bid: b.id, fid: f.id, rid: r.id },
         item: {
@@ -426,7 +450,7 @@ function setupHeights() {
           surface: C.copy(r.surfaces[ceilingKey]),
           windows: C.copy((r.ceiling.windows || []).filter((x) => x.pan === ceilingKey)),
         },
-      };
+      });
       r.ceiling.panels = r.ceiling.panels.filter((p) => p.key !== ceilingKey);
       if (r.ceiling.windows)
         r.ceiling.windows = r.ceiling.windows.filter((x) => x.pan !== ceilingKey);

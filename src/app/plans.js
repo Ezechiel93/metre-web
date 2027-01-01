@@ -1,7 +1,16 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Plans calculés (L, façade, détail des calculs) et murs colorés.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, fmt, q } from './base.js';
+import { isDde } from './navigation.js';
+import { openingMarks, renderFreePlan } from './free-plan.js';
+import { renderCeiling, renderWallHeights } from './heights.js';
+import { renderRoof } from './roof.js';
+import { humidityMarkup } from './diagnostics.js';
+import { pickedWall } from './visit.js';
+import { surfaceCurrent } from './supports.js';
+import { openingHits } from './opening-move.js';
+import { pcHitsWalls } from './plan-cote.js';
 
 function renderLPlan(r, m, svg, width) {
   const quad = C.quadMode(r),
@@ -459,7 +468,7 @@ function renderFacadePlan(r, m, svg, width) {
 // 0.20.0 (AvG) : le plan montre l'état de chaque mur (bleu nettoyer, orange déposer, gris
 // rien, pointillé = revêtement à préciser), comme dans le rapport de visite. Chaque mur se
 // touche pour ouvrir sa fiche (action, revêtement, + porte, + fenêtre).
-function wallStateMarkup(r, m, pts) {
+export function wallStateMarkup(r, m, pts) {
   const rows = Object.fromEntries((m.rows || []).map((x) => [x.key, x])),
     seg = (cls, a, b, extra = '') =>
       '<line class="' +
@@ -501,7 +510,7 @@ function wallStateMarkup(r, m, pts) {
     })
     .join('');
 }
-function renderPlan(r, m) {
+export function renderPlan(r, m) {
   if (!r) return;
   // Cage d'escalier : pas de plan calculé, le schéma est dans l'éditeur de la cage.
   if (r.shape === 'stair') {
@@ -660,7 +669,7 @@ function wallLabelParts(t) {
 }
 // 0.73.5 : la lettre d'un petit mur se pose près de SON mur, à la première place libre : dehors,
 // dedans, puis plus loin. Avant, elle s'éloignait du centre et pouvait finir loin de son mur.
-function placeWallLetters(svg, letters, taken) {
+export function placeWallLetters(svg, letters, taken) {
   const shape = svg.querySelector('.outline, polygon'),
     pts = shape?.points ? Array.from(shape.points, (p) => [p.x, p.y]) : [];
   if (pts.length < 3) return;
@@ -699,7 +708,7 @@ function placeWallLetters(svg, letters, taken) {
     t.removeAttribute('transform');
   }
 }
-function declutterWallLabels(svg) {
+export function declutterWallLabels(svg) {
   const labels = [...svg.querySelectorAll('text')]
     .map((t) => ({ t, parts: wallLabelParts(t) }))
     .filter((x) => x.parts);

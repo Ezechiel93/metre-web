@@ -1,7 +1,36 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Rapport de visite (PDF).
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, CLEAR_PHOTOS_NOTE, esc, fmt, message, q, root } from './base.js';
+import { ASSECHEMENT } from './finitions.js';
+import { ctx } from './state.js';
+import { suspValeur } from './diagnostics.js';
+import { placeLabel } from './visit.js';
+import { placeWallLetters, renderPlan } from './plans.js';
+import { render } from './room.js';
+import { noteHas } from './notes.js';
+import { sitePlanReportPages } from './site-plan-draw.js';
+import { roomState } from './bureau.js';
+import { fileSafe, photoPdfImg, photoTagLabel } from './photos.js';
+import {
+  RP_FAM_WORD,
+  RP_HOW,
+  SYNTH_FAMS,
+  openReportFor,
+  rpAreaText,
+  rpAudienceLabel,
+  rpPlanOn,
+  synthCells,
+  synthFile,
+  synthFrame,
+  synthHead,
+  synthNum,
+  synthSums,
+  synthTable,
+  synthTotalRows,
+  synthesisPage,
+} from './synthese.js';
+import { fichePage, fitRoomPages } from './fiche.js';
 
 // ── 0.17.0 : Rapport de visite (PDF) ───────────────────────────────────────────────────
 // Support pour le devis ou pour l'expert : page de garde (mission, appel, tableau des pièces
@@ -9,14 +38,14 @@
 // pièce (plan coté, murs colorés selon l'action, lignes du Bureau, notes, photos). Aucun prix.
 // PC : PDF enregistré par Electron (printToPDF). Tablette : impression Chrome → « Enregistrer
 // au format PDF ». Le rapport est construit dans #mw-report, hors de l'appli, et seul imprimé.
-const reportBox = document.createElement('div');
+export const reportBox = document.createElement('div');
 // Dates lisibles : « 07/12/2026 », « 11/12/2026 à 12 h 39 » (0.22.1, retour terrain).
-const rpDate = (v) => {
+export const rpDate = (v) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(v || ''));
   if (!m) return v || '';
   return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' à ' + m[4] + ' h ' + m[5] : '');
 };
-const rpFamily = (l) => {
+export const rpFamily = (l) => {
   const k = l.surfaces?.[0] || '';
   return /^wall/.test(k)
     ? 'walls'
@@ -26,7 +55,7 @@ const rpFamily = (l) => {
         ? 'ceiling'
         : '';
 };
-const rpQty = (l) =>
+export const rpQty = (l) =>
   l.quantite === null || l.quantite === undefined
     ? '<span class="rp-todo">à confirmer</span>'
     : l.quantite === 0 && l.categorie === 'À déposer'
@@ -39,7 +68,7 @@ const rpQty = (l) =>
               : fmt(l.quantite)) + (l.unite ? ' ' + l.unite : ''),
           );
 // Plan de la pièce : rendu par le même code que l'écran Visite, puis copié.
-function reportPlan(r) {
+export function reportPlan(r) {
   const m = C.measure(r);
   renderPlan(r, m);
   const svg = q('#mw-plan').cloneNode(true);
@@ -141,7 +170,7 @@ function spreadWallLabels(svg) {
 }
 // Pièces du rapport, dans l'ordre du dossier, avec leurs lignes du Bureau (0.54.0 : partagé
 // avec la page « Synthèse » et la fenêtre « Pour qui ? »).
-function reportRooms(p) {
+export function reportRooms(p) {
   const rooms = [];
   for (const b of p.buildings)
     for (const f of b.floors)
@@ -163,7 +192,7 @@ function reportRooms(p) {
       }
   return rooms;
 }
-function reportHtml(p, audience = 'expert') {
+export function reportHtml(p, audience = 'expert') {
   const mission = C.missionOf(p),
     appel = C.appelOf(p),
     rooms = reportRooms(p);
@@ -215,18 +244,18 @@ function reportHtml(p, audience = 'expert') {
 }
 
 // ── 0.46.0 (audit du PDF, AvG 18/12) ──────────────────────────────────────────────────
-const rpM2 = (v) => esc(fmt(Math.round(v * 100) / 100)) + ' m²';
-const rpDeblais = (r) =>
+export const rpM2 = (v) => esc(fmt(Math.round(v * 100) / 100)) + ' m²';
+export const rpDeblais = (r) =>
   (r.items || []).filter(
     (x) => x.unit === 'm³' && /^d[ée]blais$/i.test((x.label || '').trim()) && x.qty > 0,
   );
 // Textes de la pièce (note + notes des niveaux d'une cage) où chercher les constats.
-const rpNotes = (r) =>
+export const rpNotes = (r) =>
   [r.notes || '', ...(r.shape === 'stair' ? r.stair.levels.map((lv) => lv.note || '') : [])].join(
     '\n',
   );
 // Constats rapides qui demandent une attention avant les travaux.
-const RP_WATCH = [
+export const RP_WATCH = [
   ['Structure', 'Solidité à vérifier'],
   // 0.80.0 : toit et combles.
   ['Toiture', 'Toit percé'],
@@ -241,7 +270,7 @@ const RP_WATCH = [
 // Encadré « Points d'attention » de la page 1 : seulement ce qui a été saisi (suspicions,
 // constats, déblais, pièces à compléter), rien d'inventé. Absent si rien à signaler.
 // 0.54.0 : les éléments servent aussi à la page « Synthèse » (prochaines étapes, à prévoir).
-function attentionItems(p, rooms, mission) {
+export function attentionItems(p, rooms, mission) {
   const items = [];
   const add = (kind, status, text) => items.push({ kind, status, text });
   for (const x of rooms)
@@ -507,7 +536,7 @@ function fitSynthesisPage() {
   if (old === null) reportBox.removeAttribute('style');
   else reportBox.setAttribute('style', old);
 }
-async function exportReport(kind = 'report', audience = 'expert') {
+export async function exportReport(kind = 'report', audience = 'expert') {
   const { p } = ctx();
   if (!p) return;
   let built;
@@ -589,7 +618,7 @@ function reportFooterStyle(text) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupReport() {
+export function setupReport() {
   reportBox.id = 'mw-report';
   reportBox.hidden = true;
   document.body.append(reportBox);

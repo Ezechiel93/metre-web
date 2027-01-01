@@ -1,7 +1,18 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Bâtiments, niveaux, pièces : ajouter et dupliquer. Forme d'une pièce.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, q } from './base.js';
+import { closeEditor, ctx, keepTab, selectPlace, untickWalls } from './state.js';
+import {
+  checkCreation,
+  compactNavigation,
+  mutate,
+  prepareCreated,
+  typeFloorName,
+} from './navigation.js';
+import { unselectFree } from './free-plan.js';
+import { askPlace, askPlaceName, showPlaceFields } from './visit.js';
+import { resetOpening } from './room.js';
 
 // 0.33.0 : une pièce dupliquée garde mesures, ouvertures, revêtements, actions et mobilier,
 // mais pas ce qui a été constaté dans la pièce d'origine : photos (même fichier partagé :
@@ -12,42 +23,39 @@ function freshCopy(room) {
   return room;
 }
 // Ajoute ou duplique un bâtiment, un niveau, une pièce (boutons data-action).
-function createPlace(d) {
+export function createPlace(d) {
   const { p, b, f, r } = ctx();
   mutate(() => {
     checkCreation(d.action, d);
     if (d.action === 'add-building') {
       const x = C.building();
-      askPlace = '#mw-building-name';
+      askPlaceName('#mw-building-name');
       C.roomsIn(x).forEach((v) => {
         v.name = 'Pièce 1';
         v.l = v.w = v.h = 0;
       });
       prepareCreated(x);
       p.buildings.push(x);
-      selectedB = x.id;
-      selectedF = null;
-      selectedR = null;
+      selectPlace(x.id);
     }
     if (d.action === 'add-floor') {
       const x = C.floor();
-      askPlace = '#mw-floor-preset';
-      floorOther = false;
+      askPlaceName('#mw-floor-preset');
+      typeFloorName(false);
       C.roomsIn(x).forEach((v) => {
         v.name = 'Pièce 1';
         v.l = v.w = v.h = 0;
       });
       prepareCreated(x);
       b.floors.push(x);
-      selectedF = x.id;
-      selectedR = null;
+      selectPlace(b.id, x.id);
     }
     if (d.action === 'add-stair') {
       const n = f.rooms.filter((room) => room.shape === 'stair').length;
       const x = C.stairRoom(n ? 'Cage d’escalier ' + (n + 1) : 'Cage d’escalier');
       prepareCreated(x);
       f.rooms.push(x);
-      selectedR = x.id;
+      selectPlace(b.id, f.id, x.id);
     }
     if (d.action === 'add-facade') {
       const x = C.room('Façade ' + (f.rooms.filter((room) => room.shape === 'facade').length + 1));
@@ -55,7 +63,7 @@ function createPlace(d) {
       x.type = 'Façade';
       prepareCreated(x);
       f.rooms.push(x);
-      selectedR = x.id;
+      selectPlace(b.id, f.id, x.id);
     }
     if (d.action === 'add-room') {
       const x = C.room('Pièce ' + (f.rooms.length + 1));
@@ -63,16 +71,14 @@ function createPlace(d) {
       q('#mw-room-details').open = true;
       prepareCreated(x);
       f.rooms.push(x);
-      selectedR = x.id;
+      selectPlace(b.id, f.id, x.id);
     }
     if (d.action === 'copy-building') {
       const source = p.buildings.find((x) => x.id === d.bid);
       const x = C.duplicate(source);
       C.roomsIn({ buildings: [x] }).forEach(freshCopy);
       p.buildings.push(x);
-      selectedB = x.id;
-      selectedF = null;
-      selectedR = null;
+      selectPlace(x.id);
     }
     if (d.action === 'copy-floor') {
       const sourceB = p.buildings.find((x) => x.id === d.bid);
@@ -80,26 +86,24 @@ function createPlace(d) {
       const x = C.duplicate(source);
       x.rooms.forEach(freshCopy);
       sourceB.floors.push(x);
-      selectedB = sourceB.id;
-      selectedF = x.id;
-      selectedR = null;
+      selectPlace(sourceB.id, x.id);
     }
     if (d.action === 'copy-room') {
       const x = freshCopy(C.duplicate(r));
       f.rooms.push(x);
-      selectedR = x.id;
+      selectPlace(b.id, f.id, x.id);
     }
-    bulkWalls.clear();
-    editorOpen = false;
+    untickWalls();
+    closeEditor();
     resetOpening();
-    tab = 'geometry';
+    keepTab('geometry');
     compactNavigation();
   });
   if (askPlace) showPlaceFields(askPlace);
-  askPlace = null;
+  askPlaceName(null);
 }
 // Change la forme de la pièce (bouton data-shape touché).
-function changeShape(btn, d) {
+export function changeShape(btn, d) {
   // 0.39.0 (AvG) : changer de forme ne fait plus sauter la page ; le bouton touché
   // reste sous le doigt même si le dessin au-dessus change de hauteur.
   const sel = '#mw-shapes [data-shape="' + d.shape + '"]',
@@ -136,7 +140,7 @@ function changeShape(btn, d) {
         };
       }
     }
-    freeSelected = -1;
+    unselectFree();
     if (d.shape === 'l' && !Array.isArray(r.lWalls)) r.lWalls = [0, 0, 0, 0, 0, 0];
   });
 }

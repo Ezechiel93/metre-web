@@ -1,7 +1,36 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Mise en page de la Visite, tablette, suggestions, thème, niveaux et bâtiments.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, area, esc, fmt, q, qa, refreshIcons, root } from './base.js';
+import { ctx, openingDrafts, pickSupport, selectedR, tab } from './state.js';
+import { ALL_TABS, floorOther, isStair, mutate, navigate, setTab, tabsNow } from './navigation.js';
+import { blankRoom } from './free-plan.js';
+import { nextRoomOf, requestTab, revealIssue, showStepAlert } from './checks.js';
+import { editSusp, renderSusp } from './diagnostics.js';
+import { declutterWallLabels } from './plans.js';
+import { openOpening, render } from './room.js';
+import {
+  PEN,
+  choicePressed,
+  depositSub,
+  focusWall,
+  setSurfaceAction,
+  setWallsAction,
+  surfaceActionHtml,
+  surfaceChoices,
+  surfaceCurrent,
+} from './supports.js';
+import { editMob, openNote, renderMobilier, renderNotes } from './notes.js';
+import { stLevel } from './stair.js';
+import {
+  STAIR_RAILS,
+  renderRailSheet,
+  stairShowPlace,
+  stairSmokeTodo,
+  viewMeasure,
+} from './stair-surfaces.js';
+import { omForget } from './opening-move.js';
+import { currentStep, goStep } from './journey.js';
 
 // ── 0.8.0 : Visite en deux colonnes (validé par AvG sur maquette) ─────────────────────────
 // À gauche les quatre blocs de saisie, à droite le plan de la pièce toujours visible avec ce
@@ -24,12 +53,12 @@ const roomNav = document.createElement('div');
 const nextTabButton = document.createElement('button');
 // --- Tablette tenue en vertical (0.14.0) ---------------------------------------------
 // Écran étroit : les étapes de la mission montent dans la ligne du logo (une ligne de moins).
-const narrow = window.matchMedia('(max-width: 900px)');
+export const narrow = window.matchMedia('(max-width: 900px)');
 // Tablette tenue en paysage (0.30.0, AvG) : écran large mais bas (≈ 1000 × 520 une fois
 // Chrome affiché). La mise en page PC y laissait 150 px pour travailler : les étapes montent
 // dans la ligne du logo, l'enfumage passe sur la ligne du titre et le plan reste visible.
 const short = window.matchMedia('(min-width: 901px) and (max-height: 640px)');
-const compactTop = () => narrow.matches || short.matches;
+export const compactTop = () => narrow.matches || short.matches;
 function placeJourney() {
   const top = q('header.top'),
     journey = q('#mw-journey');
@@ -253,7 +282,7 @@ function suggestButton(attr, value, text, from) {
     ' »</button>'
   );
 }
-function renderSuggestions(r) {
+export function renderSuggestions(r) {
   const hFrom =
     !(r.h > 0) && r.shape !== 'facade'
       ? previousWith((x) => x.h > 0 && x.shape !== 'facade')
@@ -268,7 +297,10 @@ function renderSuggestions(r) {
     ? suggestButton('smoke', sFrom.enfumage, esc(C.ENFUMAGE[sFrom.enfumage]), sFrom)
     : '';
 }
-let pickedWall = null;
+export let pickedWall = null;
+export function unpickWall() {
+  pickedWall = null;
+}
 // Ouverture en cours sur tablette : le plan, petit, est recadré sur la pièce (sans marges).
 function fitPlan(svg, fresh = false) {
   // #mw-plan est redessiné avec son propre cadre : on le reprend comme cadre complet.
@@ -321,7 +353,7 @@ function showShortLengths(svg) {
   shortLengths.hidden = !list.length;
   shortLengths.innerHTML = list.map(([k, v]) => '<b>' + esc(k) + '</b> ' + esc(v)).join(' · ');
 }
-function renderVisitAside(r) {
+export function renderVisitAside(r) {
   visitPlan.hidden = !r;
   if (!r) return;
   visitGrid.style.setProperty(
@@ -415,7 +447,7 @@ function planPickClick(e) {
   const hit = e.target.closest('[data-plan-pick]');
   if (!hit) return;
   pickedWall = pickedWall === hit.dataset.planPick ? null : hit.dataset.planPick;
-  if (pickedWall) omSelected = null;
+  if (pickedWall) omForget();
   // Ouverture en cours de saisie : le mur touché devient son mur (comme l'ancien repère).
   if (!q('#mw-opening-form').hidden && pickedWall) {
     q('#mw-opening-wall').value = pickedWall;
@@ -427,7 +459,7 @@ function scrollToSection(value) {
   requestTab(value);
 }
 
-function validateExport(p) {
+export function validateExport(p) {
   const pending = C.roomsIn(p).find((r) => openingDrafts[r.id]);
   if (pending && pending.id !== ctx().r?.id) {
     for (const b of p.buildings)
@@ -458,7 +490,7 @@ function validateExport(p) {
   return true;
 }
 
-function smokeShown(p, r) {
+export function smokeShown(p, r) {
   const s = C.missionOf(p).sinistres;
   return (
     !s.includes('Dégât des eaux') || s.includes('Suies / incendie') || Number.isInteger(r?.enfumage)
@@ -466,9 +498,9 @@ function smokeShown(p, r) {
 }
 // 0.18.0 (AvG) : sinistre classé incendie → rappel pour chaque pièce sans niveau d'enfumage,
 // en lien qui mène aux boutons du niveau. Jamais bloquant pour l'export.
-const SMOKE_CIBLE = { smoke: true },
+export const SMOKE_CIBLE = { smoke: true },
   SMOKE_CLASS = ['s0', 's1', 's2', 's3', 's4'];
-const smokeMissing = (p, r) =>
+export const smokeMissing = (p, r) =>
   (r.shape === 'stair' ? !!stairSmokeTodo(r) : !Number.isInteger(r.enfumage)) &&
   C.missionOf(p).sinistres.includes('Suies / incendie');
 // ── 0.10.2 : tout ce qui est « à préciser » mène au champ (demande AvG) ─────────────────
@@ -513,7 +545,7 @@ function cibleIssue(r, c) {
     };
   return null;
 }
-function flashField(el) {
+export function flashField(el) {
   if (!el) return;
   const box = el.closest('label, .item-row, .mob-edit, .smoke-block') || el;
   el.scrollIntoView({ block: 'center' });
@@ -531,21 +563,21 @@ function goFix(bid, fid, rid, cible) {
   if (!r) return;
   const issue = (cible && cibleIssue(r, cible)) || firstIssue(r) || { step: 'geometry' };
   if (issue.item) {
-    notesOpen.item = issue.item;
+    openNote('item', issue.item);
     renderNotes(ctx().r, C.measure(ctx().r));
     refreshIcons();
   }
   if (issue.mob) {
-    mobEdit = issue.mob;
+    editMob(issue.mob);
     renderMobilier(r);
   }
   if (issue.susp) {
-    suspEdit = issue.susp;
+    editSusp(issue.susp);
     renderSusp(r);
   }
   flashField(revealIssue(issue));
 }
-const fixAttrs = (b, f, r, cible) =>
+export const fixAttrs = (b, f, r, cible) =>
   ' data-fix data-bid="' +
   b.id +
   '" data-fid="' +
@@ -569,13 +601,13 @@ const SUN =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
-let darkQuery; // initialisé au démarrage (setup)
+export let darkQuery; // initialisé au démarrage (setup)
 // Affichage réellement visible : choix forcé, sinon réglage du système.
-function effectiveTheme() {
+export function effectiveTheme() {
   const cur = window.MetreTheme ? window.MetreTheme.get() : 'auto';
   return cur === 'auto' ? (darkQuery?.matches ? 'dark' : 'light') : cur;
 }
-function renderTheme() {
+export function renderTheme() {
   const cur = window.MetreTheme ? window.MetreTheme.get() : 'auto';
   q('#mw-theme-auto')?.setAttribute('aria-pressed', String(cur === 'auto'));
   const dark = effectiveTheme() === 'dark',
@@ -586,9 +618,12 @@ function renderTheme() {
   btn.setAttribute('aria-label', dark ? 'Passer en affichage clair' : 'Passer en affichage sombre');
   btn.dataset.tooltip = dark ? 'Passer en clair' : 'Passer en sombre';
 }
-let askPlace = null;
+export let askPlace = null;
+export function askPlaceName(field) {
+  askPlace = field;
+}
 // Ouvre « Niveaux et bâtiments » sur le champ demandé : on demande le nom, sans l'imposer.
-function showPlaceFields(selector) {
+export function showPlaceFields(selector) {
   const box = q('.organize');
   if (box) box.open = true;
   q(selector).scrollIntoView({ block: 'nearest' });
@@ -605,7 +640,7 @@ const FLOOR_PRESETS = [
   'Combles',
   'Extérieur',
 ];
-function renderPlacePanel() {
+export function renderPlacePanel() {
   const { p, b, f } = ctx();
   const preset = !f?.name || FLOOR_PRESETS.includes(f.name);
   const other = !!f && (floorOther || !preset);
@@ -627,10 +662,10 @@ function renderPlacePanel() {
     .join(' · ');
 }
 // Libellé affiché d'un bâtiment ou d'un étage sans nom (rien n'est enregistré).
-function placeLabel(list, x, kind) {
+export function placeLabel(list, x, kind) {
   return x?.name || kind + ' ' + ((list || []).indexOf(x) + 1);
 }
-function renderTree() {
+export function renderTree() {
   const { p, b, f } = ctx();
   q('#mw-building-select').innerHTML = (p?.buildings || [])
     .map(
@@ -751,7 +786,7 @@ function confirmTap(e) {
   clearTimeout(tapOkTimer);
   tapOkTimer = setTimeout(() => (tapOk.hidden = true), 1400);
 }
-function setupVisit() {
+export function setupVisit() {
   tapOk.id = 'mw-tap-ok';
   tapOk.className = 'tap-ok';
   tapOk.setAttribute('role', 'status');
@@ -940,7 +975,7 @@ function setupVisit() {
     if (e.target.closest('[data-plan-finish]')) {
       const key = pickedWall;
       requestTab('surfaces');
-      supportPick = key;
+      pickSupport(key);
       render();
       q('#mw-surfaces [data-support-pick="' + key + '"]')?.scrollIntoView({ block: 'nearest' });
       return;
@@ -984,7 +1019,7 @@ let padField = null,
   padHeld = false,
   padBuf = '',
   padFresh = true;
-const padTouch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
+export const padTouch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
 const padEligible = (el) =>
   isNumField(el) &&
   root.contains(el) &&
@@ -1162,7 +1197,7 @@ function padShowPlan(el) {
   const shift = Math.min(top - p.top, bottom - f.bottom);
   if (shift > 0) window.scrollBy(0, -shift);
 }
-function padClose() {
+export function padClose() {
   if (pad.hidden) return;
   pad.hidden = true;
   padUnlockAll();
@@ -1328,7 +1363,7 @@ const roomBar = document.createElement('div'),
   smokePill = document.createElement('button'),
   sheetShade = document.createElement('div'),
   sheetHead = document.createElement('div');
-function renderRoomBar(r) {
+export function renderRoomBar(r) {
   // Niveau vide : la case restait blanche ; elle sert à changer de niveau ou à ajouter.
   if (!r) {
     roomPick.innerHTML =
@@ -1410,7 +1445,10 @@ function renderStepsSheet() {
 }
 // 0.60.0 (AvG, lot C piste 1) : feuille « que faire sur cette surface ? » : 4 grands choix
 // de couleur (gris, bleu, orange, orange et bleu), puis « Tout / Une partie » si on dépose.
-const actSheet = document.createElement('div');
+export const actSheet = document.createElement('div');
+export function fillSheet(html) {
+  actSheet.innerHTML = html;
+}
 let actKey = null;
 function renderActSheet() {
   const r = ctx().r,
@@ -1454,7 +1492,7 @@ function renderActSheet() {
       ? '<div class="act-sub">Dépose sur :</div>' + depositSub(cur, attr)
       : '');
 }
-function closeSheets() {
+export function closeSheets() {
   root.classList.remove('rooms-open', 'smoke-open', 'export-open', 'steps-open', 'act-open');
 }
 // Lot 3 : au Bureau sur la tablette, Sauvegarder à gauche, « Exporter ⌄ » à droite.
@@ -1479,7 +1517,7 @@ function placeTablet() {
   }
   root.classList.toggle('is-tablet', on);
 }
-function setupTabletBar() {
+export function setupTabletBar() {
   roomBar.id = 'mw-roombar';
   roomBar.className = 'roombar';
   roomPick.type = 'button';
@@ -1589,7 +1627,7 @@ function setupTabletBar() {
     if (!stay) closeSheets();
     const key = b?.dataset.surfaceAction;
     // Une partie d'un mur : on ouvre ce mur pour saisir les portions.
-    if (v === 'mixte' && /^wall/.test(key || '')) wallFocus[ctx().r.id] = key;
+    if (v === 'mixte' && /^wall/.test(key || '')) focusWall(ctx().r.id, key);
     if (w) setWallsAction(v);
     else setSurfaceAction(key, v);
     // Après la coche de confirmation (même clic) : la feuille suit le nouveau choix.
@@ -1605,3 +1643,5 @@ function setupTabletBar() {
   const r = ctx().r;
   if (r) renderRoomBar(r);
 }
+
+export { padField, visitPlan };

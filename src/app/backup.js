@@ -1,14 +1,32 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Rappel de sauvegarde, export et reprise du dossier.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { APP_VERSION, C, CLEAR_PHOTOS_NOTE, T, U, esc, message, q, root } from './base.js';
+import {
+  addProject,
+  closeEditor,
+  ctx,
+  keepTab,
+  projects,
+  rememberDeleted,
+  replaceProject,
+  sealed,
+  untickWalls,
+  withDatesKept,
+} from './state.js';
+import { mutate, navigate } from './navigation.js';
+import { leave, requestTab, showLeaveSaved } from './checks.js';
+import { render, resetOpening } from './room.js';
+import { bureau } from './bureau.js';
+import { PH, fileSafe, photoBytes, saveZipFile, shrinkImage } from './photos.js';
+import { goStep } from './journey.js';
 
 // ── 0.16.0 : sauvegarde « relevé + photos » en un seul fichier (tablette → PC) ─────────
 // Sur la tablette, les données ne vivent que dans le navigateur : un rappel discret
 // (Bureau et Mes missions, jamais pendant la visite) propose d'en faire une copie tant que
 // le relevé a changé depuis la dernière sauvegarde. Sur le PC, sauvegardes automatiques.
 const SENT_KEY = 'metre-dossiers-sauvegardes';
-let nudgeWanted; // initialisé au démarrage (setup)
+export let nudgeWanted; // initialisé au démarrage (setup)
 const signatures = new Map();
 function signature(pr) {
   const cached = signatures.get(pr);
@@ -29,7 +47,7 @@ function sentList() {
     return {};
   }
 }
-function needsBackup(pr) {
+export function needsBackup(pr) {
   if (!nudgeWanted || !pr) return false;
   const m = C.missionOf(pr),
     used =
@@ -67,12 +85,12 @@ function savedDates() {
     return {};
   }
 }
-function savedAt(pr) {
+export function savedAt(pr) {
   const t = savedDates()[pr?.id];
   return Number.isFinite(t) ? t : null;
 }
-const hhmm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-function savedText(t) {
+export const hhmm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+export function savedText(t) {
   const d = new Date(t),
     today = new Date(),
     yesterday = new Date();
@@ -93,7 +111,7 @@ function savedText(t) {
 // rappel du Bureau ne changent pas). « Depuis » = première fois qu'on l'a vu non sauvegardé.
 const DIRTY_KEY = 'metre-dossiers-a-sauvegarder-depuis',
   OVERDUE_MS = 24 * 3600 * 1000;
-function overdue(pr) {
+export function overdue(pr) {
   const since = dirtySince(pr);
   return since !== null && Date.now() - since > OVERDUE_MS;
 }
@@ -113,7 +131,7 @@ function dirtySince(pr) {
   return list[pr.id];
 }
 // « depuis plus de 24 h » le premier jour, puis « depuis 3 jours ».
-function lateText(pr, short) {
+export function lateText(pr, short) {
   const days = Math.floor((Date.now() - (dirtySince(pr) ?? Date.now())) / 86400000);
   if (days < 2) return short ? '24 h' : 'plus de 24 h';
   return days + (short ? ' j' : ' jours');
@@ -132,7 +150,7 @@ function clearDirty(pr) {
 function lateProjects() {
   return projects.filter(overdue).sort((a, b) => (dirtySince(a) ?? 0) - (dirtySince(b) ?? 0));
 }
-function backupBannerHtml(list, inDossier) {
+export function backupBannerHtml(list, inDossier) {
   if (!list.length) return '';
   const first = list[0],
     who = inDossier
@@ -159,7 +177,7 @@ function backupBannerHtml(list, inDossier) {
     '">Sauvegarder maintenant</button></div>'
   );
 }
-function renderNudge() {
+export function renderNudge() {
   const home = q('#mw-home');
   if (!home) return;
   let bar = q('#mw-backup-banner');
@@ -274,7 +292,7 @@ async function importPhotos(pr, photos) {
   }
   return { added, missing };
 }
-async function importBackup(file) {
+export async function importBackup(file) {
   let bytes = new Uint8Array(await file.arrayBuffer());
   // 0.24.0 : sauvegarde chiffrée (.metre) → déchiffrée en mémoire, puis lue comme un ZIP.
   if (typeof MetreVault !== 'undefined' && MetreVault.isBackup(bytes)) {
@@ -307,34 +325,25 @@ async function importBackup(file) {
   }
   const ph = await importPhotos(p, photos);
   const at = mode === 'replace' ? existing : -1;
-  keepDates = true;
-  let done;
-  try {
-    done = mutate(() => {
-      tab = 'geometry';
+  const done = withDatesKept(true, () =>
+    mutate(() => {
+      keepTab('geometry');
       if (at >= 0) {
         // La version remplacée reste récupérable avec « Annuler la dernière suppression ».
-        lastDeleted = {
+        rememberDeleted({
           kind: 'project',
           ids: { pid: projects[at].id },
           index: at,
           item: C.copy(projects[at]),
           replaced: true,
-        };
-        projects.splice(at, 1, p);
-        active = at;
-      } else {
-        projects.push(p);
-        active = projects.length - 1;
-      }
-      selectedB = selectedF = selectedR = null;
-      bulkWalls.clear();
-      editorOpen = false;
+        });
+        replaceProject(at, p);
+      } else addProject(p);
+      untickWalls();
+      closeEditor();
       resetOpening();
-    });
-  } finally {
-    keepDates = false;
-  }
+    }),
+  );
   if (!done) return;
   // Le relevé vient d'un fichier : il existe déjà ailleurs, pas besoin de le rappeler.
   markSent(p);
@@ -378,7 +387,7 @@ function askPersist() {
     .then((ok) => ok || navigator.storage.persist())
     .catch(() => {});
 }
-async function storageStateText() {
+export async function storageStateText() {
   if (!nudgeWanted || !navigator.storage?.persisted) return '';
   let ok = false;
   try {
@@ -390,7 +399,7 @@ async function storageStateText() {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupBackup() {
+export function setupBackup() {
   nudgeWanted = window.MetrePlatform?.name !== 'windows';
   root.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-export-dossier]');

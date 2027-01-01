@@ -2,20 +2,49 @@
 // Plan d'ensemble d'un étage (0.49.0, AvG 19/12, piste A) : les pièces arrivent à l'échelle
 // d'après leurs cotes, on les fait glisser au doigt ; couleurs d'enfumage ; repères du départ
 // du sinistre (feu ou eau). Rien d'obligatoire : sans y toucher, les pièces sont rangées seules.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
 
-const sitePlanDialog = document.createElement('dialog');
+import { C, esc, refreshIcons } from './base.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { closeSheets, placeLabel } from './visit.js';
+import { render } from './room.js';
+import { SP_MARK, spBounds, spNum } from './site-plan-geometry.js';
+import { sitePlanContent, spAlign } from './site-plan-draw.js';
+import {
+  SD_WIDTHS,
+  sdDoubleHtml,
+  sdDoubles,
+  sdFollow,
+  sdJoin,
+  sdNeighbour,
+  sdPairs,
+  sdPlaces,
+} from './shared-doors.js';
+import {
+  ppAround,
+  ppChosen,
+  ppForgetDoors,
+  ppHint,
+  ppRows,
+  ppTray,
+  ppWaiting,
+  ppWallsSvg,
+} from './plan-pose.js';
+
+export const sitePlanDialog = document.createElement('dialog');
 // État d'affichage seulement (rien d'enregistré) : étage, couleurs, sélection, repère à poser,
 // cadrage (viewBox en mètres).
-let sitePlan = null;
+export let sitePlan = null;
+export function keepSitePlan(next) {
+  sitePlan = next;
+}
 
 // ── Écran « Plan d'ensemble » ─────────────────────────────────────────────────────────────
-function spFloor() {
+export function spFloor() {
   const { b } = ctx();
   return b?.floors.find((x) => x.id === sitePlan?.fid) || null;
 }
-function spFit(f) {
+export function spFit(f) {
   const bb = spBounds(ppAround(f), f.marks),
     pad = 1;
   sitePlan.userView = false;
@@ -26,7 +55,7 @@ function spFit(f) {
     h: Math.max(5, bb.h + 2 * pad),
   };
 }
-function openSitePlan() {
+export function openSitePlan() {
   const { f } = ctx();
   if (!f) return;
   if (typeof closeSheets === 'function') closeSheets();
@@ -103,7 +132,7 @@ function spToolbar(tidyBtn) {
     '</div>'
   );
 }
-function renderSitePlan() {
+export function renderSitePlan() {
   if (!sitePlan) return;
   const { b } = ctx(),
     f = spFloor();
@@ -255,27 +284,27 @@ function renderSitePlan() {
 // de sa pièce (elle peut changer de mur). Tout est écrit aussitôt dans l'onglet Ouvertures
 // (o.wall, o.offset) ; « Annuler » revient à la place d'avant. Une porte commune à deux pièces
 // (même endroit, même sens) suit des deux côtés. Rien n'est écrit sur le plan (ni distance ni cote).
-const spWallIndex = (o) => (/^wall[A-Z]$/.test(o.wall) ? o.wall.charCodeAt(4) - 65 : -1);
-function spOpFind(f, sel) {
+export const spWallIndex = (o) => (/^wall[A-Z]$/.test(o.wall) ? o.wall.charCodeAt(4) - 65 : -1);
+export function spOpFind(f, sel) {
   const it = C.planLayout(f).find((x) => x.r.id === sel.rid),
     o = it?.r.openings?.find((x) => x.id === sel.oid);
   return it && o ? { it, o } : null;
 }
-function spOpWalls(it) {
+export function spOpWalls(it) {
   return it.points.map((a, i) => {
     const b = it.points[(i + 1) % it.points.length];
     return [a[0], a[1], b[0], b[1], Math.hypot(b[0] - a[0], b[1] - a[1])];
   });
 }
 // Porte de la pièce voisine au même endroit (centres à moins de 35 cm, murs face à face).
-function spOpTwin(items, it, o) {
+export function spOpTwin(items, it, o) {
   for (const p of sdPairs(items)) {
     if (p.a.o === o) return { it: p.b.it, o: p.b.o };
     if (p.b.o === o) return { it: p.a.it, o: p.a.o };
   }
   return null;
 }
-function spOpSelect(f, sel) {
+export function spOpSelect(f, sel) {
   const found = spOpFind(f, sel);
   if (!found) return null;
   const twin = spOpTwin(C.planLayout(f), found.it, found.o);
@@ -299,7 +328,7 @@ function spOpSelect(f, sel) {
 }
 // Pose l'ouverture sur le mur i (start = début en mètres, null = au milieu) ; la porte de la
 // pièce voisine suit si elle était au même endroit.
-function spOpApply(f, sel, i, start) {
+export function spOpApply(f, sel, i, start) {
   const items = C.planLayout(f),
     it = items.find((x) => x.r.id === sel.rid),
     o = it?.r.openings?.find((x) => x.id === sel.oid);
@@ -320,7 +349,7 @@ function spOpApply(f, sel, i, start) {
   );
 }
 // Petit mot sous le plan (les messages de l'appli sont cachés derrière la fenêtre du plan).
-function spNote(text) {
+export function spNote(text) {
   if (!sitePlan) return;
   sitePlan.note = text;
   sitePlan.op = null;
@@ -384,20 +413,20 @@ function spOpBar(f, found) {
     '<button type="button" class="primary cursor-interaction" data-sp-op-done>✓ Valider</button>'
   );
 }
-function spSvg() {
+export function spSvg() {
   return sitePlanDialog.querySelector('.sp-svg');
 }
-function spPoint(e, matrix) {
+export function spPoint(e, matrix) {
   const svg = spSvg(),
     m = matrix || svg.getScreenCTM().inverse(),
     pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
   return { x: pt.x, y: pt.y };
 }
-function spSetViewBox() {
+export function spSetViewBox() {
   const vb = sitePlan.vb;
   spSvg()?.setAttribute('viewBox', [vb.x, vb.y, vb.w, vb.h].map(spNum).join(' '));
 }
-function spZoom(factor, at) {
+export function spZoom(factor, at) {
   const vb = sitePlan.vb,
     w = Math.min(200, Math.max(2, vb.w * factor)),
     k = w / vb.w;

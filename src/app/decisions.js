@@ -3,20 +3,31 @@
 // manutention, reposés en
 // fin de visite tant qu'elles sont vides ou « À vérifier », puis rappelées au Bureau.
 // Rien d'obligatoire : on peut toujours partir sans répondre.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, esc, q, root } from './base.js';
+import { ASSECHEMENT } from './finitions.js';
+import { ctx } from './state.js';
+import { mutate } from './navigation.js';
+import { leave } from './checks.js';
+import { noteHas, togglePhrase } from './notes.js';
+import { lowerFirst } from './bureau.js';
+import { findRoomById } from './photos.js';
+import { rpNotes } from './report.js';
+import { goStep, setAppel } from './journey.js';
 
 const decideDialog = document.createElement('dialog');
 // Constat rapide « Prévoir manutention », ou la même phrase tapée à la main (sans le point).
 const MANUTENTION_NOTE = /pr[ée]voir (?:une |de la |la )?manutention/i;
 // Pièces dont les notes demandent déjà une manutention : elles comptent, quoi qu'on réponde.
-const manutentionRooms = (p) => C.roomsIn(p).filter((r) => MANUTENTION_NOTE.test(rpNotes(r)));
-const manutentionOf = (p) => (manutentionRooms(p).length ? 'À prévoir' : C.appelOf(p).manutention);
+export const manutentionRooms = (p) =>
+  C.roomsIn(p).filter((r) => MANUTENTION_NOTE.test(rpNotes(r)));
+export const manutentionOf = (p) =>
+  manutentionRooms(p).length ? 'À prévoir' : C.appelOf(p).manutention;
 // 0.81.0 (AvG 28/12) : assèchement demandé pour tout dossier (eau des pompiers comprise).
 const dryRooms = (p) => C.roomsIn(p).filter((r) => noteHas(r.notes, ASSECHEMENT));
 // Réponse d'une pièce : 'Oui', 'Non', 'À vérifier' ou ''.
-const dryOf = (r) => (noteHas(r.notes, ASSECHEMENT) ? 'Oui' : r.assechement || '');
-function setDry(r, value) {
+export const dryOf = (r) => (noteHas(r.notes, ASSECHEMENT) ? 'Oui' : r.assechement || '');
+export function setDry(r, value) {
   if ((value === 'Oui') !== noteHas(r.notes, ASSECHEMENT)) togglePhrase(r, ASSECHEMENT);
   if (C.ASSECHEMENT_PIECE.includes(value)) r.assechement = value;
   else delete r.assechement;
@@ -32,7 +43,7 @@ function assechementOf(p) {
 }
 const undecided = (v) => !v || v === 'À vérifier';
 // Questions sans réponse : [clé, libellé].
-function decisionsTodo(p) {
+export function decisionsTodo(p) {
   return [
     ['assechement', 'assèchement', assechementOf(p)],
     ['conservatoires', 'mesures conservatoires', C.appelOf(p).conservatoires],
@@ -107,7 +118,7 @@ function decideFieldsHtml(p, keys) {
 }
 // Bloc de la fenêtre « Avant de quitter le chantier » : questions sans réponse, et la
 // manutention déjà notée dans une pièce, pour la relire avant de partir.
-function decideBlockHtml(p) {
+export function decideBlockHtml(p) {
   const keys = decisionsTodo(p).map(([k]) => k);
   if (dryRooms(p).length) keys.unshift('assechement');
   if (manutentionRooms(p).length) keys.push('manutention');
@@ -120,7 +131,7 @@ function decideBlockHtml(p) {
     : '';
 }
 // Bureau : ce qui reste à vérifier avant le devis. Un toucher mène à la question.
-function pendingHtml(p) {
+export function pendingHtml(p) {
   const a = C.appelOf(p),
     cond = C.conditionsMissing(a),
     link = (attr, text) =>
@@ -192,7 +203,7 @@ function decideClick(e) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupDecisions() {
+export function setupDecisions() {
   decideDialog.id = 'mw-decide-dialog';
   decideDialog.className = 'delete-dialog leave-dialog';
   decideDialog.setAttribute('aria-labelledby', 'mw-decide-title');

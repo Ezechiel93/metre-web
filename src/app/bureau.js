@@ -1,16 +1,28 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Étape Bureau.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, area, esc, fmt, message, q, qa, root } from './base.js';
+import { ASSECHEMENT } from './finitions.js';
+import { allSuspicions, suspTag, suspText, suspValeur } from './diagnostics.js';
+import { moyensText } from './moyens.js';
+import { prixHtml } from './prix.js';
+import { manutentionOf, manutentionRooms, pendingHtml } from './decisions.js';
+import { SMOKE_CIBLE, SMOKE_CLASS, fixAttrs, placeLabel, smokeMissing } from './visit.js';
+import { encastreText, noteHas } from './notes.js';
+import { stairSmokeRange } from './stair-surfaces.js';
+import { planCoteFloors } from './plan-cote.js';
+import { bureauPhotos, photoCount } from './photos.js';
+import { synthSmoke } from './synthese.js';
+import { backupBannerHtml, overdue } from './backup.js';
 
 // ── 0.10.1 : Bureau par pièce (retour AvG) ─────────────────────────────────────────────
 // AvG n'additionne jamais entre pièces ni entre sol, murs et plafond pour son devis : pas de
 // total mélangé. Une fiche par pièce, une ligne par surface × action × support (nettoyer en
 // bleu, déposer en orange), puis menuiseries, éléments et mobilier. Ce qui bloque reste en
 // orange en tête.
-const bureau = document.createElement('div');
+export const bureau = document.createElement('div');
 const bureauMore = document.createElement('details');
-function roomState(r) {
+export function roomState(r) {
   const m = C.measure(r);
   // Cage d'escalier encore vide : à saisir, comme une pièce sans mesures.
   const empty = r.shape === 'stair' && !m.rows.length && !m.stair.guard && !m.stair.rail;
@@ -25,7 +37,7 @@ function roomState(r) {
 // 0.54.0 (AvG) : toujours « Décontaminer », jamais « Nettoyer » (la catégorie CSV « À nettoyer »
 // reste la même pour garder un format d'export stable).
 const cleanVerb = () => 'Décontaminer';
-const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+export const lowerFirst = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
 // Renvoie du HTML (area() met l'unité en <small>).
 const qtyText = (l) =>
   l.quantite === null || l.quantite === undefined
@@ -98,7 +110,7 @@ function prestationsHtml(p, rows) {
       : '')
   );
 }
-function renderBureau(p) {
+export function renderBureau(p) {
   const rows = [];
   for (const b of p.buildings)
     for (const f of b.floors)
@@ -498,7 +510,7 @@ function renderBureau(p) {
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
-function setupBureau() {
+export function setupBureau() {
   bureau.id = 'mw-bureau';
   bureau.className = 'bureau';
   q('#mw-pane-summary .summary-hero').before(bureau);

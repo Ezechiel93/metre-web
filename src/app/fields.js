@@ -1,10 +1,15 @@
 /* Métré — © 2026 Ezechiel93 (L.H.). Tous droits réservés. Voir LICENSE. */
 // Champs de la pièce : formes, mesures, noms, bandes de revêtement.
-// Script classique partagé avec les autres fichiers de src/app/ (portée globale commune),
-// chargé avant src/app.js ; voir docs/architecture.md.
+
+import { C, U, message, q, qa, root } from './base.js';
+import { chooseZone, ctx, tickWall, zoneWall } from './state.js';
+import { ensureRoom, mutate } from './navigation.js';
+import { refreshMeasurements, renderSurfaces } from './room.js';
+import { renderBulk } from './visit-tools.js';
+import { viewMeasure } from './stair-surfaces.js';
 
 // Appelée par setupEvents (events.js), une fois Métré déverrouillé.
-function setupFields() {
+export function setupFields() {
   root.addEventListener('change', (e) => {
     const n = e.target,
       d = n.dataset;
@@ -13,8 +18,7 @@ function setupFields() {
       return;
     }
     if (d.bulkWall) {
-      if (n.checked) bulkWalls.add(d.bulkWall);
-      else bulkWalls.delete(d.bulkWall);
+      tickWall(d.bulkWall, n.checked);
       renderBulk(viewMeasure(ctx().r));
       return;
     }
@@ -98,7 +102,7 @@ function setupFields() {
     mutate(() => (ctx().r.type = e.target.value.trim())),
   );
   q('#mw-zone-wall').addEventListener('change', (e) => {
-    zoneWall = e.target.value;
+    chooseZone(e.target.value);
     renderSurfaces(ctx().r, C.measure(ctx().r));
   });
   q('#mw-zone-add').addEventListener('click', () =>
