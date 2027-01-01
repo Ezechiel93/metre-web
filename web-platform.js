@@ -33,6 +33,9 @@
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+    }).catch((error) => {
+      dbPromise = null; // un échec passager n'empêche pas l'essai suivant
+      throw error;
     });
     return dbPromise;
   }
@@ -150,7 +153,74 @@
   const V = typeof MetreVault !== 'undefined' ? MetreVault : null;
   const RECORD = 'metre-coffre',
     TRIES = 'metre-coffre-essais';
-  const vault = { configured: false, keys: null, record: null, ready: null, memory: new Map() };
+  const vault = {
+    configured: false,
+    keys: null,
+    record: null,
+    ready: null,
+    memory: new Map(),
+    problem: null, // 0.83.1 : coffre illisible ou disparu → rien n'est proposé ni écrit
+  };
+  // 0.83.1 : le coffre est le seul moyen d'ouvrir les dossiers chiffrés. Il est gardé en double
+  // (IndexedDB + localStorage, toujours sans secret en clair) et n'est jamais remplacé par un
+  // coffre neuf tant que des dossiers chiffrés existent.
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  async function patiently(read, tries = 3) {
+    for (let n = 1; ; n++)
+      try {
+        return await read();
+      } catch (error) {
+        if (n >= tries) throw error;
+        await pause(300 * n);
+      }
+  }
+  async function saveRecord(record) {
+    await put('donnees', RECORD, record);
+    vault.record = record;
+    copyRecord(record);
+  }
+  function copyRecord(record) {
+    try {
+      localStorage.removeItem(RECORD); // jamais l'ancien code si la copie échoue
+      localStorage.setItem(RECORD, JSON.stringify(record));
+    } catch {}
+  }
+  function copiedRecord() {
+    try {
+      const record = JSON.parse(localStorage.getItem(RECORD));
+      return record?.format === V?.FORMAT && record?.recovery ? record : null;
+    } catch {
+      return null;
+    }
+  }
+  const hasSealedData = async () => {
+    for (const name of [MAIN, MAIN + '-backup'])
+      if (V?.isSealedText(await get('donnees', name))) return true;
+    return false;
+  };
+  const problem = (text) => Object.assign(Error(text), { unreadable: true });
+  async function readRecord() {
+    try {
+      const record = await patiently(() => get('donnees', RECORD));
+      if (record) {
+        vault.record = record;
+        copyRecord(record);
+      } else if (await patiently(hasSealedData)) {
+        const copy = copiedRecord();
+        if (!copy)
+          throw problem(
+            'La serrure de vos dossiers chiffrés est introuvable. Vos sauvegardes .metre restent lisibles avec votre clé de secours.',
+          );
+        await saveRecord(copy);
+      }
+      vault.configured = !!vault.record;
+    } catch (error) {
+      console.error('Coffre illisible', error);
+      vault.problem = error.unreadable
+        ? error
+        : problem('Cet appareil n’a pas réussi à lire vos dossiers.');
+    }
+  }
   const savedAt = (raw) => {
     try {
       return Number(JSON.parse(raw).savedAt) || 0;
@@ -250,19 +320,48 @@
     preparePhotos().catch((error) => console.error('Photos indisponibles', error));
     return { migrated };
   }
+  // 0.83.1 : l'écriture chiffrée se termine après coup. L'appli est prévenue du vrai résultat
+  // (sealedStorage.onResult) ; une écriture refusée est retentée toutes les 5 secondes.
+  const failed = new Set();
+  let waiting = 0,
+    retryTimer = null;
+  function writeSealed(key) {
+    waiting++;
+    queue = queue.then(async () => {
+      let problem = null;
+      try {
+        // Valeur du moment : une reprise n'écrit jamais une version plus ancienne.
+        if (vault.memory.has(key)) {
+          const sealed = await V.sealText(vault.keys, vault.memory.get(key));
+          await put('donnees', key, sealed);
+          if (key === MAIN)
+            await snapshot(sealed).catch((error) =>
+              console.error('Copie horodatée impossible', error),
+            );
+        }
+        failed.delete(key);
+      } catch (error) {
+        console.error('Enregistrement chiffré impossible', error);
+        problem = error;
+        failed.add(key);
+      }
+      waiting--;
+      if (failed.size && !retryTimer)
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          for (const k of [...failed]) writeSealed(k);
+        }, 5000);
+      if (problem || !waiting) sealedStorage.onResult?.(!failed.size);
+    });
+  }
   // Même interface synchrone que localStorage, pour app.js.
   const sealedStorage = {
+    onResult: null,
     getItem: (key) => (vault.memory.has(key) ? vault.memory.get(key) : null),
     setItem(key, value) {
       if (!KEY.test(key) || typeof value !== 'string') throw Error('Clé de stockage refusée.');
       vault.memory.set(key, value);
-      queue = queue
-        .then(async () => {
-          const sealed = await V.sealText(vault.keys, value);
-          await put('donnees', key, sealed);
-          if (key === MAIN) await snapshot(sealed);
-        })
-        .catch((error) => console.error('Enregistrement chiffré impossible', error));
+      writeSealed(key);
     },
     removeItem(key) {
       vault.memory.delete(key);
@@ -272,6 +371,7 @@
   const ops = {
     async status() {
       await vault.ready;
+      if (vault.problem) throw vault.problem;
       const t = await triesNow();
       return {
         configured: vault.configured,
@@ -282,10 +382,12 @@
     },
     async setup({ pin, recoveryKey }) {
       await vault.ready;
-      if (vault.configured) throw Error('Métré est déjà protégé par un code.');
+      if (vault.problem) throw vault.problem;
+      // Relu juste avant d'écrire : un coffre ou des dossiers chiffrés ne sont jamais écrasés.
+      if (vault.configured || (await get('donnees', RECORD)) || (await hasSealedData()))
+        throw Error('Métré est déjà protégé par un code.');
       const made = await V.create(pin, recoveryKey);
-      await put('donnees', RECORD, made.record);
-      vault.record = made.record;
+      await saveRecord(made.record);
       vault.configured = true;
       return open(made.keys);
     },
@@ -302,15 +404,13 @@
     },
     async recover({ recoveryKey, pin }) {
       const k = await V.unlockWithRecovery(vault.record, recoveryKey);
-      vault.record = await V.changePin(vault.record, k, pin);
-      await put('donnees', RECORD, vault.record);
+      await saveRecord(await V.changePin(vault.record, k, pin));
       await put('donnees', TRIES, { failures: 0, until: 0 });
       return vault.keys ? { migrated: 0 } : open(k);
     },
     async changePin({ pin, newPin }) {
       const k = await checkPin(pin);
-      vault.record = await V.changePin(vault.record, k, newPin);
-      await put('donnees', RECORD, vault.record);
+      await saveRecord(await V.changePin(vault.record, k, newPin));
       return true;
     },
     async showRecovery({ pin }) {
@@ -369,15 +469,10 @@
       ),
   };
   navigator.storage?.persist?.().catch(() => {});
-  vault.ready = get('donnees', RECORD)
-    .then((record) => {
-      vault.record = record || null;
-      vault.configured = !!record;
-    })
-    .catch(() => {});
+  vault.ready = readRecord();
   // Sans coffre : comme avant. Avec coffre : rien n'est lu avant le bon code.
   vault.ready.then(() => {
-    if (vault.configured) return;
+    if (vault.configured || vault.problem) return;
     if (startedEmpty) queue = restoreIfEmpty().catch(() => {});
     preparePhotos().catch((error) => console.error('Photos indisponibles', error));
   });

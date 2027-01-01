@@ -11,7 +11,7 @@ const C = MetreCore,
   qa = (s) => [...root.querySelectorAll(s)],
   storageKey = 'metre-workbench-v2';
 // Doit rester égale à « version » de package.json (vérifié par tests/desktop.test.cjs).
-const APP_VERSION = '0.83.0';
+const APP_VERSION = '0.83.1';
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -240,15 +240,41 @@ function save() {
     );
   }
   storageAvailable = true;
+  // Stockage chiffré de la tablette : « Enregistré » seulement une fois l'écriture faite.
+  if (sealed && fileStore && 'onResult' in fileStore) {
+    if (!unsavedBar) q('#mw-save-state').textContent = 'Enregistrement…';
+  } else showSaved();
+}
+function showSaved() {
   q('#mw-save-state').textContent =
     'Enregistré · ' +
     new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+// 0.83.1 : l'appareil a refusé l'écriture (mémoire pleine…). Les modifications ne vivent que
+// dans la page ouverte : bandeau rouge jusqu'à ce qu'une nouvelle tentative réussisse.
+let unsavedBar = null;
+function saveResult(ok) {
+  if (ok) {
+    unsavedBar?.remove();
+    unsavedBar = null;
+    return showSaved();
+  }
+  q('#mw-save-state').textContent = 'Modification non enregistrée';
+  if (unsavedBar) return;
+  unsavedBar = document.createElement('div');
+  unsavedBar.id = 'mw-unsaved';
+  unsavedBar.className = 'backup-banner is-unsaved';
+  unsavedBar.setAttribute('role', 'alert');
+  unsavedBar.innerHTML =
+    '<span class="backup-banner-ic" aria-hidden="true">!</span><span class="backup-banner-text"><b>Dernières modifications non enregistrées.</b>La mémoire de l’appareil est peut-être pleine. Ne fermez pas Métré : sauvegardez ce dossier.</span><button type="button" class="primary cursor-interaction" data-export-dossier>Sauvegarder maintenant</button>';
+  root.append(unsavedBar);
 }
 
 // Mise en place au démarrage, une fois Métré déverrouillé (appelée par src/app.js, dans l'ordre).
 function setupBase() {
   sealed = typeof MetreLock !== 'undefined' && MetreLock.active;
   fileStore = window.MetrePlatform?.storage || null;
+  if (sealed && fileStore && 'onResult' in fileStore) fileStore.onResult = saveResult;
   persistence = MetreStorage.create(
     {
       getItem: (key) => {
